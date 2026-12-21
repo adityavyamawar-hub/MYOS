@@ -25,3 +25,11 @@ cat >usr/lib/firefox/distribution/policies.json <<'END'
 {"policies":{"Homepage":{"URL":"file:///usr/share/doc/myos-drift/start.html","Locked":false,"StartPage":"homepage"}}}
 END
 sed -i 's@^Exec=.*@Exec=/usr/bin/electron44 /usr/share/doc/myos-drift/main.js@' usr/share/applications/myos-live-guide.desktop
+
+# Recheck the document colors when opening after a change of mode.
+cat >usr/bin/drift-editor <<'END'
+#!/usr/bin/bash
+drift-theme editor || true
+exec /usr/bin/featherpad "$@"
+END
+chmod 755 usr/bin/drift-editor

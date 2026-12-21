@@ -27,6 +27,26 @@ def put(path, text):
     tmp.replace(path)
 
 
+def editor_palette(light):
+    # FeatherPad reads its document palette separately from the Qt widget palette.
+    # Preserve other QSettings fields (shortcuts, fonts, session and recent files).
+    path = conf / "featherpad" / "fp.conf"
+    if path.is_symlink():
+        return
+    preference = "darkColorScheme=" + ("false" if light else "true")
+    text = path.read_text() if path.exists() else ""
+    section = re.search(r"(?ms)^\[text\]\n(.*?)(?=^\[|\Z)",text)
+    if section:
+        content = section[1]
+        updated, changes = re.subn(r"(?m)^darkColorScheme=.*$", preference, content)
+        if not changes:
+            updated = preference + "\n" + content
+        text = text[:section.start(1)] + updated + text[section.end(1):]
+    else:
+        text += "\n[text]\n" + preference + "\ndarkBgColorValue=34\nlightBgColorValue=250\n"
+    put(path,text)
+
+
 def colors():
     cache = folder / "palette.json"
     if cache.is_file() and cache.stat().st_mtime >= wall.stat().st_mtime:
@@ -46,6 +66,9 @@ def apply(cmd="sync", value=None):
     with (folder / ".lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         current = json.loads(state.read_text()) if state.exists() else {}
+        if cmd=="editor":
+            editor_palette(interface.get_string("color-scheme")=="prefer-light")
+            return
         palettes = colors()
         choice = value if cmd=="accent" else current.get("choice","Wallpaper")
         if choice not in palettes:
@@ -138,6 +161,15 @@ regular6=11685f
 bright6={palettes[choice]['light'][1:]}
 alpha=0.98
 """)
+        try:
+            desktop = Path.home()/".local/share/applications/featherpad.desktop"
+            if not desktop.exists():
+                source = Path("/usr/share/applications/featherpad.desktop").read_text()
+                put(desktop,re.sub(r"(?m)^Exec=featherpad ", "Exec=drift-editor ",source))
+            if current.get("light") != light:
+                editor_palette(light)
+        except (OSError, UnicodeError) as error:
+            print("Editor preference unchanged:",error,file=sys.stderr)
         put(state,json.dumps(style,sort_keys=True))
         print(json.dumps(style),flush=True)
 

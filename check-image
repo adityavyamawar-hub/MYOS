@@ -93,3 +93,9 @@ for f in start.html guide.html guide.js main.js drift.css call-check.html;do
 done
 test -s "$root/usr/lib/firefox/distribution/policies.json"
 test -s "$root/usr/share/myos-drift/locked-day.png"
+
+test -x "$root/usr/bin/drift-editor"
+cmp "$root/usr/bin/drift-control" "$src/drift-control"
+cmp "$root/usr/bin/drift-lock" "$src/drift-lock"
+test -s "$root/etc/systemd/user/drift-screen-lock.service"
+grep -Fxq 'XEyes*shapeWindow: false' "$root/home/drift/.Xdefaults"
