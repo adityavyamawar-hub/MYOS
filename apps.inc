@@ -20,7 +20,16 @@ cat >etc/skel/.config/autostart/nm-applet.desktop <<'END'
 Type=Application
 Name=NetworkManager
 Exec=nm-applet --indicator
-NoDisplay=true
+Hidden=true
+END
+cat >etc/systemd/user/drift-network.service <<'END'
+[Unit]
+Description=NetworkManager tray and Wi-Fi prompts for Drift
+After=niri.service
+BindsTo=niri.service
+PartOf=niri.service graphical-session.target
+[Service]
+ExecStart=/usr/bin/nm-applet --indicator
 END
 cat >etc/skel/.config/autostart/blueman.desktop <<'END'
 [Desktop Entry]
@@ -33,7 +42,8 @@ cat >etc/systemd/user/drift-bluetooth.service <<'END'
 [Unit]
 Description=Bluetooth pairing for Drift
 After=niri.service
-PartOf=niri.service
+BindsTo=niri.service
+PartOf=niri.service graphical-session.target
 ConditionPathIsDirectory=/sys/class/bluetooth
 [Service]
 ExecStart=/usr/bin/blueman-applet
@@ -42,13 +52,14 @@ cat >etc/systemd/user/drift-polkit.service <<'END'
 [Unit]
 Description=Authorization prompts for Drift
 After=niri.service
-PartOf=niri.service
+BindsTo=niri.service
+PartOf=niri.service graphical-session.target
 [Service]
 ExecStart=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 Restart=on-failure
 RestartSec=5
 END
-for service in drift-polkit drift-bluetooth; do
+for service in drift-polkit drift-bluetooth drift-network; do
     ln -s ../$service.service etc/systemd/user/niri.service.wants/
 done
 mkdir -p etc/systemd/user/sockets.target.wants etc/systemd/user/pipewire.service.wants

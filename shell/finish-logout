@@ -7,12 +7,14 @@ test "${NIRI_CONFIG:-}" = /usr/share/myos-drift/base.kdl
 test -S "${NIRI_SOCKET:-}"
 test "$NIRI_SOCKET" = "$1"
 systemctl --user is-active --quiet niri.service
+helpers='drift-network.service drift-bluetooth.service drift-idle.service drift-polkit.service'
 restore() {
     if test -S "$1" && systemctl --user is-active --quiet niri.service; then
-        systemctl --user start myos-drift-shell.service
+        systemctl --user start myos-drift-shell.service $helpers
     fi
 }
 trap 'restore "$1"' EXIT
+systemctl --user stop $helpers
 systemctl --user stop myos-drift-shell.service
 systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-gtk.service
 # The IPC peer can close before it sends a reply. Verify the actual unit.
