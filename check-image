@@ -33,15 +33,19 @@ test -z "$(find "$root/etc/ssh" -name 'ssh_host_*' -print -quit)"
 awk -F: '$1=="drift" || $1=="root" { if ($2=="!") n++ } END {exit n!=2}' "$root/etc/shadow"
 echo "Public shell, session, lock and login files match. Live and root passwords locked at build time."
 count=0
-for f in firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send wl-copy wl-paste wf-recorder ffprobe playerctl powerprofilesctl xeyes xwayland-satellite Xwayland; do
+for f in drift-defaults mpv libreoffice 7z firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send wl-copy wl-paste wf-recorder ffprobe playerctl powerprofilesctl xeyes xwayland-satellite Xwayland; do
     test -x "$root/usr/bin/$f" || { echo "Missing $f"; exit 1; }
     count=$((count+1))
 done
 echo "$count live executables present"
 while read -r line; do
     name=${line#*=}
-    test -f "$root/usr/share/applications/${name%;}" || { echo "Missing $name"; exit 1; }
+    chroot "$root" test -f "/usr/share/applications/${name%;}" || { echo "Missing $name"; exit 1; }
 done < <(grep '=' "$root/home/drift/.config/mimeapps.list")
+cmp "$src/mimeapps.list" "$root/etc/xdg/mimeapps.list"
+cmp "$src/mimeapps.list" "$root/home/drift/.config/mimeapps.list"
+cmp "$src/drift-defaults" "$root/usr/bin/drift-defaults"
+chroot --userspec=1000:1000 "$root" /usr/bin/env -i HOME=/home/drift PATH=/usr/bin LANG=C.UTF-8 XDG_CURRENT_DESKTOP=niri drift-defaults check
 echo "All live MIME associations have a desktop entry"
 cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
 sha256sum "$2"/myos-drift-live-0.7-x86_64.iso

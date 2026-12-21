@@ -25,6 +25,7 @@ pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '192M')
 file_permissions=(
+  ["/usr/bin/drift-defaults"]="0:0:755"
   ["/usr/bin/drift-editor"]="0:0:755"
   ["/usr/bin/drift-theme"]="0:0:755"
   ["/usr/lib/myos-drift/legacy"]="0:0:755"

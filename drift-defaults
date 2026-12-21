@@ -1,0 +1,67 @@
+#!/usr/bin/python
+"""Inspect the complete distribution mapping or choose a registered user default."""
+from configparser import ConfigParser
+from gi.repository import Gio, GLib
+import json
+import sys
+
+cfg = ConfigParser(interpolation=None, strict=True)
+cfg.read("/etc/xdg/mimeapps.list")
+defaults = {k:v.rstrip(";") for k,v in cfg["Default Applications"].items()}
+groups = [
+    ("Folders", "inode/directory"), ("Text", "text/plain"), ("PDF", "application/pdf"),
+    ("Photos", "image/jpeg"), ("PNG images","image/png"), ("Web pages","text/html"),
+    ("Music", "audio/mpeg"), ("Video","video/mp4"), ("Archives","application/zip"),
+    ("Documents","application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+    ("Sheets","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ("Presentations","application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+    ("CSV tables","text/csv")
+]
+
+
+def current(mime):
+    return Gio.AppInfo.get_default_for_type(mime,False)
+
+
+def apps(mime):
+    out = {}
+    for app in Gio.AppInfo.get_all_for_type(mime):
+        if app.get_id() and app.should_show():
+            out[app.get_id()] = app
+    return out
+
+
+def status():
+    rows=[]
+    for title,mime in groups:
+        item=current(mime)
+        rows.append(dict(title=title,mime=mime,name=item.get_display_name() if item else "Choose",
+                         active=item.get_id() if item else "",
+                         choices=[dict(key=k,name=v.get_display_name()) for k,v in apps(mime).items()]))
+    print(json.dumps(rows))
+
+
+def check():
+    failed=0
+    for mime,wanted in defaults.items():
+        actual=current(mime)
+        if actual is None or actual.get_id()!=wanted or not GLib.find_program_in_path(actual.get_executable()):
+            print(mime, "expected", wanted, "found", actual.get_id() if actual else "none")
+            failed+=1
+    print(f"{len(defaults)-failed}/{len(defaults)} defaults match the live image")
+    return int(failed>0)
+
+
+if __name__=="__main__":
+    args=sys.argv[1:]
+    if args==["check"]:
+        sys.exit(check())
+    if args==["list"]:
+        status()
+    elif len(args)==3 and args[0]=="set" and args[1] in dict(groups).values():
+        mime,ident=args[1:]
+        candidate=apps(mime).get(ident)
+        if not candidate or not candidate.set_as_default_for_type(mime):
+            sys.exit(1)
+    else:
+        sys.exit("Usage: drift-defaults check | list | set TYPE DESKTOP_ID")

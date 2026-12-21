@@ -78,19 +78,22 @@ cat >etc/skel/.config/gtk-4.0/settings.ini <<'END'
 gtk-icon-theme-name=Adwaita
 gtk-font-name=Adwaita Sans 10
 END
-cat >etc/skel/.config/mimeapps.list <<'END'
-[Default Applications]
-inode/directory=thunar.desktop;
-application/pdf=org.gnome.Evince.desktop;
-application/zip=org.gnome.FileRoller.desktop;
-application/x-compressed-tar=org.gnome.FileRoller.desktop;
-text/plain=featherpad.desktop;
-image/png=org.xfce.ristretto.desktop;
-image/jpeg=org.xfce.ristretto.desktop;
-image/webp=org.xfce.ristretto.desktop;
-text/html=firefox.desktop;
-x-scheme-handler/http=firefox.desktop;
-x-scheme-handler/https=firefox.desktop;
+# A system fallback for new users and a per-account copy for XDG clients.
+install -Dm644 "$source_dir/mimeapps.list" etc/xdg/mimeapps.list
+install -Dm644 "$source_dir/mimeapps.list" etc/skel/.config/mimeapps.list
+install -Dm755 "$source_dir/drift-defaults" usr/bin/drift-defaults
+mkdir -p etc/skel/.config/Thunar
+cat >etc/skel/.config/Thunar/uca.xml <<'END'
+<?xml version="1.0" encoding="UTF-8"?>
+<actions><action>
+  <icon>utilities-terminal</icon>
+  <name>Open Terminal Here</name>
+  <unique-id>drift-terminal</unique-id>
+  <description>Start Foot in this folder</description>
+  <command>foot --working-directory %f</command>
+  <patterns>*</patterns>
+  <directories/>
+</action></actions>
 END
 cat >usr/share/applications/drift-settings.desktop <<'END'
 [Desktop Entry]
