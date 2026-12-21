@@ -5,6 +5,7 @@ import fcntl
 import json
 import os
 import re
+import signal
 import subprocess as sp
 import sys
 from gi.repository import Gio, GLib
@@ -45,6 +46,34 @@ def editor_palette(light):
     else:
         text += "\n[text]\n" + preference + "\ndarkBgColorValue=34\nlightBgColorValue=250\n"
     put(path,text)
+
+
+def terminals(light):
+    """Only switch Foot windows owned by this user on this Niri socket."""
+    if not os.environ.get("NIRI_SOCKET"):
+        return
+    sig = signal.SIGUSR2 if light else signal.SIGUSR1
+    try:
+        windows = json.loads(sp.check_output(["niri","msg","-j","windows"],
+                             timeout=2,stderr=sp.DEVNULL))
+    except (sp.SubprocessError,OSError,ValueError):
+        return
+    for pid in {w.get("pid") for w in windows}:
+        if not isinstance(pid,int) or pid < 2:
+            continue
+        try:
+            fd = os.pidfd_open(pid)
+            try:
+                proc = Path("/proc")/str(pid)
+                if proc.stat().st_uid != os.getuid() or (proc/"exe").resolve()!=Path("/usr/bin/foot"):
+                    continue
+                caught = re.search(r"(?m)^SigCgt:\s*(\w+)",(proc/"status").read_text())
+                if caught and int(caught[1],16) & (1 << (sig-1)):
+                    signal.pidfd_send_signal(fd,sig)
+            finally:
+                os.close(fd)
+        except OSError:
+            continue
 
 
 def colors():
@@ -170,7 +199,11 @@ alpha=0.98
                 editor_palette(light)
         except (OSError, UnicodeError) as error:
             print("Editor preference unchanged:",error,file=sys.stderr)
+        if re.fullmatch(r"#[0-9A-Fa-f]{6}",accent):
+            put(folder/"focus.kdl",f'layout {{\n    focus-ring {{\n        active-color "{accent}"\n    }}\n}}\n')
         put(state,json.dumps(style,sort_keys=True))
+        if current.get("light") != light:
+            terminals(light)
         print(json.dumps(style),flush=True)
 
 

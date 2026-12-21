@@ -85,3 +85,6 @@ cursor {
     xcursor-theme "Adwaita"
     xcursor-size 24
 }
+
+// Keep the built-in colors if the live account has no generated palette yet.
+include optional=true "~/.config/drift/focus.kdl"
