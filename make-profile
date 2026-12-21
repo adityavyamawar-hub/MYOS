@@ -18,13 +18,15 @@ iso_name="myos-drift-live"
 iso_label="MYOS_DRIFT"
 iso_application="MyOS Drift Live Desktop"
 iso_publisher="MyOS"
-iso_version="0.3"
+iso_version="0.4"
 install_dir="myos"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '256M')
 file_permissions=(
+  ["/usr/lib/myos-drift/set-live-password"]="0:0:755"
+  ["/usr/bin/drift-lock"]="0:0:755"
   ["/usr/lib/myos-drift/live-login"]="0:0:755"
   ["/usr/bin/drift-check"]="0:0:755"
   ["/usr/lib/myos-drift/live-graphics"]="0:0:755"
@@ -43,11 +45,12 @@ echo 'editor no' >> efiboot/loader/loader.conf
 sed -i 's/^timeout .*/timeout 8/' efiboot/loader/loader.conf
 sed -i 's/^TIMEOUT .*/TIMEOUT 80/' syslinux/syslinux.cfg
 entry=efiboot/loader/entries/01-archiso-linux.conf
-for num in 02 03 04 01; do
+for num in 02 03 04 05 01; do
     case "$num" in
         01) title="Safe start (default)" ; flags="myos.graphics=software nomodeset" ;;
         02) title="Software graphics" ; flags="myos.graphics=software" ;;
         03) title="Automatic graphics" ; flags="myos.graphics=auto" ;;
+        05) title="Graphical login"; flags="myos.graphics=software myos.login=1 systemd.unit=graphical.target quiet" ;;
         04) title="Recovery console" ; flags="myos.graphics=console" ;;
     esac
     title="MyOS Drift - $title"
@@ -102,6 +105,8 @@ END
 mkdir -p etc/systemd/system/{getty.target.wants,getty@tty1.service.d} etc/profile.d
 ln -s /usr/lib/systemd/system/getty@.service etc/systemd/system/getty.target.wants/getty@tty1.service
 cat >etc/systemd/system/getty@tty1.service.d/90-myos-live.conf <<'END'
+[Unit]
+ConditionKernelCommandLine=!myos.login=1
 [Service]
 ExecStart=
 ExecStart=-/usr/bin/agetty --autologin drift --noreset --noclear - ${TERM}
@@ -165,6 +170,55 @@ if [[ "$answer" == poweroff ]]; then
     systemctl poweroff || { echo 'Shutdown unavailable.'; read -r; }
 fi
 END
+install -Dm755 "$source_dir/set-live-password" usr/lib/myos-drift/set-live-password
+install -Dm755 "$source_dir/drift-lock" usr/bin/drift-lock
+install -Dm644 "$source_dir/Greeter.qml" usr/share/sddm/themes/myos-drift/Main.qml
+install -Dm644 usr/share/wayland-sessions/myos-drift.desktop usr/share/myos-drift/wayland-sessions/myos-drift.desktop
+cat >etc/sddm.conf.d/95-drift.conf <<'END'
+[Wayland]
+SessionDir=/usr/share/myos-drift/wayland-sessions
+END
+ln -s /usr/lib/systemd/system/sddm.service etc/systemd/system/display-manager.service
+mkdir -p etc/systemd/system/sddm.service.d
+cat >etc/systemd/system/sddm.service.d/90-live.conf <<'END'
+[Unit]
+ConditionKernelCommandLine=myos.login=1
+Requires=drift-password.service
+After=drift-password.service
+[Service]
+Environment=QT_QUICK_BACKEND=software
+END
+cat >etc/systemd/system/drift-password.service <<'END'
+[Unit]
+Description=Choose a temporary MyOS live password
+ConditionKernelCommandLine=myos.login=1
+After=systemd-user-sessions.service getty@tty1.service
+Conflicts=getty@tty1.service
+Before=sddm.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TimeoutStartSec=infinity
+ExecStart=/usr/lib/myos-drift/set-live-password
+END
+cat >etc/systemd/user/drift-idle.service <<'END'
+[Unit]
+Description=Drift session lock and idle handling
+PartOf=niri.service graphical-session.target
+After=niri.service
+ConditionKernelCommandLine=myos.login=1
+[Service]
+ExecStart=/usr/bin/swayidle -w timeout 300 /usr/bin/drift-lock timeout 600 "niri msg action power-off-monitors" resume "niri msg action power-on-monitors" before-sleep /usr/bin/drift-lock lock /usr/bin/drift-lock
+Restart=on-failure
+RestartSec=5
+END
+ln -s ../drift-idle.service etc/systemd/user/niri.service.wants/drift-idle.service
+
 # Keep Super shortcuts when Niri runs inside the compatibility compositor.
 echo 'input { mod-key-nested "Super"; }' >>usr/share/myos-drift/base.kdl
 desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop

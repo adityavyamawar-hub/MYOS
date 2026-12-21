@@ -27,6 +27,7 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+L { spawn "/usr/bin/drift-lock"; }
     Mod+A { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "settings"; }
     Mod+E { spawn "thunar"; }
     Mod+B { spawn "firefox"; }

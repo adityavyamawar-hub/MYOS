@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+if ! grep -qw 'myos.login=1' /proc/cmdline; then
+    notify-send "Password-free live session" "Choose Graphical login when booting to use screen lock."
+    exit 0
+fi
+exec swaylock -f -e -l --indicator-idle-visible --indicator-radius 69 --indicator-thickness 5 -c 132737 --ring-color f2d488 --inside-color 233d4e --key-hl-color 84dbc9 --text-color f7f8ff

@@ -64,6 +64,7 @@ def start(software):
     env = os.environ.copy()
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "NIRI_SOCKET"):
         env.pop(key, None)
+    env["MYOS_PROTECTED"] = "1" if "myos.login=1" in Path("/proc/cmdline").read_text().split() else "0"
     cmd = ["/usr/bin/niri", "--session"]
     if software:
         # Cage drives KMS with Pixman. Niri runs full screen on that Wayland
@@ -98,7 +99,7 @@ def start(software):
                 continue
             # The nested compositor has a different Wayland socket from Cage.
             values = {"WAYLAND_DISPLAY": display, "NIRI_SOCKET": str(sock),
-                      "MYOS_GRAPHICS": mode, "XDG_CURRENT_DESKTOP": "niri",
+                      "MYOS_PROTECTED": env["MYOS_PROTECTED"], "MYOS_GRAPHICS": mode, "XDG_CURRENT_DESKTOP": "niri",
                       "XDG_SESSION_TYPE": "wayland"}
             if software:
                 values.update(LIBGL_ALWAYS_SOFTWARE="1", QT_QUICK_BACKEND="software")

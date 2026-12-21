@@ -11,8 +11,8 @@ Rectangle {
     property bool demo: Qt.application.arguments.indexOf("--test-mode") >= 0
     property bool waiting: false
     property color highlight: "#e0c56d"
-    property color surface: "#2d2a21"
-    property color ink: "#e9e2d4"
+    property color surface: "#162d3e"
+    property color ink: "#e2eff7"
     function submit() {
         if (demo || waiting || !account.text || !secret.text || choose.currentIndex < 0) return
         waiting = true
@@ -37,10 +37,10 @@ Rectangle {
             anchors.fill: parent; anchors.margins: 37; spacing: 10
             Text { text: "M Y O S     /     D R I F T"; font.pixelSize: 14; font.bold: true; color: root.highlight }
             Text { text: "Welcome back"; font.pixelSize: 32; font.weight: Font.DemiBold; color: root.ink }
-            Text { id: detail; text: root.demo ? "Preview only   ·   Sign-in disabled" : "Sign in to your desktop"; font.pixelSize: 15; color: root.ink }
+            Text { id: detail; text: root.demo ? "Preview only   ·   Sign-in disabled" : "Use your temporary live password"; font.pixelSize: 15; color: root.ink }
             TextField {
                 id: account; Layout.fillWidth: true; Layout.preferredHeight: 49; leftPadding: 14
-                placeholderText: "Username"; text: root.demo ? "Preview" : userModel.lastUser
+                placeholderText: "Username"; text: root.demo ? "Preview" : "drift"
                 enabled: !root.demo && !root.waiting; color: root.ink; font.pixelSize: 16
                 placeholderTextColor: "#aaeff3ef"; background: Rectangle { radius: 13; color: "#44000612"; border.color: account.activeFocus ? root.highlight : "#44ffffff" }
                 onAccepted: secret.forceActiveFocus()
