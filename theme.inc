@@ -12,3 +12,16 @@ RestartSec=3
 END
 ln -s ../drift-theme.service etc/systemd/user/niri.service.wants/
 rsvg-convert "$source_dir/locked-day.svg" >usr/share/myos-drift/locked-day.png
+
+docs=usr/share/doc/myos-drift
+for f in start.html guide.html guide.js main.js drift.css; do
+    install -Dm644 "$source_dir/$f" "$docs/$f"
+done
+install -Dm644 "$source_dir/shell/drift.svg" "$docs/drift.svg"
+# Keep local resources in the same file origin for Firefox and Electron.
+cp usr/share/sddm/themes/myos-drift/wall.jpg "$docs/wall.jpg"
+mkdir -p usr/lib/firefox/distribution
+cat >usr/lib/firefox/distribution/policies.json <<'END'
+{"policies":{"Homepage":{"URL":"file:///usr/share/doc/myos-drift/start.html","Locked":false,"StartPage":"homepage"}}}
+END
+sed -i 's@^Exec=.*@Exec=/usr/bin/electron44 /usr/share/doc/myos-drift/main.js@' usr/share/applications/myos-live-guide.desktop

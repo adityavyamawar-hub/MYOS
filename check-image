@@ -88,3 +88,8 @@ test -x "$root/usr/bin/drift-theme"
 cmp "$src/drift-theme" "$root/usr/bin/drift-theme"
 test -L "$root/etc/systemd/user/niri.service.wants/drift-theme.service"
 for name in matugen qt6ct electron44; do test -x "$root/usr/bin/$name"; done
+for f in start.html guide.html guide.js main.js drift.css call-check.html;do
+    cmp "$src/$f" "$root/usr/share/doc/myos-drift/$f"
+done
+test -s "$root/usr/lib/firefox/distribution/policies.json"
+test -s "$root/usr/share/myos-drift/locked-day.png"
