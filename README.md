@@ -1,34 +1,38 @@
-# MyOS Drift Live 0.3
+# MyOS Drift Live 0.4
 
-Build using the existing Archiso 92 and the installed D3 desktop on MyOS-D2-lab as root from a new, empty build directory. Keep make-profile, drift-check, live-login and live-graphics together.
+## Build in MyOS-D2-lab
+
+Use the isolated lab with its tested Quickshell runtime, Archiso 92, rsvg-convert, the D3 base session and its public wallpaper. Check that the build has room for a 1.7 GB ISO and a separate temporary staging area. Run as root from a fresh directory inside the lab. Never aim these tools at a physical disk.
 
 ```sh
-bash /var/lib/myos-live/fix-02/make-profile profile
+src=/var/lib/myos-live/fix-02
+bash "$src/make-profile" profile
 mkarchiso -v -w "$PWD/work" -o "$PWD/out" "$PWD/profile"
 cp work/iso/myos/pkglist.x86_64.txt out/
-sha256sum out/*.iso
+bash "$src/check-image" work out profile
 ```
 
-## Live display path
+The build is tied to the provisioned lab. Package versions and timestamps can change on a new build. The package manifest identifies the tested image. The live profile explicitly installs public files and leaves the installed guest configuration alone.
 
-The 0.2 screenshot showed systemd reached graphical.target. This only confirmed that startup jobs completed. SDDM could fail before starting Niri, so 0.2's compositor fallback might never run. The same 0.2 ISO booted via Ventoy in VirtualBox. We cannot identify which component stopped on the physical laptop.
+## Design
 
-0.3 uses getty on tty1 to log into the existing live-only drift user. PAM/logind creates a local seat and runtime directory. A guarded login script starts the D3 Wayland session, with the same unprivileged Niri and Quickshell services. The session does not need SDDM or an X server to start. Those packages are still present but no display manager is enabled. No user password is unlocked, no sshd is added and no installed desktop configuration is changed.
+Drift keeps the Niri compositor and the Quickshell process separate. The bar receives Niri workspace events. The session tray and alerts use D-Bus. Alerts keep at most 50 non-transient entries in the running shell. History clears at sign-out or shell restart. Network status responds to route changes. Networks are listed through Quickshell.Networking, backed by NetworkManager. Pairing uses BlueZ and Blueman. Playback uses PipeWire and WirePlumber. Hardware keys update volume or brightness and bring up an on-screen indicator. A deactivated control means the corresponding device was not found.
 
-- Safe start, the default, selects software rendering with nomodeset. This avoids depending on graphics acceleration and can reduce resolution or speed.
-- Software graphics keeps normal kernel video drivers and uses software rendering.
-- Automatic graphics tries native Niri and checks for a mapped display. It falls back to Niri inside Cage with Pixman and Mesa software rendering if needed. Timeouts allow extra time for slow live media.
-- Recovery console skips graphical startup. Option 1 starts software rendering. Option 2 tries automatic graphics. After logout or a failed launch, users can inspect status or retry. Run drift-check in a terminal for the most recent display events.
+Safe start bypasses SDDM and boots directly to the non-admin live account with no user password. Graphical login is separate. It skips the tty1 autologin, runs passwd on the local tty for drift, then starts SDDM with the Drift session. No static login credential is shipped. This path uses swaylock with PAM for the Wayland session lock and swayidle to request locking after 300 seconds or before sleep. It requests monitor power-off after 600 seconds. Some displays and nested sessions may ignore monitor power requests.
 
-A hard kernel hang, a monitor incorrectly reported as working or a broken console can still prevent recovery. The image has no installer or Secure Boot signature. No physical hardware or long-term stability is certified.
+The app dock and launcher are Drift QML. Third-party GUI apps are reused per the roadmap, including Firefox, Thunar, FeatherPad, Foot, Ristretto, Evince, GNOME Calculator, GNOME Software, File Roller, Xfce Task Manager and pavucontrol. The Arch Flatpak package supplies a Flathub remote. No system updater or general sudo access was added. An account without administrative privileges may be unable to install system-wide apps. The live write limit is 1 GiB, on demand, in memory. Large Flatpak runtimes or app installs may exceed it. This image is intended for testing and has no installer or Secure Boot signature.
 
-## Boot checks
+## Test record
 
-Image myos-drift-live-0.3-x86_64.iso, 1,310,457,856 bytes. SHA-256 7129a27900c0ee21a38720ba06965870bcdd678ee4b3e9d72f4d37a4899157e2. Verified the copy inside the virtual exFAT data partition after remounting and the copy in the project. No ISO was written to a physical disk. The manifest is unchanged from 0.2 except for linux-api-headers moving from 7.3-1 to 7.4-1. The kernel remains 7.3.9.arch1-1.
+- [How to use the live image and record the D3 week](LIVE-USE.md)
+- [Session and desktop tests](TESTING.md)
+- [Known bugs and follow-up](BUGS.md)
+- [Package versions](pkglist.x86_64.txt)
 
-Ventoy 1.1.19 in UEFI normal mode, 1536 MiB virtual USB as only boot media, VMSVGA, 3D off, 2 vCPUs, 2560 MiB RAM, 128 MiB video memory and no network. Booted each entry once. The original 0.2 Automatic entry also succeeded once, so the laptop fault is unresolved on hardware. All four 0.3 boots reached usable Drift and showed 0 failed system and 0 failed user units.
+The tested image is `myos-drift-live-0.4-x86_64.iso` from the source at `4693ddb` with 584 packages. Size 1,707,556,864 bytes. SHA-256 follows.
 
-1. Safe start at 1024 × 768. Logged out, then selected 1 and reached the desktop again.
-2. Software graphics at 1280 × 800.
-3. Recovery console, option 2. Automatic mode fell back to software at 1280 × 800.
-4. Automatic graphics from the UEFI menu. Native graphics did not supply a usable display. The software retry worked at 1280 × 800.
+```text
+2df3bda7f933c0f39a568a1df576482f18cd8bf5ff081b0ae0df8eb4a248d878
+```
+
+Keep this version separate from the installed desktop. The `myos.login=1` switch is a live media option, and passwords are deliberately temporary. Never copy the live console or password setup into an installed system. Do not treat a live screen lock as disk encryption or physical access protection.
