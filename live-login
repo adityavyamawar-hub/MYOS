@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # Only agetty on tty1 of this live image invokes this program.
 set -u
+if grep -Fqw 'myos.login=1' /proc/cmdline; then exit 1; fi
 [[ $(id -un) == drift && $EUID != 0 && $(tty) == /dev/tty1 ]] || exit 1
 export XDG_SESSION_TYPE=wayland
 mode=software

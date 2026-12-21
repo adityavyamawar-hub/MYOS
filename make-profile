@@ -115,7 +115,8 @@ RestartSec=3
 END
 cat >etc/profile.d/90-myos-live.sh <<'END'
 # A login shell is also started inside niri-session. Only launch once, on tty1.
-if [ "$(id -un)" = drift ] && [ -z "${SSH_CONNECTION:-}" ] && [ -z "${MYOS_LIVE_LOGIN:-}" ] &&
+# SDDM may also source this file on tty1. Its session must return to the greeter.
+if ! grep -Fqw 'myos.login=1' /proc/cmdline && [ "$(id -un)" = drift ] && [ -z "${SSH_CONNECTION:-}" ] && [ -z "${MYOS_LIVE_LOGIN:-}" ] &&
    [ -z "${WAYLAND_DISPLAY:-}" ] && [ -t 0 ] && [ "$(tty)" = /dev/tty1 ]; then
     export MYOS_LIVE_LOGIN=1
     exec /usr/lib/myos-drift/live-login
@@ -210,6 +211,7 @@ END
 cat >etc/systemd/user/drift-idle.service <<'END'
 [Unit]
 Description=Drift session lock and idle handling
+BindsTo=niri.service
 PartOf=niri.service graphical-session.target
 After=niri.service
 ConditionKernelCommandLine=myos.login=1
