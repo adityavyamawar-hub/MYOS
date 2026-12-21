@@ -27,6 +27,7 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+N { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "history"; }
     Mod+Space { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "toggle"; }
     Mod+Return { spawn "/usr/bin/foot" "--config=/usr/share/myos-drift/foot.ini"; }
     Mod+Shift+Slash { show-hotkey-overlay; }

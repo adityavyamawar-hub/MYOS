@@ -6,6 +6,8 @@ import Quickshell.Services.SystemTray
 PanelWindow {
     id: bar
     signal openLauncher()
+    signal history()
+    required property int unread
     required property var model
     required property int active
     required property date stamp
@@ -124,6 +126,12 @@ PanelWindow {
                 }
             }
             Hairline { visible: tray.visible }
+            Chip {
+                anchors.verticalCenter: parent.verticalCenter
+                icon: "\uf0f3"
+                label: bar.unread ? String(bar.unread) : ""
+                height:31; filled:bar.unread>0; onHit:bar.history()
+            }
             Row {
                 height: parent.height; spacing: 8
                 Image { source: "network.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }

@@ -1,0 +1,109 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Services.Notifications
+
+Scope {
+    id: alerts
+    property var log: []
+    property bool quiet: false
+    property int unread: 0
+    property var recent: null
+    property alias visible: inbox.visible
+    function received(n) {
+        n.tracked = true
+        const data = {key:n.id, name:n.appName.slice(0,90) || "Notification", title:n.summary.slice(0,250),
+                      body:n.body.slice(0,1200), time:Qt.formatTime(new Date(),"hh:mm")}
+        let keep = log.filter(item => item.key !== n.id)
+        if (!n.transient) {
+            if (keep.length === log.length && !inbox.visible) unread = Math.min(50,unread+1)
+            keep.unshift(data)
+        }
+        while (keep.length > 50) dismiss(keep.pop().key)
+        log = keep
+        if ((!quiet || n.urgency === NotificationUrgency.Critical) && !inbox.visible) {
+            recent = data
+            toastTime.interval = n.expireTimeout > 0 ? Math.min(8500,n.expireTimeout) : 5400
+            toastTime.restart()
+        }
+    }
+    function active(key) { return server.trackedNotifications.values.find(n => n.id === key) }
+    function dismiss(key) {
+        const n = active(key)
+        if (n) n.dismiss()
+        if (recent && recent.key === key) recent = null
+    }
+    function clearAll() {
+        recent=null; log=[]; unread=0
+        for (const n of server.trackedNotifications.values.slice()) n.dismiss()
+    }
+    function silence() { quiet = !quiet; if (quiet) recent=null }
+    NotificationServer {
+        id: server
+        bodySupported: true
+        actionsSupported: true
+        persistenceSupported: true
+        onNotification: n => alerts.received(n)
+    }
+    Variants {
+        model: server.trackedNotifications.values
+        delegate: Timer {
+            required property var modelData
+            interval: modelData.expireTimeout > 0 ? modelData.expireTimeout : 7000
+            running: modelData.expireTimeout !== 0 && modelData.urgency !== NotificationUrgency.Critical
+            onTriggered: if (modelData) modelData.expire()
+        }
+    }
+    Timer { id: toastTime; onTriggered: alerts.recent = null }
+    PanelWindow {
+        visible: alerts.recent !== null
+        WlrLayershell.namespace: "drift-notification"
+        WlrLayershell.layer: WlrLayer.Overlay
+        anchors { right: true; top: true }
+        margins { top: 67; right: 16 }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"; implicitWidth: 366; implicitHeight: 106
+        Glass {
+            anchors.fill: parent; radius: 21
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: inbox.visible = true }
+            Glyph { x:20; y:17; text: "\uf0f3" }
+            Text { x:53; y:16; width:252; text:alerts.recent?.name || ""; font.pixelSize:13; color:"#f5d58c"; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Text { x:20; y:41; width:320; text:alerts.recent?.title || ""; font.pixelSize:16; font.bold:true; color:"white"; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Text { x:20; y:69; width:320; text:alerts.recent?.body || ""; font.pixelSize:14; color:"#ccdae4"; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Chip { x:317; y:10; height:30; icon:"\uf00d"; onHit: alerts.recent=null }
+        }
+    }
+    Sheet {
+        id: inbox
+        WlrLayershell.namespace: "drift-history"
+        onOpened: { alerts.unread=0; alerts.recent=null }
+        Text { x:23; y:21; text:"Notifications"; font.pixelSize:23; font.weight:Font.DemiBold; color:"#f4f7f9" }
+        Chip { x:parent.width-width-18; y:18; label:"Clear all"; enabled:alerts.log.length>0; onHit:alerts.clearAll() }
+        Chip { x:20; y:65; width:parent.width-40; filled:alerts.quiet; icon:"\uf186"; label:alerts.quiet?"Do not disturb is on":"Do not disturb"; onHit:alerts.silence() }
+        Text { anchors.centerIn: parent; visible:!alerts.log.length; text:"You're all caught up"; color:"#bdceda"; font.pixelSize:16 }
+        ListView {
+            x:18; y:117; width:parent.width-36; height:parent.height-y-18
+            clip:true; spacing:9; model:alerts.log
+            delegate: Rectangle {
+                id: note
+                required property var modelData
+                property var live: alerts.active(modelData.key)
+                width:ListView.view.width; color:"#12ffffff"; radius:17; height:message.height+32
+                Column {
+                    id:message; x:16; y:14; width:parent.width-32; spacing:5
+                    Text { text:note.modelData.name+"   ·   "+note.modelData.time; width:parent.width-37; elide:Text.ElideRight; font.pixelSize:12; color:"#f5d58c"; textFormat:Text.PlainText }
+                    Text { text:note.modelData.title; font.pixelSize:16; font.weight:Font.DemiBold; color:"white"; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
+                    Text { visible:!!text; text:note.modelData.body; color:"#d4e3e9"; font.pixelSize:14; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
+                    Flow {
+                        width:parent.width; spacing:6
+                        Repeater {
+                            model:note.live?.actions || []
+                            delegate: Chip { required property var modelData; label:(modelData.text || "Open").slice(0,26); onHit:modelData.invoke() }
+                        }
+                    }
+                }
+                Chip { x:parent.width-42; y:8; height:27; icon:"\uf00d"; onHit: { const k=note.modelData.key; alerts.dismiss(k); alerts.log=alerts.log.filter(v=>v.key!==k) } }
+            }
+        }
+    }
+}

@@ -65,15 +65,20 @@ ShellRoot {
         target: "drift"
         function toggle(): void { if (!logout.visible) launcher.toggle() }
         function askLogout(): void { launcher.visible = false; logout.visible = true }
+        function history(): void { if (!logout.visible) { launcher.visible=false; alerts.visible=!alerts.visible } }
+        function clearAlerts(): void { alerts.clearAll() }
         function status(): string {
-            return JSON.stringify({ workspace:root.current, link:root.link, power:root.power,
+            return JSON.stringify({ alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
                 launcher:launcher.visible, results:launcher.count, tray:SystemTray.items.values.length, time:Qt.formatDateTime(clock.date,"hh:mm") })
         }
     }
+    Alerts { id: alerts }
     Logout { id: logout }
     Wallpaper {}
     Launcher { id: launcher }
     Bar {
+        unread: alerts.unread
+        onHistory: { launcher.visible=false; alerts.visible=!alerts.visible }
         onOpenLauncher: launcher.toggle()
         model: root.workspaces.filter(w => w.name || w.id === root.current || w.active_window_id != null)
         active: root.current
