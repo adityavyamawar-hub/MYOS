@@ -63,6 +63,11 @@ Sheet {
     }
     onOpened: { main.forceActiveFocus(); levels.refresh(); refresh() }
     onVisibleChanged: if (!visible) { dataSet=({}); sleepPrompt=false; problem="" }
+    Timer {
+        interval: 3500; repeat:true
+        running:prefs.visible && ["sound","display","power"].includes(prefs.page)
+        onTriggered: if (!fetch.running && !task.running) prefs.refresh()
+    }
     Timer { id:update; interval:165; onTriggered:prefs.refresh() }
     Timer { interval:1000; repeat:true; running:prefs.visible && !!prefs.dataSet.confirm; onTriggered:prefs.refresh() }
     Process {
@@ -143,7 +148,7 @@ Sheet {
                     }
                 }
             }
-            Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"Live USB    •    0.6"; font.pixelSize:13 }
+            Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"Live USB    •    0.7"; font.pixelSize:13 }
         }
         Item {
             x:prefs.side+24; y:21; width:parent.width-x-24; height:parent.height-38
@@ -199,7 +204,7 @@ Sheet {
                         }
                         Tile {
                             Heading { text:"Bluetooth" }
-                            Hint { text:prefs.controls.bt?.name || "No Bluetooth adapter detected." }
+                            Hint { text:prefs.controls.bt?.enabled ? "Pair headphones here, then choose them in Sound & media." : (prefs.controls.bt?.name || "No Bluetooth adapter detected.") }
                             Choices {
                                 Chip { label:"Bluetooth devices"; icon:"\uf293"; onHit:prefs.quick("bt") }
                                 Chip { label:"Pair a device"; enabled:!!prefs.controls.bt?.enabled; onHit:prefs.launch("blueman-manager") }
@@ -215,6 +220,17 @@ Sheet {
                                 Chip { icon:"\uf028"; label:"+5%"; enabled:!!prefs.levels.audio; onHit:prefs.levels.setVolume(prefs.levels.volume+5) }
                                 Chip { label:prefs.levels.muted?"Unmute":"Mute"; enabled:!!prefs.levels.audio; onHit:prefs.levels.mute() }
                                 Chip { label:"Mixer"; onHit:prefs.launch("pavucontrol") }
+                            }
+                            Repeater {
+                                model:prefs.dataSet.outputsAudio || []
+                                delegate:Chip {
+                                    required property var modelData
+                                    icon:modelData.current?"\uf00c":"\uf025"
+                                    filled:modelData.current
+                                    width:parent.width
+                                    label:modelData.label.length > 39 ? modelData.label.slice(0,37)+"…" : modelData.label
+                                    onHit:prefs.act("speaker",modelData.name)
+                                }
                             }
                             Hint { text:prefs.dataSet.mic?"Input   ·   "+prefs.dataSet.mic:"No microphone source reported." }
                             Chip { visible:!!prefs.dataSet.mic; label:(prefs.dataSet.mic||"").includes("MUTED")?"Unmute microphone":"Mute microphone"; onHit:prefs.act("mic") }
@@ -344,7 +360,7 @@ Sheet {
                         visible:prefs.page==="power"; width:parent.width; spacing:Tint.gap
                         Tile {
                             Heading { text:"Power   ·   "+prefs.power }
-                            Hint { text:prefs.dataSet.profile?"Current profile   ·   "+prefs.dataSet.profile:"No adjustable power profile reported." }
+                            Hint { text:!prefs.dataSet.profiles?"Checking power settings…":prefs.dataSet.profile?"Current profile   ·   "+prefs.dataSet.profile:"No adjustable power profile reported." }
                             Choices {
                                 Repeater {
                                     model:prefs.dataSet.profiles || []
@@ -359,7 +375,7 @@ Sheet {
                         }
                         Tile {
                             Heading { text:"Sleep and privacy" }
-                            Hint { text:!prefs.dataSet.suspend?"For sleep, boot RAM login with 6 GiB or more.":prefs.protectedLogin?"Your screen locks before sleep. Keep the live USB connected.":"This password-free session wakes unlocked. Keep the live USB connected." }
+                            Hint { text:prefs.dataSet.suspend===undefined?"Checking sleep support…":!prefs.dataSet.suspend?"For sleep, boot RAM login with 6 GiB or more.":prefs.protectedLogin?"Your screen locks before sleep. Keep the live USB connected.":"This password-free session wakes unlocked. Keep the live USB connected." }
                             Choices {
                                 Chip { label:prefs.sleepPrompt?"Confirm sleep":"Suspend"; enabled:!!prefs.dataSet.suspend; filled:prefs.sleepPrompt; onHit:{
                                     if (!prefs.sleepPrompt) prefs.sleepPrompt=true

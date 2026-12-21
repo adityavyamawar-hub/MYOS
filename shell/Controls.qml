@@ -20,6 +20,10 @@ Sheet {
     property string error: ""
     boxWidth: 396
     boxHeight: 518
+    onWifiChanged: {
+        if (wifi) wifi.scannerEnabled=visible && page==="wifi"
+        selected=null; password.clear(); error=""
+    }
     onOpened: levels.refresh()
     onVisibleChanged: {
         levels.silent=visible
@@ -31,6 +35,7 @@ Sheet {
     }
     function app(cmd) { visible=false; Quickshell.execDetached(cmd) }
     function connectTo(n) {
+        if (!n || n.stateChanging) return
         password.clear(); error=""; selected=n
         if (n.connected) n.disconnect()
         else if (n.known || n.security===WifiSecurityType.Open || n.security===WifiSecurityType.Owe) n.connect()
@@ -38,7 +43,7 @@ Sheet {
         else { selected=null; app(["nm-connection-editor"]) }
     }
     function join() {
-        if (selected && password.text) { selected.connectWithPsk(password.text); password.clear() }
+        if (selected && !selected.stateChanging && password.text) { selected.connectWithPsk(password.text); password.clear() }
     }
     Connections {
         target: center.selected
@@ -191,7 +196,7 @@ Sheet {
                     Label { visible:!password.text; text:"Wi-Fi password"; color:Tint.secondary }
                 }
             }
-            Chip { label:"Join"; filled:true; onHit:center.join() }
+            Chip { label:"Join"; enabled:!!password.text && !center.selected?.stateChanging; filled:true; onHit:center.join() }
         }
     }
 }

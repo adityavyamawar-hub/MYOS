@@ -124,6 +124,19 @@ def profiles():
     return [p for p in ("power-saver","balanced","performance") if p+":" in data]
 
 
+def speakers():
+    """Use server names, never stale numeric IDs, when routing new audio."""
+    raw = run("pactl","--format=json","list","sinks",optional=True)
+    current = run("pactl","get-default-sink",optional=True)
+    try:
+        sinks = json.loads(raw) if raw else []
+    except ValueError:
+        return []
+    return [dict(name=s["name"],label=s.get("description") or s["name"],
+                 current=current==s["name"])
+            for s in sinks if s.get("name") and s["name"] != "auto_null"]
+
+
 def state(page):
     data = {"confirm":pending.exists(), "recording":active("drift-record"),
             "saving":active("drift-clips")}
@@ -141,6 +154,7 @@ def state(page):
         data["scheme"] = run("gsettings","get","org.gnome.desktop.interface","color-scheme",
                              optional=True).strip("'")
     elif page == "sound":
+        data["outputsAudio"] = speakers()
         data["mic"] = run("wpctl","get-volume","@DEFAULT_AUDIO_SOURCE@",optional=True)
     return data
 
@@ -187,6 +201,8 @@ def main(cmd, *args):
         run("niri","msg","action","switch-layout",args[0])
     elif cmd == "profile" and args[0] in profiles():
         run("powerprofilesctl","set",args[0])
+    elif cmd == "speaker" and args[0] in {s["name"] for s in speakers()}:
+        run("pactl","set-default-sink",args[0])
     elif cmd == "mic":
         run("wpctl","set-mute","@DEFAULT_AUDIO_SOURCE@","toggle")
     elif cmd == "appearance" and args[0] in ("prefer-dark","prefer-light"):
