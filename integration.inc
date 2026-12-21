@@ -128,3 +128,16 @@ ExecStart=/usr/lib/myos-drift/ram-sleep
 RemainAfterExit=yes
 END
 ln -s ../drift-ram-sleep.service etc/systemd/system/multi-user.target.wants/
+
+# swaylock -f returns only after the compositor confirms the lock.
+cat >etc/systemd/user/drift-screen-lock.service <<'END'
+[Unit]
+Description=Drift protected screen
+ConditionKernelCommandLine=myos.login=1
+PartOf=niri.service graphical-session.target
+After=niri.service
+[Service]
+Type=forking
+ExecStart=/usr/bin/drift-lock --session
+TimeoutStartSec=10
+END

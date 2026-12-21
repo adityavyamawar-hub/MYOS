@@ -4,6 +4,10 @@ if ! grep -qw 'myos.login=1' /proc/cmdline; then
     notify-send "Password-free live session" "Choose Graphical login when booting to use screen lock."
     exit 0
 fi
+# The menu, manual shortcut and before-sleep hook share one ready lock.
+if [[ ${1:-} != --session ]]; then
+    exec systemctl --user start drift-screen-lock.service
+fi
 systemctl --user --no-block stop drift-record.service drift-clips.service || true
 # Return to the same keyboard used at the boot-time password prompt.
 niri msg action switch-layout 0 >/dev/null || true

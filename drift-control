@@ -197,7 +197,7 @@ def main(cmd, *args):
         run("drift-theme","dim")
     elif cmd == "sleep" and state("power")["suspend"]:
         if "myos.login=1" in Path("/proc/cmdline").read_text().split():
-            run("drift-lock")
+            sp.run(["drift-lock"], stdout=sp.DEVNULL, timeout=12, check=True)
         run("systemctl","suspend",timeout=30)
     else:
         raise ValueError()
