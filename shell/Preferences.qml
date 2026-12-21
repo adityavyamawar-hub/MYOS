@@ -56,6 +56,7 @@ Sheet {
     onPageChanged: {
         if (visible) {
             dataSet = ({}); problem=""; sleepPrompt=false
+            main.forceActiveFocus()
             scroll.contentY=0
             update.restart()
         }
@@ -112,6 +113,7 @@ Sheet {
         id:main
         anchors.fill:parent
         focus:true
+        Keys.onEscapePressed: prefs.visible=false
         Keys.onPressed: e => {
             if (e.key>=Qt.Key_1 && e.key<=Qt.Key_8) { prefs.pageIndex=e.key-Qt.Key_1; e.accepted=true }
             if (e.key===Qt.Key_Down || e.key===Qt.Key_Up) {
@@ -357,7 +359,7 @@ Sheet {
                         }
                         Tile {
                             Heading { text:"Sleep and privacy" }
-                            Hint { text:!prefs.dataSet.suspend?"Suspend is unavailable on this system.":prefs.protectedLogin?"Your screen locks before sleep. Keep the live USB connected.":"This password-free session wakes unlocked. Keep the live USB connected." }
+                            Hint { text:!prefs.dataSet.suspend?"Sleep is off to keep the live USB connected.":prefs.protectedLogin?"Your screen locks before sleep. Keep the live USB connected.":"This password-free session wakes unlocked. Keep the live USB connected." }
                             Choices {
                                 Chip { label:prefs.sleepPrompt?"Confirm sleep":"Suspend"; enabled:!!prefs.dataSet.suspend; filled:prefs.sleepPrompt; onHit:{
                                     if (!prefs.sleepPrompt) prefs.sleepPrompt=true

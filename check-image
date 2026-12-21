@@ -76,3 +76,4 @@ for tool in portal recorder; do
     cmp "$src/compat/drift-$tool" "$root/usr/lib/myos-drift/drift-$tool"
 done
 grep -Fxq 'ExecStart=/usr/lib/myos-drift/drift-portal' "$root/etc/systemd/user/xdg-desktop-portal-wlr.service.d/90-drift.conf"
+grep -Fxq 'AllowSuspend=no' "$root/etc/systemd/sleep.conf.d/90-drift-live.conf"

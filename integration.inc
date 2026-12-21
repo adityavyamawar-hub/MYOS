@@ -98,3 +98,14 @@ Icon=firefox
 Exec=firefox file:///usr/share/doc/myos-drift/call-check.html
 Categories=Utility;
 END
+
+# The live system reads its root filesystem from removable storage.
+# A USB reset during suspend can invalidate the backing device.
+mkdir -p etc/systemd/sleep.conf.d
+cat >etc/systemd/sleep.conf.d/90-drift-live.conf <<'END'
+[Sleep]
+AllowSuspend=no
+AllowHibernation=no
+AllowSuspendThenHibernate=no
+AllowHybridSleep=no
+END
