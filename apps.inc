@@ -144,3 +144,6 @@ END
 
 # X11 shaped resizes leave stale pixels around XEyes under Xwayland.
 printf '%s\n' 'XEyes*shapeWindow: false' >etc/skel/.Xdefaults
+
+# A real first document for the viewer, also available without networking.
+rsvg-convert --format pdf -o "etc/skel/Documents/Drift shortcuts.pdf" "$source_dir/shortcuts.svg"

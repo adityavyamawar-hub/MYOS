@@ -10,11 +10,11 @@ cfg.read("/etc/xdg/mimeapps.list")
 defaults = {k:v.rstrip(";") for k,v in cfg["Default Applications"].items()}
 groups = [
     ("Folders", "inode/directory"), ("Text", "text/plain"), ("PDF", "application/pdf"),
-    ("Photos", "image/jpeg"), ("PNG images","image/png"), ("Web pages","text/html"),
-    ("Music", "audio/mpeg"), ("Video","video/mp4"), ("Archives","application/zip"),
-    ("Documents","application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
-    ("Sheets","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
-    ("Presentations","application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+    ("JPEG photos", "image/jpeg"), ("PNG images","image/png"), ("Web pages","text/html"),
+    ("MP3 audio", "audio/mpeg"), ("MP4 video","video/mp4"), ("ZIP archives","application/zip"),
+    ("Word files","application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+    ("Excel files","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ("PowerPoint","application/vnd.openxmlformats-officedocument.presentationml.presentation"),
     ("CSV tables","text/csv")
 ]
 
