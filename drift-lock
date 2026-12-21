@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+if ! grep -qw 'myos.login=1' /proc/cmdline; then
+    notify-send "Password-free live session" "Choose Graphical login when booting to use screen lock."
+    exit 0
+fi
+# The menu, manual shortcut and before-sleep hook share one ready lock.
+if [[ ${1:-} != --session ]]; then
+    exec systemctl --user start drift-screen-lock.service
+fi
+systemctl --user --no-block stop drift-record.service drift-clips.service || true
+# Return to the same keyboard used at the boot-time password prompt.
+niri msg action switch-layout 0 >/dev/null || true
+if [[ $(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || :) == "'prefer-light'" ]]; then
+    exec swaylock -i /usr/share/myos-drift/locked-day.png -s center -f -e -l --indicator-idle-visible --indicator-radius 69 --indicator-thickness 5 -c e9f2f6 --ring-color 715c0d --inside-color f7fbfe --key-hl-color 11685f --text-color 142e40
+fi
+exec swaylock -i /usr/share/myos-drift/locked.png -s center -f -e -l --indicator-idle-visible --indicator-radius 69 --indicator-thickness 5 -c 132737 --ring-color f2d488 --inside-color 233d4e --key-hl-color 84dbc9 --text-color f7f8ff

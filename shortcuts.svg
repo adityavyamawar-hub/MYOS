@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="864" height="1104" viewBox="0 0 864 1104">
+ <defs>
+  <linearGradient id="sea" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#102332"/><stop offset=".65" stop-color="#234459"/><stop offset="1" stop-color="#132937"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="#ffdb92" stop-opacity=".58"/><stop offset="1" stop-color="#ffdb92" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="864" height="1104" fill="url(#sea)"/>
+ <circle cx="734" cy="173" r="270" fill="url(#sun)"/>
+ <circle cx="734" cy="173" r="56" fill="#fff0c2"/>
+ <path d="M0 180L80 134 152 174 200 164 344 244 520 245 593 215 628 219 864 150V340H0Z" fill="#244557"/>
+ <path d="M0 156L224 244 387 267 510 278 720 237 864 199V402H0Z" fill="#183647"/>
+ <g font-family="DejaVu Sans" fill="#f1f7fb">
+ <path transform="translate(51 37) scale(1.6)" d="M3 18Q12 17 18 4Q22 13 3 18M4 23Q18 20 24 10Q26 22 4 23" fill="#e0c56d"/>
+ <text x="108" y="66" font-size="17" font-weight="bold" fill="#f3d480" letter-spacing="4">MYOS  /  DRIFT</text>
+ <text x="54" y="137" font-size="47" font-weight="bold" letter-spacing="-1">Desktop shortcuts</text>
+ <text x="56" y="181" font-size="21">Super is the Windows key on most keyboards.</text>
+ <g transform="translate(50 251)">
+ <rect width="372" height="324" rx="24" fill="#335368" fill-opacity=".7" stroke="#7391a0" stroke-opacity=".7"/>
+ <text x="24" y="48" fill="#f3d480" font-size="22" font-weight="bold">Open apps</text>
+ <path d="M24 72H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="103" font-size="16">Find an app</text>
+ <text x="347" y="103" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Space</text>
+<path d="M24 120H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="151" font-size="16">Files</text>
+ <text x="347" y="151" text-anchor="end" font-size="16" fill="#c3e7ed">Super + E</text>
+<path d="M24 168H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="199" font-size="16">Firefox</text>
+ <text x="347" y="199" text-anchor="end" font-size="16" fill="#c3e7ed">Super + B</text>
+<path d="M24 216H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="247" font-size="16">Terminal</text>
+ <text x="347" y="247" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Enter</text>
+<path d="M24 264H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="295" font-size="16">Default apps</text>
+ <text x="347" y="295" text-anchor="end" font-size="16" fill="#c3e7ed">Super + I, then 9</text></g>
+<g transform="translate(440 251)">
+ <rect width="372" height="324" rx="24" fill="#335368" fill-opacity=".7" stroke="#7391a0" stroke-opacity=".7"/>
+ <text x="24" y="48" fill="#f3d480" font-size="22" font-weight="bold">Windows</text>
+ <path d="M24 72H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="103" font-size="16">Overview</text>
+ <text x="347" y="103" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Tab</text>
+<path d="M24 120H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="151" font-size="16">Move focus</text>
+ <text x="347" y="151" text-anchor="end" font-size="16" fill="#c3e7ed">Super + ← / →</text>
+<path d="M24 168H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="199" font-size="16">Workspaces</text>
+ <text x="347" y="199" text-anchor="end" font-size="16" fill="#c3e7ed">Super + 1 / 2 / 3</text>
+<path d="M24 216H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="247" font-size="16">Maximize</text>
+ <text x="347" y="247" text-anchor="end" font-size="16" fill="#c3e7ed">Super + F</text>
+<path d="M24 264H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="295" font-size="16">Close</text>
+ <text x="347" y="295" text-anchor="end" font-size="16" fill="#c3e7ed">Super + W</text></g>
+<g transform="translate(50 594)">
+ <rect width="372" height="324" rx="24" fill="#335368" fill-opacity=".7" stroke="#7391a0" stroke-opacity=".7"/>
+ <text x="24" y="48" fill="#f3d480" font-size="22" font-weight="bold">Daily controls</text>
+ <path d="M24 72H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="103" font-size="16">Quick controls</text>
+ <text x="347" y="103" text-anchor="end" font-size="16" fill="#c3e7ed">Super + A</text>
+<path d="M24 120H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="151" font-size="16">Settings</text>
+ <text x="347" y="151" text-anchor="end" font-size="16" fill="#c3e7ed">Super + I</text>
+<path d="M24 168H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="199" font-size="16">Notifications</text>
+ <text x="347" y="199" text-anchor="end" font-size="16" fill="#c3e7ed">Super + N</text>
+<path d="M24 216H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="247" font-size="16">Clipboard</text>
+ <text x="347" y="247" text-anchor="end" font-size="16" fill="#c3e7ed">Super + V</text>
+<path d="M24 264H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="295" font-size="16">Light or dark</text>
+ <text x="347" y="295" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Shift + D</text></g>
+<g transform="translate(440 594)">
+ <rect width="372" height="324" rx="24" fill="#335368" fill-opacity=".7" stroke="#7391a0" stroke-opacity=".7"/>
+ <text x="24" y="48" fill="#f3d480" font-size="22" font-weight="bold">Capture and session</text>
+ <path d="M24 72H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="103" font-size="16">Screenshot</text>
+ <text x="347" y="103" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Print</text>
+<path d="M24 120H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="151" font-size="16">Record or stop</text>
+ <text x="347" y="151" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Shift + R</text>
+<path d="M24 168H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="199" font-size="16">Layout</text>
+ <text x="347" y="199" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Shift + Space</text>
+<path d="M24 216H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="247" font-size="16">Lock¹</text>
+ <text x="347" y="247" text-anchor="end" font-size="16" fill="#c3e7ed">Super + L</text>
+<path d="M24 264H348" stroke="#aecfdf" stroke-opacity=".16"/>
+ <text x="24" y="295" font-size="16">Log out</text>
+ <text x="347" y="295" text-anchor="end" font-size="16" fill="#c3e7ed">Super + Shift + E</text></g>
+ <text x="54" y="970" font-size="17" fill="#d0e4ec">¹ Lock works with Graphical login or RAM login.</text>
+ <text x="54" y="1004" font-size="17" fill="#d0e4ec">Live files disappear at shutdown. Save work to another drive.</text>
+ <text x="54" y="1066" font-size="15" fill="#f3d480" font-weight="bold" letter-spacing="2">DRIFT LIVE   /   0.7</text>
+ <text x="810" y="1066" text-anchor="end" font-size="15" fill="#d0e4ec">More help in Apps → Live Guide</text>
+ </g>
+</svg>

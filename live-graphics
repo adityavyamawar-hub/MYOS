@@ -1,0 +1,144 @@
+#!/usr/bin/python
+"""Start the live session only after Niri has mapped an output."""
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+parent_socket = os.environ.pop("NOTIFY_SOCKET")
+session = None
+
+
+def notify(text):
+    address = parent_socket
+    if address.startswith("@"):
+        address = "\0" + address[1:]
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
+        channel.sendto(text.encode(), address)
+
+
+def log(text):
+    print("MyOS live:", text, flush=True)
+    try:
+        with (runtime / "drift-display.log").open("a") as stream:
+            print(time.strftime("%H:%M:%S"), text, file=stream)
+    except OSError:
+        pass
+    notify("STATUS=" + text)
+
+
+def stop():
+    if session is None or session.poll() is not None:
+        return
+    session.terminate()
+    try:
+        session.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        session.kill()
+        session.wait()
+
+
+def outputs(ipc):
+    # Reject an IPC server that can answer but has no mapped display.
+    try:
+        data = subprocess.check_output(
+            ["/usr/bin/niri", "msg", "-j", "outputs"],
+            env={**os.environ, "NIRI_SOCKET": str(ipc)},
+            timeout=1, stderr=subprocess.DEVNULL)
+        return [name for name, details in json.loads(data).items()
+                if details.get("current_mode") is not None and details.get("logical")]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+def start(software):
+    global session
+    mode = "software" if software else "native"
+    log("Starting " + mode + " graphics")
+    env = os.environ.copy()
+    for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "NIRI_SOCKET"):
+        env.pop(key, None)
+    env["MYOS_PROTECTED"] = "1" if "myos.login=1" in Path("/proc/cmdline").read_text().split() else "0"
+    env.update(SAL_USE_VCLPLUGIN="gtk3",QT_QPA_PLATFORMTHEME="qt6ct", XCURSOR_THEME="Adwaita", XCURSOR_SIZE="24")
+    cmd = ["/usr/bin/niri", "--session"]
+    if software:
+        # Cage drives KMS with Pixman. Niri runs full screen on that Wayland
+        # display and owns the inner session, shortcuts, IPC and Drift layers.
+        env.update(WLR_RENDERER="pixman", LIBGL_ALWAYS_SOFTWARE="1",
+                   QT_QUICK_BACKEND="software")
+        cmd = ["/usr/bin/cage", "-d", "-s", "--", "/usr/bin/niri"]
+
+    previous = {s: s.stat().st_ino for s in runtime.glob("niri.wayland-*.sock") if s.is_socket()}
+    session = subprocess.Popen(cmd, env=env)
+    limit = time.monotonic() + (45 if software else 25)
+    first_socket = None
+    while session.poll() is None and time.monotonic() < limit:
+        for sock in runtime.glob("niri.wayland-*.sock"):
+            match = re.fullmatch(r"niri\.(wayland-\d+)\.(\d+)\.sock", sock.name)
+            if not match or not sock.is_socket():
+                continue
+            try:
+                st = sock.stat()
+            except FileNotFoundError:
+                continue
+            if previous.get(sock) == st.st_ino or st.st_uid != os.getuid():
+                continue
+            if not software and int(match[2]) != session.pid:
+                continue
+            first_socket = first_socket or time.monotonic()
+            active = outputs(sock)
+            if not active:
+                continue
+            display = match[1]
+            if not (runtime / display).is_socket():
+                continue
+            # The nested compositor has a different Wayland socket from Cage.
+            values = {"WAYLAND_DISPLAY": display, "NIRI_SOCKET": str(sock),
+                      "MYOS_PROTECTED": env["MYOS_PROTECTED"], "MYOS_GRAPHICS": mode, "XDG_CURRENT_DESKTOP": "niri",
+                      "XDG_SESSION_TYPE": "wayland", "SAL_USE_VCLPLUGIN":"gtk3", "QT_QPA_PLATFORMTHEME":"qt6ct",
+                      "XCURSOR_THEME":"Adwaita", "XCURSOR_SIZE":"24"}
+            if software:
+                values.update(LIBGL_ALWAYS_SOFTWARE="1", QT_QUICK_BACKEND="software")
+            subprocess.run(["/usr/bin/dbus-update-activation-environment", "--systemd",
+                            *[key+"="+val for key, val in values.items()]], check=True, timeout=5)
+            log(mode + " display active: " + ", ".join(active))
+            notify("READY=1")
+            return True
+        if not software and first_socket and time.monotonic() - first_socket > 8:
+            break
+        time.sleep(0.2)
+    log(mode + " graphics did not supply a usable display")
+    stop()
+    return False
+
+
+def main():
+    if os.geteuid() == 0:
+        return 1
+    # tty1's local recovery menu can switch modes without changing the ISO.
+    try:
+        sp = subprocess.run(["/usr/bin/drift-theme","sync"], timeout=16, stdout=subprocess.DEVNULL)
+        if sp.returncode:
+            log("Style preference unavailable, using built-in colors")
+    except (subprocess.TimeoutExpired, OSError):
+        log("Theme startup timed out, using built-in colors")
+    force = os.environ.get("MYOS_LIVE_MODE", "software") != "auto"
+    if (not force and start(False)) or start(True):
+        code = session.wait()
+        log("Display session ended (status %d)" % code)
+        return code
+    return 1
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        sys.exit(main())
+    finally:
+        stop()

@@ -1,0 +1,228 @@
+#!/usr/bin/python
+"""One live-user palette. GTK publishes the color preference to the portal."""
+from pathlib import Path
+import fcntl
+import json
+import os
+import re
+import signal
+import subprocess as sp
+import sys
+from gi.repository import Gio, GLib
+
+conf = Path.home() / ".config"
+folder = conf / "drift"
+folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+state = folder / "style.json"
+wall = Path("/usr/share/sddm/themes/myos-drift/wall.jpg")
+interface = Gio.Settings.new("org.gnome.desktop.interface")
+seeds = {"Wallpaper": None, "Tide": "#088574", "Iris": "#7854bd", "Rose": "#b44464"}
+
+
+def put(path, text):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    if path.exists() and path.read_text()==text:
+        return
+    tmp = path.with_name(path.name+".new")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def editor_palette(light):
+    # FeatherPad reads its document palette separately from the Qt widget palette.
+    # Preserve other QSettings fields (shortcuts, fonts, session and recent files).
+    path = conf / "featherpad" / "fp.conf"
+    if path.is_symlink():
+        return
+    preference = "darkColorScheme=" + ("false" if light else "true")
+    text = path.read_text() if path.exists() else ""
+    section = re.search(r"(?ms)^\[text\]\n(.*?)(?=^\[|\Z)",text)
+    if section:
+        content = section[1]
+        updated, changes = re.subn(r"(?m)^darkColorScheme=.*$", preference, content)
+        if not changes:
+            updated = preference + "\n" + content
+        text = text[:section.start(1)] + updated + text[section.end(1):]
+    else:
+        text += "\n[text]\n" + preference + "\ndarkBgColorValue=34\nlightBgColorValue=250\n"
+    put(path,text)
+
+
+def terminals(light):
+    """Only switch Foot windows owned by this user on this Niri socket."""
+    if not os.environ.get("NIRI_SOCKET"):
+        return
+    sig = signal.SIGUSR2 if light else signal.SIGUSR1
+    try:
+        windows = json.loads(sp.check_output(["niri","msg","-j","windows"],
+                             timeout=2,stderr=sp.DEVNULL))
+    except (sp.SubprocessError,OSError,ValueError):
+        return
+    for pid in {w.get("pid") for w in windows}:
+        if not isinstance(pid,int) or pid < 2:
+            continue
+        try:
+            fd = os.pidfd_open(pid)
+            try:
+                proc = Path("/proc")/str(pid)
+                if proc.stat().st_uid != os.getuid() or (proc/"exe").resolve()!=Path("/usr/bin/foot"):
+                    continue
+                caught = re.search(r"(?m)^SigCgt:\s*(\w+)",(proc/"status").read_text())
+                if caught and int(caught[1],16) & (1 << (sig-1)):
+                    signal.pidfd_send_signal(fd,sig)
+            finally:
+                os.close(fd)
+        except OSError:
+            continue
+
+
+def colors():
+    cache = folder / "palette.json"
+    if cache.is_file() and cache.stat().st_mtime >= wall.stat().st_mtime:
+        return json.loads(cache.read_text())
+    out = {}
+    for key, seed in seeds.items():
+        source = ["color", "hex", seed] if seed else ["image", str(wall), "--prefer", "saturation"]
+        result = sp.check_output(["matugen", *source, "--dry-run", "-j", "hex"], timeout=6)
+        colors = json.loads(result)["colors"]
+        out[key] = {mode: colors["primary"][mode]["color"] for mode in ("light","dark")}
+    assert all(re.fullmatch("#[0-9a-fA-F]{6}", value) for x in out.values() for value in x.values())
+    put(cache,json.dumps(out))
+    return out
+
+
+def apply(cmd="sync", value=None):
+    with (folder / ".lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        current = json.loads(state.read_text()) if state.exists() else {}
+        if cmd=="editor":
+            editor_palette(interface.get_string("color-scheme")=="prefer-light")
+            return
+        palettes = colors()
+        choice = value if cmd=="accent" else current.get("choice","Wallpaper")
+        if choice not in palettes:
+            raise ValueError("Unknown accent")
+        dim = bool(current.get("dim",False)) ^ (cmd=="dim")
+        pref = interface.get_string("color-scheme")
+        if cmd=="mode":
+            if value=="toggle":
+                value = "prefer-dark" if pref=="prefer-light" else "prefer-light"
+            if value not in ("prefer-dark","prefer-light"):
+                raise ValueError("Unknown scheme")
+            interface.set_string("color-scheme",value)
+            pref=value
+        light = pref=="prefer-light"
+        mode = "light" if light else "dark"
+        accent = palettes[choice][mode]
+        ink, muted, base, raised, field, edge, button = (
+            ("#142e40","#445f71","#e9f2f6","#f7fbfe","#ffffff","#c4d6df","#eff6fa") if light else
+            ("#f1f7fb","#bbd0de","#152939","#213b4c","#10222f","#3d5565","#294555"))
+        on = "#ffffff" if light else "#122231"
+        theme = "Drift-"+choice+"-"+mode
+        style = {"light":light, "choice":choice, "dim":dim,"accent":accent,"on":on,
+                 "ink":ink, "muted":muted,"base":base,"raised":raised,"field":field,
+                 "edge":edge,"button":button,"swatches":{k:p[mode] for k,p in palettes.items()}}
+        # Named GTK themes make open clients reload both the base and accent.
+        for ver in (3,4):
+            built = ("Adwaita/gtk-contained"+("" if light else "-dark")+".css") if ver==3 else "Default/Default-"+mode+".css"
+            css = f"""@import url("resource:///org/gtk/libgtk/theme/{built}");
+@define-color theme_selected_bg_color {accent};
+@define-color theme_selected_fg_color {on};
+@define-color accent_color {accent};
+@define-color accent_bg_color {accent};
+@define-color accent_fg_color {on};
+@define-color theme_bg_color {base};
+@define-color theme_fg_color {ink};
+@define-color theme_base_color {field};
+@define-color theme_text_color {ink};
+window, dialog, .background {{background-color:{base};color:{ink};}}
+headerbar, toolbar, .toolbar, .menubar, menubar {{background-image:none;background-color:{raised};color:{ink};border-color:{edge};box-shadow:none;}}
+menu, popover, .sidebar {{background-color:{base};color:{ink};}}
+.view, textview text, entry {{background-color:{field};color:{ink};}}
+button, entry, combobox button {{border-radius:10px;}}
+button:not(.flat) {{background-image:none;background-color:{button};color:{ink};border-color:{edge};box-shadow:none;text-shadow:none;}}
+treeview.view:selected, treeview.view:selected:focus {{background-color:{accent};color:{on};}}
+button:hover, entry:focus {{border-color:{accent};}}
+.view:selected, row:selected, selection, button.suggested-action, button:checked, highlight {{background-image:none;background-color:{accent};color:{on};}}
+"""
+            if ver==4:
+                css+=f":root {{ --accent-bg-color:{accent}; --accent-fg-color:{on}; --accent-color:{accent}; --window-bg-color:{base}; --window-fg-color:{ink}; }}\n"
+            root=Path.home()/".local/share/themes"/theme/f"gtk-{ver}.0"
+            for filename in ("gtk.css","gtk-dark.css"):
+                put(root/filename,css)
+        interface.set_string("gtk-theme",theme)
+        interface.set_string("icon-theme","Adwaita")
+        interface.set_string("cursor-theme","Adwaita")
+        interface.set_string("font-name","Adwaita Sans 10")
+        Gio.Settings.sync()
+        # QPalette::ColorRole in qt6/QtGui/qpalette.h (including Accent).
+        roles=[ink,button,raised,raised,edge,edge,ink,"#ffffff",ink,field,base,"#101b22",
+               accent,on,accent,accent,raised,ink,raised,ink,muted,accent]
+        def palette(disabled):
+            return ", ".join("#ff"+(muted if disabled and i in [0,6,8] else c)[1:] for i,c in enumerate(roles))
+        qt = conf/"qt6ct"
+        scheme = qt/"colors"/(theme+".conf")
+        put(scheme,"[ColorScheme]\n"+"".join(group+"_colors="+palette(group=="disabled")+"\n"
+                for group in ("active","inactive","disabled")))
+        put(qt/"qt6ct.conf",f"""[Appearance]
+color_scheme_path={scheme}
+custom_palette=true
+icon_theme=Adwaita
+style=Fusion
+[Fonts]
+fixed="DejaVu Sans Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+general="Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+""")
+        put(conf/"foot"/"foot.ini", f"""font=DejaVu Sans Mono:size=11
+pad=18x18
+initial-window-size-pixels=668x360
+initial-color-theme={mode}
+[colors-dark]
+background=10222f
+foreground=f1f7fb
+regular6=8cd6d1
+bright6={palettes[choice]['dark'][1:]}
+alpha=0.96
+[colors-light]
+background=f7fbfe
+foreground=142e40
+regular6=11685f
+bright6={palettes[choice]['light'][1:]}
+alpha=0.98
+""")
+        try:
+            desktop = Path.home()/".local/share/applications/featherpad.desktop"
+            if not desktop.exists():
+                source = Path("/usr/share/applications/featherpad.desktop").read_text()
+                put(desktop,re.sub(r"(?m)^Exec=featherpad ", "Exec=drift-editor ",source))
+            if current.get("light") != light:
+                editor_palette(light)
+        except (OSError, UnicodeError) as error:
+            print("Editor preference unchanged:",error,file=sys.stderr)
+        if re.fullmatch(r"#[0-9A-Fa-f]{6}",accent):
+            put(folder/"focus.kdl",f'layout {{\n    focus-ring {{\n        active-color "{accent}"\n    }}\n}}\n')
+        put(state,json.dumps(style,sort_keys=True))
+        if current.get("light") != light:
+            terminals(light)
+        print(json.dumps(style),flush=True)
+
+
+if __name__=="__main__":
+    os.umask(0o077)
+    if sys.argv[1:]==["follow"]:
+        # Also respond to setting changes made outside Drift. The GTK portal
+        # publishes the preference as org.freedesktop.appearance.color-scheme.
+        def changed(*args):
+            apply()
+        interface.connect("changed::color-scheme",changed)
+        bus=Gio.bus_get_sync(Gio.BusType.SESSION,None)
+        def portal(_,sender,path,iface,signal,args):
+            group,key,_=args.unpack()
+            if group=="org.freedesktop.appearance" and key=="color-scheme":
+                apply()
+        bus.signal_subscribe("org.freedesktop.portal.Desktop","org.freedesktop.portal.Settings",
+            "SettingChanged","/org/freedesktop/portal/desktop",None,Gio.DBusSignalFlags.NONE,portal)
+        apply()
+        GLib.MainLoop().run()
+    else:
+        apply(*sys.argv[1:])

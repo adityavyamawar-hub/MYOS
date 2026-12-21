@@ -1,0 +1,108 @@
+#!/usr/bin/bash
+# Run in the lab after mkarchiso, before removing the temporary work tree.
+set -euo pipefail
+test "$#" = 2 || test "$#" = 3
+root=$1/x86_64/airootfs
+src=$(cd "$(dirname "$0")" && pwd)
+test -d "$root"
+for path in "$src"/shell/*; do
+    cmp "$path" "$root/opt/drift/shell/${path##*/}"
+done
+for f in live-graphics live-login set-live-password legacy ram-sleep; do
+    test -x "$root/usr/lib/myos-drift/$f"
+    cmp "$src/$f" "$root/usr/lib/myos-drift/$f"
+done
+for f in drift-lock drift-check drift-control drift-capture drift-verify; do
+    cmp "$src/$f" "$root/usr/bin/$f"
+    test -x "$root/usr/bin/$f"
+done
+test -s "$root/usr/share/myos-drift/locked.png"
+cmp "$src/Greeter.qml" "$root/usr/share/sddm/themes/myos-drift/Main.qml"
+niri validate -c "$root/usr/share/myos-drift/base.kdl"
+test "$(readlink "$root/etc/systemd/system/default.target")" = /usr/lib/systemd/system/multi-user.target
+test "$(readlink "$root/etc/systemd/system/display-manager.service")" = /usr/lib/systemd/system/sddm.service
+grep -Fxq 'ConditionKernelCommandLine=!myos.login=1' "$root/etc/systemd/system/getty@tty1.service.d/90-myos-live.conf"
+grep -Fxq 'ConditionKernelCommandLine=myos.login=1' "$root/etc/systemd/system/sddm.service.d/90-live.conf"
+grep -Fxq 'ConditionKernelCommandLine=myos.login=1' "$root/etc/systemd/user/drift-idle.service"
+# gcr-4 pulls in OpenSSH. No SSH service or keys may be provisioned.
+test -z "$(find "$root/etc/systemd/system" "$root/usr/lib/systemd/system" -type l -iname 'sshd*' -print -quit)"
+for dir in "$root/home/drift/.ssh" "$root/root/.ssh"; do
+    if [[ -d $dir ]]; then test -z "$(find "$dir" -mindepth 1 -print -quit)"; fi
+done
+test -z "$(find "$root/etc/ssh" -name 'ssh_host_*' -print -quit)"
+awk -F: '$1=="drift" || $1=="root" { if ($2=="!") n++ } END {exit n!=2}' "$root/etc/shadow"
+echo "Public shell, session, lock and login files match. Live and root passwords locked at build time."
+count=0
+for f in drift-defaults mpv libreoffice 7z firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send wl-copy wl-paste wf-recorder ffprobe playerctl powerprofilesctl xeyes xwayland-satellite Xwayland; do
+    chroot "$root" /usr/bin/test -x "/usr/bin/$f" || { echo "Missing $f"; exit 1; }
+    count=$((count+1))
+done
+echo "$count live executables present"
+while read -r line; do
+    name=${line#*=}
+    chroot "$root" test -f "/usr/share/applications/${name%;}" || { echo "Missing $name"; exit 1; }
+done < <(grep '=' "$root/home/drift/.config/mimeapps.list")
+cmp "$src/mimeapps.list" "$root/etc/xdg/mimeapps.list"
+cmp "$src/mimeapps.list" "$root/home/drift/.config/mimeapps.list"
+cmp "$src/drift-defaults" "$root/usr/bin/drift-defaults"
+chroot --userspec=1000:1000 "$root" /usr/bin/env -i HOME=/home/drift PATH=/usr/bin LANG=C.UTF-8 XDG_CURRENT_DESKTOP=niri drift-defaults check
+echo "All live MIME associations have a desktop entry"
+cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
+sha256sum "$2"/myos-drift-live-0.7-x86_64.iso
+# Guard against the logout regression on display managers using tty1.
+for s in drift-network drift-idle drift-bluetooth drift-polkit; do
+    test -L "$root/etc/systemd/user/niri.service.wants/$s.service"
+    grep -Fxq 'BindsTo=niri.service' "$root/etc/systemd/user/$s.service"
+done
+grep -Fq "if ! grep -Fqw 'myos.login=1'" "$root/etc/profile.d/90-myos-live.sh"
+grep -Fxq Hidden=true "$root/home/drift/.config/autostart/nm-applet.desktop"
+if [[ -n ${3:-} ]]; then
+    grep -Fq "myos.login=1" "${3}"/efiboot/loader/entries/05-myos.conf
+    grep -Fq "myos.login=1" "${3}"/syslinux/myos05.cfg
+    for f in "$3"/efiboot/loader/entries/01-archiso-linux.conf "$3"/syslinux/syslinux-linux.cfg; do
+        grep -Fq 'myos.graphics=software nomodeset' "$f"
+        if grep -Fq 'myos.login' "$f"; then exit 2; fi
+    done
+fi
+echo 'Login path and tray guards verified'
+cmp "$src/choose-share" "$root/usr/lib/myos-drift/choose-share"
+test -x "$root/usr/lib/myos-drift/choose-share"
+test -x "$root/usr/lib/xdg-desktop-portal-wlr"
+test -f "$root/usr/lib/systemd/user/xdg-desktop-portal-wlr.service"
+test -f "$root/usr/lib/systemd/system/power-profiles-daemon.service"
+grep -Fqx 'chooser_type=dmenu' "$root/etc/xdg/xdg-desktop-portal-wlr/config"
+for svc in drift-revert.service drift-revert.timer drift-record.service drift-clips.service;do
+    test -s "$root/etc/systemd/user/$svc"
+done
+printf 'Desktop helpers, portals and service paths verified\n'
+for tool in portal recorder; do
+    test -x "$root/usr/lib/myos-drift/drift-$tool"
+    cmp "$src/compat/drift-$tool" "$root/usr/lib/myos-drift/drift-$tool"
+done
+grep -Fxq 'ExecStart=/usr/lib/myos-drift/drift-portal' "$root/etc/systemd/user/xdg-desktop-portal-wlr.service.d/90-drift.conf"
+grep -Fxq 'AllowSuspend=no' "$root/etc/systemd/sleep.conf.d/90-drift-live.conf"
+
+if [[ -n ${3:-} ]];then
+    for f in "$3"/efiboot/loader/entries/06-myos.conf "$3"/syslinux/myos06.cfg;do
+        grep -Fq 'myos.login=1 myos.ram=1 copytoram=y' "$f"
+    done
+fi
+test -L "$root/etc/systemd/system/multi-user.target.wants/drift-ram-sleep.service"
+test -x "$root/usr/bin/drift-theme"
+cmp "$src/drift-theme" "$root/usr/bin/drift-theme"
+test -L "$root/etc/systemd/user/niri.service.wants/drift-theme.service"
+for name in matugen qt6ct electron44; do test -x "$root/usr/bin/$name"; done
+for f in start.html guide.html guide.js main.js drift.css call-check.html;do
+    cmp "$src/$f" "$root/usr/share/doc/myos-drift/$f"
+done
+test -s "$root/usr/lib/firefox/distribution/policies.json"
+test -s "$root/usr/share/myos-drift/locked-day.png"
+
+test -x "$root/usr/bin/drift-editor"
+cmp "$root/usr/bin/drift-control" "$src/drift-control"
+cmp "$root/usr/bin/drift-lock" "$src/drift-lock"
+test -s "$root/etc/systemd/user/drift-screen-lock.service"
+grep -Fxq 'XEyes*shapeWindow: false' "$root/home/drift/.Xdefaults"
+test -s "$root/home/drift/Documents/Drift shortcuts.pdf"
+test -s "$root/home/drift/.config/Thunar/uca.xml"
+test -s "$root/usr/share/applications/drift-defaults.desktop"

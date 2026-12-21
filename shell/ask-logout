@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if ! /opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift askLogout; then
+    # A missing shell must not strand the user. Keep the compositor confirmation.
+    exec /usr/lib/myos-drift/request-logout
+fi

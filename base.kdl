@@ -1,0 +1,90 @@
+// MyOS Drift. The Quickshell service starts with niri.service.
+input {
+    mod-key-nested "Super"
+    keyboard {
+        xkb {
+            layout "us,gb,de,in"
+        }
+    }
+}
+workspace "Home"
+workspace "Studio"
+workspace "Focus"
+hotkey-overlay {
+    skip-at-startup
+}
+prefer-no-csd
+window-rule {
+    match app-id="^myos-drift-welcome$"
+    open-floating true
+    geometry-corner-radius 18
+    clip-to-geometry true
+}
+layout {
+    gaps 16
+    always-center-single-column
+    default-column-width { proportion 0.65; }
+    focus-ring {
+        width 2
+        active-color "#e0c56d"
+        inactive-color "#ffffff20"
+    }
+    background-color "#101d29"
+}
+binds {
+    Mod+Shift+D { spawn "drift-theme" "mode" "toggle"; }
+    Mod+Q { close-window; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+Tab { toggle-overview; }
+    Mod+L { spawn "/usr/bin/drift-lock"; }
+    Mod+A { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "settings"; }
+    Mod+E { spawn "thunar"; }
+    Mod+B { spawn "firefox"; }
+    Print { screenshot; }
+    Mod+I { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "devices"; }
+    Mod+V { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "clipboard"; }
+    Mod+Shift+R { spawn "drift-control" "record"; }
+    Mod+Shift+Space allow-when-locked=true { spawn "niri" "msg" "action" "switch-layout" "next"; }
+    XF86AudioPlay { spawn "playerctl" "play-pause"; }
+    XF86AudioPause { spawn "playerctl" "pause"; }
+    XF86AudioPrev { spawn "playerctl" "previous"; }
+    XF86AudioNext { spawn "playerctl" "next"; }
+    XF86AudioStop { spawn "playerctl" "stop"; }
+    XF86AudioMicMute { spawn "drift-control" "mic"; }
+    Mod+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+    XF86AudioRaiseVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "5"; }
+    XF86AudioLowerVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "-5"; }
+    XF86AudioMute { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "mute"; }
+    XF86MonBrightnessUp { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "5"; }
+    XF86MonBrightnessDown { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "-5"; }
+    Mod+N { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "history"; }
+    Mod+Space { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "toggle"; }
+    Mod+Return { spawn "/usr/bin/foot"; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+1 { focus-workspace "Home"; }
+    Mod+2 { focus-workspace "Studio"; }
+    Mod+3 { focus-workspace "Focus"; }
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+O { toggle-overview; }
+    Mod+W { close-window; }
+    Mod+Shift+E { spawn "/opt/drift/shell/ask-logout"; }
+    Ctrl+Alt+Delete { spawn "/opt/drift/shell/ask-logout"; }
+}
+
+xwayland-satellite {
+    path "/usr/lib/myos-drift/legacy"
+}
+window-rule {
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+cursor {
+    xcursor-theme "Adwaita"
+    xcursor-size 24
+}
+
+// Keep the built-in colors if the live account has no generated palette yet.
+include optional=true "~/.config/drift/focus.kdl"

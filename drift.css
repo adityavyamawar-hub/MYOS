@@ -1,0 +1,26 @@
+:root{color-scheme:light dark;--bg:#e9f2f6;--ink:#142e40;--muted:#445f71;--panel:#ffffffc2;--rim:#baceda90;--accent:#715c0d;--active:#fff;--tint:#a6cdd955}
+@media(prefers-color-scheme:dark){:root{--bg:#152939;--ink:#f1f7fb;--muted:#bbd0de;--panel:#294555a6;--rim:#9bb7c94d;--accent:#e0c56d;--active:#122231;--tint:#80c7da21}}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 85% 0,var(--tint),transparent 72%),var(--bg);color:var(--ink);margin:0 auto;padding:clamp(14px,4.7vw,32px);max-width:920px;font:15px/1.48 "Adwaita Sans",system-ui,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:9px;font-weight:750;font-size:12px;letter-spacing:2px;color:var(--accent);margin-bottom:20px}
+.mark{width:24px;height:24px;background:currentColor;mask:url("drift.svg") center/contain no-repeat}
+.tag{font-size:10px;color:var(--muted);letter-spacing:1.4px;padding:4px 10px;border-radius:20px;border:1px solid var(--rim);margin-left:auto}
+.sky{min-height:128px;background:linear-gradient(90deg,#092338de,#09233845 57%,#09233810),url("wall.jpg") 58% 59%/cover;display:flex;justify-content:center;flex-direction:column;color:white;padding:22px;border-radius:23px;box-shadow:inset 0 0 0 1px #ffffff36}
+.sky p{font-weight:650;color:#ffeba8;margin:0 0 6px;text-transform:uppercase;letter-spacing:2px;font-size:11px}
+h1{font-size:clamp(26px,5vw,38px);font-weight:650;letter-spacing:-.8px;line-height:1.15;margin:0}
+.search,details,.card{border-radius:16px;border:1px solid var(--rim);background:var(--panel);margin-top:10px}
+.search{display:flex;align-items:center;padding:11px 15px;margin:16px 0;gap:9px}
+.search:focus-within,:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input{font:inherit;color:var(--ink);background:none;border:none;width:100%;outline:none!important}
+input::placeholder{color:var(--muted)}
+svg{width:20px;color:var(--accent);flex-shrink:0}
+summary,.link{font-weight:640;cursor:pointer;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:color .145s}
+summary:hover,summary:focus-visible,details[open] summary,.link:hover{color:var(--accent)}
+summary::after{content:"+";font-size:19px;font-weight:400;line-height:1}
+details[open] summary::after{content:"−"}
+kbd{font:600 12px "Adwaita Sans",sans-serif;color:var(--muted);background:var(--tint);padding:5px 9px;border-radius:9px;margin-left:auto}
+details p,.card p,footer{color:var(--muted);font-size:14px}
+details p{margin:0;padding:0 17px 15px}
+footer{padding:16px 4px}
+.card{padding:17px}.card p{margin:6px 0}.link{color:inherit;text-decoration:none}.link span{color:var(--accent)}
+@media(max-width:435px){kbd{display:none}.sky{min-height:116px;padding:17px}summary{padding:12px 14px}}

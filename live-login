@@ -1,0 +1,39 @@
+#!/usr/bin/bash
+# Only agetty on tty1 of this live image invokes this program.
+set -u
+if grep -Fqw 'myos.login=1' /proc/cmdline; then exit 1; fi
+[[ $(id -un) == drift && $EUID != 0 && $(tty) == /dev/tty1 ]] || exit 1
+export XDG_SESSION_TYPE=wayland
+mode=software
+for option in $(cat /proc/cmdline); do
+    case "$option" in
+        myos.graphics=auto) mode=auto ;;
+        myos.graphics=console) mode=console ;;
+    esac
+done
+printf '\n\033[1;36mMyOS Drift 0.7   /   Live USB\033[0m\n'
+while :; do
+    if [[ $mode != console ]]; then
+        export MYOS_LIVE_MODE="$mode"
+        printf '\nOpening Drift (%s). Reading the USB may take a moment...\n' "$mode"
+        /usr/lib/myos-drift/session
+        # A clean logout and a graphics error both land here. Never loop on failure.
+        stty sane
+        printf '\nDrift has closed or could not start.\n'
+    fi
+    /usr/bin/drift-check
+    printf '\n  1  Start Drift with software graphics\n  2  Try automatic graphics\n'
+    printf '  3  Show diagnostics      4  Open a terminal\n  5  Reboot                6  Shut down\n'
+    printf 'If the display is blank, try the other graphics entry at boot.\n'
+    read -r -p 'Choose 1-6 > ' choice || exit 0
+    mode=console
+    case "$choice" in
+        1) mode=software ;;
+        2) mode=auto ;;
+        3) journalctl --user -b -u niri -u myos-drift-shell -n 20 --no-pager
+           read -r -p 'Press Enter to return.' ;;
+        4) /usr/bin/bash -i ;;
+        5) systemctl reboot && exit ;;
+        6) systemctl poweroff && exit ;;
+    esac
+done

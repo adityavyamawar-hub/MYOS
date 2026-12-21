@@ -1,0 +1,19 @@
+# Local live media, temporary build roots and VM disks
+*.iso
+*.vdi
+*.vmdk
+*.qcow2
+*.ova
+*.img
+*.bundle
+/work/
+/out/
+/profile/
+# Machine-specific credentials
+.ssh/
+.env
+.env.local
+*.key
+*.pem
+id_vmtest*
+myos_github_ed25519*

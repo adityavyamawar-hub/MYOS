@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<title>Drift • Local call check</title>
+<link rel="stylesheet" href="drift.css"><style>
+h4{color:var(--accent);letter-spacing:2px}p{color:var(--muted)}
+button{background:var(--accent);color:var(--active);border:0;border-radius:16px;padding:11px 18px;font:650 15px system-ui;cursor:pointer;margin:0 5px 10px 0}
+video{max-width:95%;height:210px;border-radius:18px}#status{font-weight:bold;color:var(--accent)}
+</style>
+<h4>MYOS  /  DRIFT</h4><h1>Screen sharing check</h1>
+<p>Connect two browser peers on this device. Pick a screen or window in the sharing dialog. No camera, microphone, remote caller or recording is used. Close private windows first.</p>
+<button id="start">Start local call</button><button id="stop">Stop</button><button id="play">Play test tone</button>
+<div id="status">Ready</div><video autoplay playsinline muted id="view"></video>
+<audio id="song" loop controls hidden></audio>
+<script>
+const $=id=>document.getElementById(id), say=s=>$('status').textContent=s
+let a,b,src,timer
+function stop(){
+ clearInterval(timer)
+ if(src)src.getTracks().forEach(t=>t.stop())
+ if(a)a.close()
+ if(b)b.close()
+ src=null; a=null; b=null; $('view').srcObject=null
+ say('Stopped')
+}
+$('stop').onclick=stop
+$('start').onclick=async()=>{
+ stop()
+ try{
+ say('Waiting for screen permission…')
+ src=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
+ const tx=a=new RTCPeerConnection({iceServers:[]}),rx=b=new RTCPeerConnection({iceServers:[]})
+ rx.ontrack=evt=>{$('view').srcObject=evt.streams[0]}
+ const gather=async pc=>{
+   if(pc.iceGatheringState==='complete')return
+   await new Promise(resolve=>{pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()};setTimeout(resolve,3000)})
+ }
+ src.getVideoTracks()[0].onended=stop
+ for(const track of src.getTracks())tx.addTrack(track,src)
+ say('Connecting local peers…')
+ await tx.setLocalDescription(await tx.createOffer());await gather(tx)
+ await rx.setRemoteDescription(tx.localDescription)
+ await rx.setLocalDescription(await rx.createAnswer());await gather(rx)
+ await tx.setRemoteDescription(rx.localDescription)
+ timer=setInterval(async()=>{
+  const stats=await rx.getStats()
+  stats.forEach(s=>{if(s.type==='inbound-rtp'&&s.kind==='video')say('Receiving  •  '+s.framesDecoded+' decoded frames  •  '+$('view').videoWidth+' × '+$('view').videoHeight)})
+ },750)
+ }catch(e){stop();say(e.name+'  •  '+e.message)}
+}
+$('play').onclick=async()=>{
+ const audio=$('song')
+ if(!audio.src){
+ const n=8000*60,buf=new ArrayBuffer(44+n),v=new DataView(buf)
+ const put=(o,t)=>Array.from(t).forEach((s,i)=>v.setUint8(o+i,s.charCodeAt(0)))
+ put(0,'RIFF');v.setUint32(4,36+n,true);put(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true)
+ v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);put(36,'data');v.setUint32(40,n,true)
+ for(let i=0;i<n;i++)v.setUint8(i+44,128+4*Math.sin(2*Math.PI*330*i/8000))
+ audio.src=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))
+ audio.hidden=false
+ if(navigator.mediaSession)navigator.mediaSession.metadata=new MediaMetadata({title:'Drift test tone', artist:'MyOS'})
+ }
+ if(audio.paused)await audio.play();else audio.pause()
+}
+</script></html>

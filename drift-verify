@@ -1,0 +1,30 @@
+#!/bin/bash
+# Read-only desktop diagnostics. Never access clipboard text or credentials.
+set -u
+test "$(id -un)" = drift && test -n "${NIRI_SOCKET:-}" || exit 1
+echo 'Drift 0.7   /   Session check'
+systemctl is-system-running
+systemctl --user is-system-running
+for name in niri myos-drift-shell drift-polkit drift-network drift-theme pipewire wireplumber; do
+    printf '%-24s ' "$name"
+    systemctl --user is-active "$name"
+done
+dest=org.freedesktop.portal.Desktop
+path=/org/freedesktop/portal/desktop
+for iface in FileChooser Screenshot Settings ScreenCast;do
+    printf 'Portal %-17s ' "$iface"
+    busctl --user get-property "$dest" "$path" "org.freedesktop.portal.$iface" version
+done
+busctl --user call "$dest" "$path" org.freedesktop.portal.Settings Read ss org.freedesktop.appearance color-scheme
+echo "Input and display"
+niri msg -j keyboard-layouts
+niri msg -j outputs | python -c "import json,sys
+for k,v in json.load(sys.stdin).items():
+ s=v.get('logical')
+ if s: print(k, s['width'], 'x',s['height'],'scale',s['scale'])"
+echo "Power"
+powerprofilesctl get
+busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanSuspend
+echo "Failed units"
+systemctl --failed --no-pager
+systemctl --user --failed --no-pager
