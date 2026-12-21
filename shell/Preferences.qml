@@ -25,7 +25,8 @@ Sheet {
         ["devices","Connections","\uf1eb"], ["sound","Sound & media","\uf028"],
         ["display","Displays","\uf108"], ["appearance","Appearance","\uf1fc"],
         ["keyboard","Keyboard","\uf11c"], ["power","Power","\uf0e7"],
-        ["capture","Capture","\uf030"], ["clipboard","Clipboard","\uf0ea"]
+        ["capture","Capture","\uf030"], ["clipboard","Clipboard","\uf0ea"],
+        ["defaults","Default apps","\uf00a"]
     ]
     readonly property string page: sections[pageIndex][0]
     readonly property var displays: dataSet.outputs || []
@@ -120,9 +121,9 @@ Sheet {
         focus:true
         Keys.onEscapePressed: prefs.visible=false
         Keys.onPressed: e => {
-            if (e.key>=Qt.Key_1 && e.key<=Qt.Key_8) { prefs.pageIndex=e.key-Qt.Key_1; e.accepted=true }
+            if (e.key>=Qt.Key_1 && e.key<=Qt.Key_9) { prefs.pageIndex=e.key-Qt.Key_1; e.accepted=true }
             if (e.key===Qt.Key_Down || e.key===Qt.Key_Up) {
-                prefs.pageIndex=(prefs.pageIndex+(e.key===Qt.Key_Down?1:7))%8
+                prefs.pageIndex=(prefs.pageIndex+(e.key===Qt.Key_Down?1:prefs.sections.length-1))%prefs.sections.length
                 e.accepted=true
             }
         }
@@ -138,7 +139,7 @@ Sheet {
                     delegate:Rectangle {
                         required property int index
                         required property var modelData
-                        width:parent.width; height:Math.min(46, (main.height-120)/8); radius:Tint.buttonRadius
+                        width:parent.width; height:Math.min(46, (main.height-145)/prefs.sections.length); radius:Tint.buttonRadius
                         property bool picked:index===prefs.pageIndex
                         color:picked?prefs.gold:over.containsMouse?Tint.hover:"transparent"
                         Accessible.role:Accessible.Button; Accessible.name:modelData[1]; Accessible.onPressAction:prefs.pageIndex=index
@@ -411,6 +412,58 @@ Sheet {
                                 Chip { label:"Open Pictures"; onHit:prefs.launch("thunar",Quickshell.env("HOME")+"/Pictures") }
                             }
                             Hint { text:"Start screen sharing in your browser. A separate prompt asks you what to share." }
+                        }
+                    }
+                    Column {
+                        visible:prefs.page==="defaults"; width:parent.width; spacing:Tint.gap
+                        Tile {
+                            Heading { text:"Open files with" }
+                            Hint { text:"Choose an app for each file type. Your changes last until you shut down this live session." }
+                            Repeater {
+                                model:prefs.dataSet.handlers || []
+                                delegate:Column {
+                                    id:category
+                                    required property var modelData
+                                    required property int index
+                                    property bool expanded:false
+                                    readonly property var icons:["\uf07b","\uf15c","\uf1c1","\uf03e","\uf03e","\uf0ac","\uf001","\uf03d","\uf187","\uf1c2","\uf1c3","\uf1c4","\uf0ce"]
+                                    width:parent.width; spacing:6
+                                    Rectangle { width:parent.width;height:1;color:Tint.line }
+                                    Item {
+                                        width:parent.width; height:39
+                                        Glyph { x:3; anchors.verticalCenter:parent.verticalCenter; text:category.icons[category.index] || "\uf15b"; color:Tint.accent; font.pixelSize:18 }
+                                        Text { x:35; anchors.verticalCenter:parent.verticalCenter; text:category.modelData.title; font.family:Tint.face; font.pixelSize:15; color:Tint.text; font.weight:Font.DemiBold }
+                                        Chip {
+                                            anchors.verticalCenter:parent.verticalCenter; anchors.right:parent.right
+                                            label:category.modelData.name.slice(0,22)
+                                            icon:category.modelData.choices.length>1?(category.expanded?"\uf106":"\uf107"):"\uf00c"
+                                            Accessible.name:category.modelData.title+" · "+category.modelData.name
+                                            onHit:category.expanded=!category.expanded
+                                        }
+                                    }
+                                    Hint { visible:category.expanded; text:category.modelData.mime+(category.modelData.choices.length===1?"   ·   One compatible app installed":"") }
+                                    Choices {
+                                        visible:category.expanded && category.modelData.choices.length>1
+                                        Repeater {
+                                            model:category.modelData.choices
+                                            delegate:Chip {
+                                                required property var modelData
+                                                filled:modelData.key===category.modelData.active
+                                                label:modelData.name.slice(0,25)
+                                                onHit:prefs.act("handler",category.modelData.mime,modelData.key)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Tile {
+                            Heading { text:"More tools" }
+                            Choices {
+                                Chip { label:"Terminal"; icon:"\uf120"; onHit:prefs.launch("foot") }
+                                Chip { label:"Monitor"; icon:"\uf080"; onHit:prefs.launch("xfce4-taskmanager") }
+                                Chip { label:"Software"; icon:"\uf290"; onHit:prefs.launch("gnome-software") }
+                            }
                         }
                     }
                     Column {

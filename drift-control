@@ -142,6 +142,8 @@ def state(page):
             "saving":active("drift-clips")}
     if page in ("display", "capture"):
         data["outputs"] = [dict(name=n, **s) for n,s in outputs().items()]
+    elif page == "defaults":
+        data["handlers"] = json.loads(run("drift-defaults","list"))
     elif page == "keyboard":
         data.update(niri("keyboard-layouts"))
     elif page == "power":
@@ -197,6 +199,8 @@ def main(cmd, *args):
             pending.unlink(missing_ok=True)
     elif cmd == "revert":
         revert()
+    elif cmd == "handler":
+        run("drift-defaults","set",*args)
     elif cmd == "keyboard" and int(args[0]) in range(len(niri("keyboard-layouts")["names"])):
         run("niri","msg","action","switch-layout",args[0])
     elif cmd == "profile" and args[0] in profiles():

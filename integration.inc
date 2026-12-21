@@ -62,8 +62,9 @@ PartOf=niri.service
 Type=oneshot
 ExecStart=/usr/bin/drift-control revert
 END
-for panel in capture clipboard; do
+for panel in capture clipboard defaults; do
     if [[ $panel == capture ]]; then title="Screen Capture"; icon=camera-video
+    elif [[ $panel == defaults ]]; then title="Default apps"; icon=applications-other
     else title=Clipboard; icon=edit-paste; fi
     cat >usr/share/applications/drift-$panel.desktop <<END
 [Desktop Entry]
