@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+# Deliberately omit device serials, network names and machine identifiers.
+printf '\nMyOS Drift Live 0.3   /   display check\n'
+printf 'Boot flags   '
+tr ' ' '\n' </proc/cmdline | grep -E '^(myos.graphics=|nomodeset$)' | xargs
+printf 'Connected    '
+for link in /sys/class/drm/card*-*/status; do
+    [[ -r $link && $(<"$link") == connected ]] || continue
+    port=${link%/status}
+    printf '%s ' "${port##*/}"
+done
+printf '\n'
+for unit in niri myos-drift-shell; do
+    printf '%-18s %s\n' "$unit" "$(systemctl --user is-active "$unit.service")"
+done
+if [[ -n ${XDG_RUNTIME_DIR:-} && -r "$XDG_RUNTIME_DIR/drift-display.log" ]]; then
+    tail -6 "$XDG_RUNTIME_DIR/drift-display.log"
+fi

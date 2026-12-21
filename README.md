@@ -1,23 +1,34 @@
-# MyOS Drift Live 0.2
+# MyOS Drift Live 0.3
 
-The 0.1 image could reach graphical.target and leave a black screen when Niri skipped a software-only EGL renderer. This change affects the live image only. The lab's installed session is unchanged. The ISO includes a live-only drop-in for niri.service, a display supervisor and two recovery options.
-
-Automatic graphics tries the native session first. The supervisor holds readiness until niri msg -j outputs reports an active mode with a mapped output. If IPC opens but the display stays empty for five seconds, the supervisor stops that child and launches a full-screen Niri window on Cage with the Pixman renderer. Mesa uses software rendering and the Qt scene graph uses its software backend. The supervisor exports the inner Wayland socket before starting Drift. Software graphics selects this path directly. Basic display adds nomodeset. Super shortcuts are preserved in both modes. Older X11 apps are outside this Wayland preview. Cage logged that it could not create its optional XWayland server. No hardware or long-term usage claims.
-
-To build on the configured MyOS-D2-lab guest, run in a new directory as root with archiso 92 installed, the tested D3 lab runtime present, and these make-profile and live-graphics files alongside each other.
+Build using the existing Archiso 92 and the installed D3 desktop on MyOS-D2-lab as root from a new, empty build directory. Keep make-profile, drift-check, live-login and live-graphics together.
 
 ```sh
 bash /var/lib/myos-live/fix-02/make-profile profile
 mkarchiso -v -w "$PWD/work" -o "$PWD/out" "$PWD/profile"
+cp work/iso/myos/pkglist.x86_64.txt out/
 sha256sum out/*.iso
 ```
 
-The tested artifact is myos-drift-live-0.2-x86_64.iso with SHA-256 12acc08a9e45d282c2faab300ecfc13792a5a2158994dcf89d0106a8cb2e618b. The 349-package manifest accompanies the image in out3. Each of these VirtualBox tests reached the desktop with two virtual CPUs, 2560 MiB RAM, 128 MiB video RAM, and zero failed user and system units.
+## Live display path
 
-- UEFI VMSVGA, automatic graphics, 3D off. Software fallback, 1280 × 800. Tested Super+Enter, Studio, the launcher and FeatherPad.
-- UEFI VMSVGA, automatic graphics, 3D on. Native display, 1280 × 800.
-- UEFI VMSVGA, basic display, 3D off. Software display, 1024 × 768.
-- UEFI VMSVGA, forced software, 3D off, USB transport with empty DVD drive. Niri and Drift active.
-- Legacy BIOS VBoxVGA, automatic graphics, 3D off. Software fallback, 1024 × 768.
+The 0.2 screenshot showed systemd reached graphical.target. This only confirmed that startup jobs completed. SDDM could fail before starting Niri, so 0.2's compositor fallback might never run. The same 0.2 ISO booted via Ventoy in VirtualBox. We cannot identify which component stopped on the physical laptop.
 
-To diagnose a live boot, open Foot with Super+Enter. Run systemctl --user show-environment | grep MYOS_GRAPHICS and journalctl --user -u niri -b. The retry needs a functioning kernel and seat. It cannot detect every driver hang or a monitor that is reported active but remains black.
+0.3 uses getty on tty1 to log into the existing live-only drift user. PAM/logind creates a local seat and runtime directory. A guarded login script starts the D3 Wayland session, with the same unprivileged Niri and Quickshell services. The session does not need SDDM or an X server to start. Those packages are still present but no display manager is enabled. No user password is unlocked, no sshd is added and no installed desktop configuration is changed.
+
+- Safe start, the default, selects software rendering with nomodeset. This avoids depending on graphics acceleration and can reduce resolution or speed.
+- Software graphics keeps normal kernel video drivers and uses software rendering.
+- Automatic graphics tries native Niri and checks for a mapped display. It falls back to Niri inside Cage with Pixman and Mesa software rendering if needed. Timeouts allow extra time for slow live media.
+- Recovery console skips graphical startup. Option 1 starts software rendering. Option 2 tries automatic graphics. After logout or a failed launch, users can inspect status or retry. Run drift-check in a terminal for the most recent display events.
+
+A hard kernel hang, a monitor incorrectly reported as working or a broken console can still prevent recovery. The image has no installer or Secure Boot signature. No physical hardware or long-term stability is certified.
+
+## Boot checks
+
+Image myos-drift-live-0.3-x86_64.iso, 1,310,457,856 bytes. SHA-256 7129a27900c0ee21a38720ba06965870bcdd678ee4b3e9d72f4d37a4899157e2. Verified the copy inside the virtual exFAT data partition after remounting and the copy in the project. No ISO was written to a physical disk. The manifest is unchanged from 0.2 except for linux-api-headers moving from 7.3-1 to 7.4-1. The kernel remains 7.3.9.arch1-1.
+
+Ventoy 1.1.19 in UEFI normal mode, 1536 MiB virtual USB as only boot media, VMSVGA, 3D off, 2 vCPUs, 2560 MiB RAM, 128 MiB video memory and no network. Booted each entry once. The original 0.2 Automatic entry also succeeded once, so the laptop fault is unresolved on hardware. All four 0.3 boots reached usable Drift and showed 0 failed system and 0 failed user units.
+
+1. Safe start at 1024 × 768. Logged out, then selected 1 and reached the desktop again.
+2. Software graphics at 1280 × 800.
+3. Recovery console, option 2. Automatic mode fell back to software at 1280 × 800.
+4. Automatic graphics from the UEFI menu. Native graphics did not supply a usable display. The software retry worked at 1280 × 800.

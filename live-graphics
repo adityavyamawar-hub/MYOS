@@ -25,6 +25,11 @@ def notify(text):
 
 def log(text):
     print("MyOS live:", text, flush=True)
+    try:
+        with (runtime / "drift-display.log").open("a") as stream:
+            print(time.strftime("%H:%M:%S"), text, file=stream)
+    except OSError:
+        pass
     notify("STATUS=" + text)
 
 
@@ -69,7 +74,7 @@ def start(software):
 
     previous = {s: s.stat().st_ino for s in runtime.glob("niri.wayland-*.sock") if s.is_socket()}
     session = subprocess.Popen(cmd, env=env)
-    limit = time.monotonic() + (15 if software else 10)
+    limit = time.monotonic() + (45 if software else 25)
     first_socket = None
     while session.poll() is None and time.monotonic() < limit:
         for sock in runtime.glob("niri.wayland-*.sock"):
@@ -102,7 +107,7 @@ def start(software):
             log(mode + " display active: " + ", ".join(active))
             notify("READY=1")
             return True
-        if not software and first_socket and time.monotonic() - first_socket > 5:
+        if not software and first_socket and time.monotonic() - first_socket > 8:
             break
         time.sleep(0.2)
     log(mode + " graphics did not supply a usable display")
@@ -113,9 +118,12 @@ def start(software):
 def main():
     if os.geteuid() == 0:
         return 1
-    force = "myos.graphics=software" in Path("/proc/cmdline").read_text().split()
+    # tty1's local recovery menu can switch modes without changing the ISO.
+    force = os.environ.get("MYOS_LIVE_MODE", "software") != "auto"
     if (not force and start(False)) or start(True):
-        return session.wait()
+        code = session.wait()
+        log("Display session ended (status %d)" % code)
+        return code
     return 1
 
 

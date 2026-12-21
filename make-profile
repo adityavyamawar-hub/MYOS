@@ -18,13 +18,15 @@ iso_name="myos-drift-live"
 iso_label="MYOS_DRIFT"
 iso_application="MyOS Drift Live Desktop"
 iso_publisher="MyOS"
-iso_version="0.2"
+iso_version="0.3"
 install_dir="myos"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '256M')
 file_permissions=(
+  ["/usr/lib/myos-drift/live-login"]="0:0:755"
+  ["/usr/bin/drift-check"]="0:0:755"
   ["/usr/lib/myos-drift/live-graphics"]="0:0:755"
   ["/etc/shadow"]="0:0:400"
   ["/etc/gshadow"]="0:0:400"
@@ -37,22 +39,26 @@ file_permissions=(
 PROFILE
 sed -i 's/Arch Linux/MyOS Drift Live/g' syslinux/*.cfg efiboot/loader/entries/*.conf
 echo 'editor no' >> efiboot/loader/loader.conf
-# The first entry can recover automatically. Other entries bypass native EGL.
-sed -i 's/^timeout .*/timeout 7/' efiboot/loader/loader.conf
-sed -i 's/^TIMEOUT .*/TIMEOUT 70/' syslinux/syslinux.cfg
+# Preserve the bootloader's Archiso discovery parameters in every entry.
+sed -i 's/^timeout .*/timeout 8/' efiboot/loader/loader.conf
+sed -i 's/^TIMEOUT .*/TIMEOUT 80/' syslinux/syslinux.cfg
 entry=efiboot/loader/entries/01-archiso-linux.conf
-sed -i 's/^title .*/title MyOS Drift - Automatic graphics/' "$entry"
-sed -i 's/^MENU LABEL .*/MENU LABEL MyOS Drift - Automatic graphics/' syslinux/syslinux-linux.cfg
-for num in 02 03; do
-    flags=myos.graphics=software
-    title="MyOS Drift - Software graphics"
-    if [[ $num == 03 ]]; then
-        flags="$flags nomodeset"
-        title="MyOS Drift - Basic display (nomodeset)"
+for num in 02 03 04 01; do
+    case "$num" in
+        01) title="Safe start (default)" ; flags="myos.graphics=software nomodeset" ;;
+        02) title="Software graphics" ; flags="myos.graphics=software" ;;
+        03) title="Automatic graphics" ; flags="myos.graphics=auto" ;;
+        04) title="Recovery console" ; flags="myos.graphics=console" ;;
+    esac
+    title="MyOS Drift - $title"
+    if [[ $num == 01 ]]; then
+        sed -i -e "s/^title .*/title $title/" -e "/^options /s/$/ $flags/" "$entry"
+        sed -i -e "s/^MENU LABEL .*/MENU LABEL $title/" -e "/^APPEND /s/$/ $flags/" syslinux/syslinux-linux.cfg
+    else
+        sed -e "s/^title .*/title $title/" -e "/^options /s/$/ $flags/" "$entry" >"efiboot/loader/entries/$num-myos.conf"
+        sed -e "s/^LABEL arch$/LABEL myos$num/" -e "s/^MENU LABEL .*/MENU LABEL $title/" -e "/^APPEND /s/$/ $flags/" syslinux/syslinux-linux.cfg >"syslinux/myos$num.cfg"
+        echo "INCLUDE myos$num.cfg" >>syslinux/syslinux.cfg
     fi
-    sed -e "s/^title .*/title $title/" -e "/^options /s/$/ $flags/" "$entry" >"efiboot/loader/entries/$num-myos.conf"
-    sed -e "s/^LABEL arch$/LABEL myos$num/" -e "s/^MENU LABEL .*/MENU LABEL $title/" -e "/^APPEND /s/$/ $flags/" syslinux/syslinux-linux.cfg >"syslinux/myos$num.cfg"
-    echo "INCLUDE myos$num.cfg" >>syslinux/syslinux.cfg
 done
 cd airootfs
 install -Dm755 "$source_dir/live-graphics" usr/lib/myos-drift/live-graphics
@@ -61,7 +67,7 @@ cat >etc/systemd/user/niri.service.d/80-live.conf <<'END'
 [Service]
 ExecStart=
 ExecStart=/usr/lib/myos-drift/live-graphics
-TimeoutStartSec=45
+TimeoutStartSec=95
 END
 mkdir -p etc/{mkinitcpio.conf.d,sddm.conf.d,systemd/{system/multi-user.target.wants,system-generators,user/niri.service.wants}} \
     opt/drift/{qs/bin,shell} usr/share/{applications,doc/myos-drift}
@@ -84,20 +90,33 @@ cat >etc/udev/rules.d/98-myos-live.rules <<'END'
 SUBSYSTEM=="block", ENV{ID_CDROM}=="1", ENV{ID_FS_TYPE}=="iso9660", ENV{ID_FS_LABEL}=="MYOS_DRIFT", ENV{ID_PART_GPT_AUTO_ROOT_DISK_NEEDS_LOOP}=="1", ENV{ID_PART_GPT_AUTO_ROOT_DISK_NEEDS_LOOP}=""
 END
 udevadm verify etc/udev/rules.d/98-myos-live.rules
-ln -s /usr/lib/systemd/system/graphical.target etc/systemd/system/default.target
-ln -s /usr/lib/systemd/system/sddm.service etc/systemd/system/display-manager.service
+ln -s /usr/lib/systemd/system/multi-user.target etc/systemd/system/default.target
 ln -s /usr/lib/systemd/system/NetworkManager.service etc/systemd/system/multi-user.target.wants/NetworkManager.service
 ln -s ../myos-drift-shell.service etc/systemd/user/niri.service.wants/myos-drift-shell.service
 cat >etc/mkinitcpio.conf.d/archiso.conf <<'END'
 HOOKS=(base udev microcode modconf archiso block filesystems keyboard)
 COMPRESSION="zstd"
 END
-cat >etc/sddm.conf.d/91-live.conf <<'END'
-[Autologin]
-User=drift
-Session=myos-drift.desktop
-Relogin=true
+# Direct local login for the existing unprivileged live account. No SDDM/Xorg
+# dependency. login(1) still establishes the PAM/logind seat and runtime dir.
+mkdir -p etc/systemd/system/{getty.target.wants,getty@tty1.service.d} etc/profile.d
+ln -s /usr/lib/systemd/system/getty@.service etc/systemd/system/getty.target.wants/getty@tty1.service
+cat >etc/systemd/system/getty@tty1.service.d/90-myos-live.conf <<'END'
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --autologin drift --noreset --noclear - ${TERM}
+RestartSec=3
 END
+cat >etc/profile.d/90-myos-live.sh <<'END'
+# A login shell is also started inside niri-session. Only launch once, on tty1.
+if [ "$(id -un)" = drift ] && [ -z "${SSH_CONNECTION:-}" ] && [ -z "${MYOS_LIVE_LOGIN:-}" ] &&
+   [ -z "${WAYLAND_DISPLAY:-}" ] && [ -t 0 ] && [ "$(tty)" = /dev/tty1 ]; then
+    export MYOS_LIVE_LOGIN=1
+    exec /usr/lib/myos-drift/live-login
+fi
+END
+install -Dm755 "$source_dir/live-login" usr/lib/myos-drift/live-login
+install -Dm755 "$source_dir/drift-check" usr/bin/drift-check
 for file in /usr/lib/myos-drift/{session,request-logout} /etc/sddm.conf.d/90-myos-drift.conf \
   /usr/share/wayland-sessions/myos-drift.desktop /usr/share/myos-drift/{base.kdl,foot.ini} \
   /usr/share/sddm/themes/myos-drift/{Main.qml,metadata.desktop,wall.jpg} \
@@ -139,7 +158,7 @@ printf '\n  \033[1;36mMYOS   /   DRIFT     •     LIVE USB\033[0m\n\n'
 printf '  This test session forgets changes when you shut down.\n\n'
 printf '  Super + Space     Find apps\n  Super + Enter     Terminal\n'
 printf '  Super + 1, 2, 3   Switch workspaces\n  Super + W         Close a window\n\n'
-printf '  Search for Network Setup to connect to Wi-Fi.\n'
+printf '  For display status, run drift-check in a terminal.\n  Search for Network Setup to connect to Wi-Fi.\n'
 printf '  To shut down, save your work and type poweroff below.\n\n'
 read -r -p '  Press Enter to close, or type poweroff > ' answer
 if [[ "$answer" == poweroff ]]; then
