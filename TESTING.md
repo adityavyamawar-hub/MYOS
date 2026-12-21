@@ -1,4 +1,4 @@
-# MyOS 0.4 live-session checks
+# MyOS Drift live-session checks
 
 Use a clean virtual USB with Ventoy and the ISO named in the test report. Never type an existing password into this test. Test in a separate VM without a writable system disk.
 
@@ -49,3 +49,20 @@ This is a live preview with a partial D4 pass. The VM evidence is for the ISO wi
 | Old apps | xeyes opened in Safe start and after graphical re-login. The first graphical logout logged one xwayland-satellite broken pipe. See BUGS.md. |
 
 A local call tests the sharing path, not a conferencing provider. The D4 hardware checklist still needs Wi-Fi sign-in, Bluetooth headset pairing and playback, real microphone and battery behavior, brightness, multiple displays and safe sleep and wake. No week of daily use, long soak, install, update, rollback or real hardware reliability result is claimed.
+
+## Drift Live 0.6 and roadmap D4–D5
+
+The test target was a temporary EFI VirtualBox VM booting through Ventoy 1.1.19 from a virtual USB disk. Two vCPUs, VMSVGA with 128 MiB, 3D off, NAT and a null audio backend. No installed system disk. The build VM was off. The public SHA-256 is in README.md. The live session is disposable.
+
+| Check | Observed on the 0.6 release candidate |
+| --- | --- |
+| Default Safe start, 3072 MiB | Direct password-free desktop, status running, four portal interfaces, sleep blocked, zero failed units. |
+| Graphical login, 3072 MiB | Temporary password, SDDM, Super + L, unlock, confirmed drift user and sleep blocked. No failed system or user units. |
+| Protected RAM session, 6144 MiB | Set a disposable password, sign in, suspend twice using drift-control sleep, wake with the lock visible, unlock, log out, sign back in. Linux showed 2 successes and 0 failures. USB wake was slower on the second cycle. The Firefox binary read back with the same checksum both times. Wired networking reconnected. |
+| Legacy X11 | One pair of eyes with no second fragment. Journal confirmed the bridge exited before Niri. No matching panic, broken pipe or duplicate lock failure. |
+| Firefox local sharing | Both WebRTC peers in one browser. The receiver displayed an upright preview at 1280 × 800 with 83 decoded frames at capture. Opened the local Drift home page through the file dialog. |
+| Capture and scale | PNG in Pictures/Screenshots. FFprobe identified H.264 at 1024 × 768 and FFmpeg decoded the whole short clip. Set scale to 1.25 and let it return to 1.0 without confirming. |
+| Controls | Tested opt-in clipboard with sample text, notifications, 45% virtual volume, power-saver and balanced. No physical audio was routed. |
+| D5 | At 80% scale, tiled Thunar, FeatherPad and Firefox together with Drift in both modes. Reopened FeatherPad for page colors. Super + Shift + D updated the shell, Firefox, GTK and the Electron guide. The portal reported light. Tested the Iris accent and searched for screen in the guide. The guide logged a GPU warning in the software VM and rendered both modes. |
+
+For a hardware pass, connect to Wi-Fi, pair and play through Bluetooth headphones, test the microphone, screen brightness and battery, attach another display, and verify native graphics. Recheck wake only with saved work and RAM login. Longer use, full graphics support, the live store's install path and application-specific theme overrides remain outside these checks.

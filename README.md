@@ -1,8 +1,8 @@
-# MyOS Drift Live 0.5
+# MyOS Drift Live 0.6
 
 ## Build in MyOS-D2-lab
 
-Use the isolated lab with its tested Quickshell runtime, Archiso 92, rsvg-convert, the D3 base session and its public wallpaper. Check that the build has room for a 1.7 GB ISO and a separate temporary staging area. Run as root from a fresh directory inside the lab. Never aim these tools at a physical disk.
+Use the isolated lab with its tested Quickshell runtime, Archiso 92, rsvg-convert, the D3 base session and its public wallpaper. Check that the build has room for a 1.9 GB ISO and a separate temporary staging area. Run as root from a fresh directory inside the lab. Never aim these tools at a physical disk.
 
 ```sh
 src=/var/lib/myos-live/fix-02
@@ -22,6 +22,12 @@ Safe start bypasses SDDM and boots directly to the non-admin live account with n
 
 The app dock and launcher are Drift QML. Third-party GUI apps are reused per the roadmap, including Firefox, Thunar, FeatherPad, Foot, Ristretto, Evince, GNOME Calculator, GNOME Software, File Roller, Xfce Task Manager and pavucontrol. The Arch Flatpak package supplies a Flathub remote. No system updater or general sudo access was added. An account without administrative privileges may be unable to install system-wide apps. The live write limit is 1 GiB, on demand, in memory. Large Flatpak runtimes or app installs may exceed it. This image is intended for testing and has no installer or Secure Boot signature.
 
+## Shared appearance
+
+Drift reads the light or dark preference from the desktop settings portal and the underlying GNOME interface setting. The session starts drift-theme before the shell. It writes a palette to the live account, updates GTK 3 and 4 themes, the Qt 6 Fusion palette through qt6ct and the Foot configuration. A change of mode can be made in Appearance or via Super + Shift + D. Matugen derives the default accent from the bundled wallpaper. Three other seeds are included. The Quickshell components share Tint, spacing, rounding, motion and Adwaita Sans. The Firefox home page and offline Electron guide use an adaptive stylesheet. The sign-in screen retains its own dark palette before a user is signed in.
+
+Applications have final control of their content. Close and reopen the editor after saving documents to apply its page color. Start a new terminal for the other palette. Websites may use their own colors. This live environment has no installer.
+
 ## Test record
 
 - [How to use the live image and record the D3 week](LIVE-USE.md)
@@ -29,10 +35,10 @@ The app dock and launcher are Drift QML. Third-party GUI apps are reused per the
 - [Known bugs and follow-up](BUGS.md)
 - [Package versions](pkglist.x86_64.txt)
 
-The tested image is `myos-drift-live-0.5-x86_64.iso` from the source at `1e21bb1` with 590 packages. Size 1,707,556,864 bytes. SHA-256 follows.
+The tested image is `myos-drift-live-0.6-x86_64.iso` from the source at `af6ac8a` with 596 packages. Size 1,848,000,512 bytes. SHA-256 follows.
 
 ```text
-c986b39ceaaa0b99410587dc2cc8e0499d804cb8c5b8a8d3e27fb0cc32176cb9
+44ad09639320ca0d088e312f720130e1323fdcc514617fac65eda918c7384513
 ```
 
 Keep this version separate from the installed desktop. The `myos.login=1` switch is a live media option, and passwords are deliberately temporary. Never copy the live console or password setup into an installed system. Do not treat a live screen lock as disk encryption or physical access protection.

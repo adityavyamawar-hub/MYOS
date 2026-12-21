@@ -1,4 +1,4 @@
-# Drift D3 test log
+# Drift test log
 
 ## Live 0.4 candidate issues
 
@@ -28,3 +28,9 @@ The one-week D3 trial and D4's hardware checklist remain open. Test a laptop bac
 - With no render device, the original portal crashed. The stock recorder requested a DMA-BUF version beyond the software display. Private builds avoid both faults. A later local call delivered an upside-down preview. A trace showed a Flipped180 output and one wlr frame ready event. The final helper normalizes the affected shared-memory monitor and signals the next frame. Retest with actual GPUs before release.
 - At the end of one graphical session xwayland-satellite 0.8.3 logged a BrokenPipe panic while flushing events. Niri stopped and SDDM returned. The next graphical session opened xeyes with a new helper and no new user error up to that check. A small duplicate fragment appeared in the corner of xeyes. Investigate X11 application redraw and teardown on native graphics. Keep this open even with no failed units.
 - The clipboard history honors sensitive flags but cannot identify every secret. Live login and file storage are temporary. The lock is for the graphical-login path only.
+
+## 0.6 follow-up
+
+- The USB-backed modes retain the suspend guard. The additional RAM mode checks the loop backing file, tmpfs mount, boot flags and memory before allowing suspend. The first candidate locked but timed out waiting for a live swaylock stdout pipe. A single systemd user service now waits for the compositor lock and coalesces the before-sleep request.
+- XEyes left an old shaped frame in the corner after tiling. XEyes now uses a rectangular window via an X resource. The logout helper verifies the session's X11 bridge PID, executable and creation time before asking it to close. See the 0.6 results in TESTING.md.
+- The Qt editor keeps separate colors for the document. Drift updates the preference and rechecks it at launch without interrupting an open document. Reopen the editor after switching. The terminal also reads its initial scheme at startup.
