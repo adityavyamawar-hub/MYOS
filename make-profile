@@ -10,7 +10,7 @@ base=/usr/share/archiso/configs/baseline
 mkdir -p "$profile/airootfs"
 cp -r "$base"/{efiboot,syslinux,pacman.conf} "$profile/"
 cd "$profile"
-printf '%s\n' base linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad cage xf86-video-fbdev thunar firefox ristretto evince xfce4-taskmanager file-roller network-manager-applet nm-connection-editor bluez bluez-utils blueman pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl libnotify swaylock swayidle adwaita-icon-theme ttf-nerd-fonts-symbols-mono noto-fonts-emoji polkit-gnome xdg-user-dirs flatpak gnome-software grim slurp wl-clipboard xwayland-satellite xdg-utils gnome-calculator adwaita-fonts qt6-imageformats python-gobject xdg-desktop-portal-wlr xorg-xeyes wf-recorder power-profiles-daemon playerctl >packages.x86_64
+printf '%s\n' base linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad cage xf86-video-fbdev thunar firefox ristretto evince xfce4-taskmanager file-roller network-manager-applet nm-connection-editor bluez bluez-utils blueman pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl libnotify swaylock swayidle adwaita-icon-theme ttf-nerd-fonts-symbols-mono noto-fonts-emoji polkit-gnome xdg-user-dirs flatpak gnome-software grim slurp wl-clipboard xwayland-satellite xdg-utils gnome-calculator adwaita-fonts qt6-imageformats python-gobject xdg-desktop-portal-wlr xorg-xeyes wf-recorder power-profiles-daemon playerctl matugen qt6ct electron44 >packages.x86_64
 pacman -Si $(cat packages.x86_64) >/dev/null
 cat >profiledef.sh <<'PROFILE'
 #!/usr/bin/env bash
@@ -23,7 +23,7 @@ install_dir="myos"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
-airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '256M')
+airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '192M')
 file_permissions=(
   ["/usr/lib/myos-drift/legacy"]="0:0:755"
   ["/usr/lib/myos-drift/ram-sleep"]="0:0:755"
