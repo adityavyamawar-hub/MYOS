@@ -1,0 +1,68 @@
+#!/usr/bin/python
+"""Record one selected output with no microphone or desktop audio."""
+import json
+import os
+import shutil
+import signal
+import subprocess as sp
+import time
+from pathlib import Path
+
+os.umask(0o077)
+runtime = Path(os.environ["XDG_RUNTIME_DIR"]) / "drift"
+runtime.mkdir(exist_ok=True)
+videos = Path.home() / "Videos"
+videos.mkdir(exist_ok=True)
+stop = False
+
+
+def finish(*args):
+    global stop
+    stop = True
+
+
+def message(body):
+    sp.run(["notify-send", "Drift recording", body], timeout=5)
+
+
+def main():
+    target = (runtime / "target").read_text().strip()
+    outputs = json.loads(sp.check_output(["niri", "msg", "-j", "outputs"], timeout=4))
+    if not outputs.get(target, {}).get("logical"):
+        message("The selected screen is unavailable.")
+        return
+    if shutil.disk_usage(videos).free < 192 * 1024**2:
+        message("Free at least 192 MiB in the live session to record.")
+        return
+    file = videos / time.strftime("Drift-%Y%m%d-%H%M%S.mkv")
+    if file.exists():
+        message("Wait a second before starting another recording.")
+        return
+    signal.signal(signal.SIGINT, finish)
+    signal.signal(signal.SIGTERM, finish)
+    start = time.monotonic()
+    proc = sp.Popen(["wf-recorder", "-o", target, "-c", "libx264", "-p", "preset=ultrafast",
+                     "-f", str(file)], stdin=sp.DEVNULL)
+    try:
+        while proc.poll() is None and not stop:
+            time.sleep(0.4)
+            if (time.monotonic()-start > 600 or shutil.disk_usage(videos).free < 128 * 1024**2
+                    or (file.exists() and file.stat().st_size > 256 * 1024**2)):
+                break
+    finally:
+        if proc.poll() is None:
+            proc.send_signal(signal.SIGINT)
+            try:
+                proc.wait(6)
+            except sp.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    if file.exists() and file.stat().st_size and sp.run(
+            ["ffprobe", "-v", "error", str(file)], timeout=5).returncode == 0:
+        message("Saved in Videos  ·  " + file.name)
+    else:
+        message("Could not finish a video on this display.")
+
+
+if __name__ == "__main__":
+    main()

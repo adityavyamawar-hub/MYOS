@@ -1,4 +1,11 @@
 // Drift D3. The Quickshell service starts with niri.service.
+input {
+    keyboard {
+        xkb {
+            layout "us,gb,de,in"
+        }
+    }
+}
 workspace "Home"
 workspace "Studio"
 workspace "Focus"
@@ -33,6 +40,18 @@ binds {
     Mod+E { spawn "thunar"; }
     Mod+B { spawn "firefox"; }
     Print { screenshot; }
+    Mod+I { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "devices"; }
+    Mod+V { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "clipboard"; }
+    Mod+Shift+R { spawn "drift-control" "record"; }
+    Mod+Shift+Space allow-when-locked=true { spawn "niri" "msg" "action" "switch-layout" "next"; }
+    XF86AudioPlay { spawn "playerctl" "play-pause"; }
+    XF86AudioPause { spawn "playerctl" "pause"; }
+    XF86AudioPrev { spawn "playerctl" "previous"; }
+    XF86AudioNext { spawn "playerctl" "next"; }
+    XF86AudioStop { spawn "playerctl" "stop"; }
+    XF86AudioMicMute { spawn "drift-control" "mic"; }
+    Mod+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
     XF86AudioRaiseVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "5"; }
     XF86AudioLowerVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "-5"; }
     XF86AudioMute { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "mute"; }

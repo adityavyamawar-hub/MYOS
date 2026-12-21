@@ -14,6 +14,8 @@ restore() {
     fi
 }
 trap 'restore "$1"' EXIT
+systemctl --user stop drift-clips.service drift-record.service drift-revert.timer
+/usr/bin/drift-control undo || true
 systemctl --user stop $helpers
 systemctl --user stop myos-drift-shell.service
 systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-gtk.service xdg-desktop-portal-wlr.service

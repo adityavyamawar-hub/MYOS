@@ -1,0 +1,207 @@
+#!/usr/bin/python
+"""Small, unprivileged session actions for the Drift settings panel."""
+import fcntl
+import hashlib
+import json
+import os
+import subprocess as sp
+import sys
+import time
+from pathlib import Path
+
+os.umask(0o077)
+runtime = Path(os.environ["XDG_RUNTIME_DIR"]) / "drift"
+runtime.mkdir(exist_ok=True)
+history = runtime / "history"
+pending = runtime / "pending"
+system = ["systemctl", "--user"]
+scales = ["1", "1.25", "1.5", "1.75", "2"]
+
+
+def run(*args, optional=False, timeout=6):
+    try:
+        return sp.run(args, stdout=sp.PIPE, stderr=sp.DEVNULL, text=True,
+                      timeout=timeout, check=True).stdout.strip()
+    except (sp.SubprocessError, OSError):
+        if optional:
+            return ""
+        raise
+
+
+def niri(*args):
+    return json.loads(run("niri", "msg", "-j", *args))
+
+
+def active(name):
+    return run(*system, "is-active", name, optional=True) == "active"
+
+
+def clips(action, index=None):
+    # Never store bytes in the home directory, journal, command line or shell history.
+    with (runtime / "clip.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if action == "clear":
+            history.unlink(missing_ok=True)
+            return
+        items = json.loads(history.read_text()) if history.exists() else []
+        if action == "in":
+            state = os.getenv("CLIPBOARD_STATE")
+            if state == "clear":
+                history.unlink(missing_ok=True)
+                return
+            if state != "data" or not (runtime / "enabled").exists():
+                return
+            text = sys.stdin.buffer.read(8193)
+            if not text.strip() or len(text) > 8192 or b"\0" in text:
+                return
+            value = text.decode("utf-8", errors="replace")
+            new = [value] + [t for t in items if t != value][:19]
+            temp = history.with_suffix(".new")
+            temp.write_text(json.dumps(new))
+            temp.replace(history)
+            return
+        def ident(text):
+            return hashlib.sha256(text.encode()).hexdigest()
+        if action == "copy":
+            value = next((v for v in items if ident(v) == index), None)
+            if value is None:
+                raise ValueError()
+            sp.run(["wl-copy"], input=value.encode(), stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=True, timeout=4)
+            return
+        return [{"key":ident(text), "text":" ".join(text.split())[:100]} for text in items]
+
+
+def outputs():
+    return {name: o["logical"] for name, o in niri("outputs").items() if o["logical"]}
+
+
+def display(args):
+    name, value = args
+    screens = outputs()
+    current = screens[name]
+    if pending.exists():
+        raise ValueError()
+    if value in scales:
+        if min(current["height"]*current["scale"]/float(value)/440,
+               current["width"]*current["scale"]/float(value)/640) < 1:
+            raise ValueError()
+        undo = ["scale", str(current["scale"])]
+        apply = ["scale", value]
+    elif value in ("left", "right", "above", "below", "auto") and len(screens) > 1:
+        others = [s for n,s in screens.items() if n != name]
+        undo = ["position","set",str(current["x"]),str(current["y"])]
+        x, y = others[0]["x"], others[0]["y"]
+        if value == "left":
+            x = min(s["x"] for s in others)-current["width"]
+        if value == "right":
+            x = max(s["x"] + s["width"] for s in others)
+        if value == "above":
+            y = min(s["y"] for s in others)-current["height"]
+        if value == "below":
+            y = max(s["y"] + s["height"] for s in others)
+        apply = ["position","auto"] if value == "auto" else ["position","set",str(x),str(y)]
+    else:
+        raise ValueError()
+    with pending.open("x") as f:
+        json.dump([name, *undo],f)
+    try:
+        run(*system, "restart", "drift-revert.timer")
+        run("niri", "msg", "output", name, *apply)
+    except Exception:
+        revert()
+        raise
+
+
+def revert():
+    if pending.exists():
+        target = json.loads(pending.read_text())
+        pending.unlink(missing_ok=True)
+        run("niri", "msg", "output", *target)
+
+
+def profiles():
+    data = run("powerprofilesctl", "list", optional=True)
+    return [p for p in ("power-saver","balanced","performance") if p+":" in data]
+
+
+def state(page):
+    data = {"confirm":pending.exists(), "recording":active("drift-record"),
+            "saving":active("drift-clips")}
+    if page in ("display", "capture"):
+        data["outputs"] = [dict(name=n, **s) for n,s in outputs().items()]
+    elif page == "keyboard":
+        data.update(niri("keyboard-layouts"))
+    elif page == "power":
+        data.update(profiles=profiles(), profile=run("powerprofilesctl","get",optional=True),
+                    suspend=run("busctl","call","org.freedesktop.login1","/org/freedesktop/login1",
+                                "org.freedesktop.login1.Manager","CanSuspend",optional=True) == 's "yes"')
+    elif page == "clipboard":
+        data["clips"] = clips("list") if data["saving"] else []
+    elif page == "appearance":
+        data["scheme"] = run("gsettings","get","org.gnome.desktop.interface","color-scheme",
+                             optional=True).strip("'")
+    elif page == "sound":
+        data["mic"] = run("wpctl","get-volume","@DEFAULT_AUDIO_SOURCE@",optional=True)
+    return data
+
+
+def main(cmd, *args):
+    if cmd == "state":
+        print(json.dumps(state(args[0])))
+    elif cmd == "enable":
+        (runtime/"enabled").touch()
+    elif cmd == "clip-in":
+        clips("in")
+    elif cmd == "clear":
+        clips("clear")
+    elif cmd == "copy":
+        clips("copy",args[0])
+    elif cmd == "remember":
+        run(*system,"start","drift-clips")
+    elif cmd == "forget":
+        run(*system,"stop","drift-clips")
+        clips("clear")
+    elif cmd == "clean":
+        (runtime/"enabled").unlink(missing_ok=True)
+        clips("clear")
+    elif cmd == "record":
+        if active("drift-record"):
+            run(*system,"stop","drift-record",timeout=14)
+        else:
+            target = args[0] if args else niri("focused-output")["name"]
+            if target not in outputs():
+                raise ValueError()
+            (runtime/"target").write_text(target)
+            run(*system,"start","drift-record")
+    elif cmd == "display":
+        display(args)
+    elif cmd in ("keep","undo"):
+        run(*system,"stop","drift-revert.timer")
+        if cmd == "undo":
+            revert()
+        else:
+            pending.unlink(missing_ok=True)
+    elif cmd == "revert":
+        revert()
+    elif cmd == "keyboard" and int(args[0]) in range(len(niri("keyboard-layouts")["names"])):
+        run("niri","msg","action","switch-layout",args[0])
+    elif cmd == "profile" and args[0] in profiles():
+        run("powerprofilesctl","set",args[0])
+    elif cmd == "mic":
+        run("wpctl","set-mute","@DEFAULT_AUDIO_SOURCE@","toggle")
+    elif cmd == "appearance" and args[0] in ("prefer-dark","prefer-light"):
+        run("gsettings","set","org.gnome.desktop.interface","color-scheme",args[0])
+    elif cmd == "sleep" and state("power")["suspend"]:
+        if "myos.login=1" in Path("/proc/cmdline").read_text().split():
+            run("drift-lock")
+        run("systemctl","suspend",timeout=30)
+    else:
+        raise ValueError()
+
+
+if __name__ == "__main__":
+    try:
+        main(*sys.argv[1:])
+    except (KeyError,ValueError,IndexError,sp.SubprocessError,OSError):
+        print("The requested change is unavailable.",file=sys.stderr)
+        sys.exit(1)

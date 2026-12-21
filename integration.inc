@@ -15,3 +15,48 @@ max_fps=30
 chooser_type=dmenu
 chooser_cmd=/usr/lib/myos-drift/choose-share
 END
+for name in drift-control drift-capture; do
+    install -Dm755 "$source_dir/$name" "usr/bin/$name"
+done
+cat >etc/systemd/user/drift-record.service <<'END'
+[Unit]
+Description=Drift screen recording
+Requisite=niri.service
+After=niri.service
+PartOf=graphical-session.target niri.service
+[Service]
+Type=exec
+ExecStart=/usr/bin/drift-capture
+KillMode=mixed
+TimeoutStopSec=14
+END
+cat >etc/systemd/user/drift-clips.service <<'END'
+[Unit]
+Description=Drift temporary text history
+Requisite=niri.service
+After=niri.service
+PartOf=graphical-session.target niri.service
+[Service]
+Type=exec
+ExecStartPre=/usr/bin/drift-control enable
+ExecStart=/usr/bin/wl-paste --no-newline --type text --watch /usr/bin/drift-control clip-in
+ExecStopPost=/usr/bin/drift-control clean
+UMask=0077
+END
+cat >etc/systemd/user/drift-revert.timer <<'END'
+[Unit]
+Description=Undo an unconfirmed display change
+PartOf=niri.service
+[Timer]
+OnActiveSec=15s
+AccuracySec=300ms
+RemainAfterElapse=no
+END
+cat >etc/systemd/user/drift-revert.service <<'END'
+[Unit]
+Description=Restore the previous display layout
+PartOf=niri.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/drift-control revert
+END
