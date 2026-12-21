@@ -14,6 +14,8 @@ Sheet {
         "foot":["Terminal","\uf120","#d0d9fd"],
         "org.gnome.Software":["Software","\uf290","#f1afd3"],
         "drift-settings":["Drift Settings","\uf013","#c8b7fc"],
+        "drift-capture":["Screen Capture","\uf030","#ffbcba"],
+        "drift-clipboard":["Clipboard","\uf0ea","#95e2d0"],
         "drift-wifi":["Wi-Fi & Network","\uf1eb","#86d8fb"],
         "blueman-manager":["Bluetooth","\uf293","#93bfff"],
         "org.pulseaudio.pavucontrol":["Sound","\uf028","#fbceb1"],

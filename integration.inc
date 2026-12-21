@@ -27,6 +27,8 @@ PartOf=graphical-session.target niri.service
 [Service]
 Type=exec
 ExecStart=/usr/bin/drift-capture
+ExecStartPost=-/opt/drift/qs/bin/qs -p /opt/drift/shell ipc call drift recordingChanged true
+ExecStopPost=-/opt/drift/qs/bin/qs -p /opt/drift/shell ipc call drift recordingChanged false
 KillMode=mixed
 TimeoutStopSec=14
 END
@@ -60,3 +62,15 @@ PartOf=niri.service
 Type=oneshot
 ExecStart=/usr/bin/drift-control revert
 END
+for panel in capture clipboard; do
+    if [[ $panel == capture ]]; then title="Screen Capture"; icon=camera-video
+    else title=Clipboard; icon=edit-paste; fi
+    cat >usr/share/applications/drift-$panel.desktop <<END
+[Desktop Entry]
+Name=$title
+Type=Application
+Icon=$icon
+Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift preferences $panel
+Categories=Utility;
+END
+done

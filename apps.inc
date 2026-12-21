@@ -96,9 +96,9 @@ END
 cat >usr/share/applications/drift-settings.desktop <<'END'
 [Desktop Entry]
 Name=Drift Settings
-Comment=Volume, brightness, Wi-Fi, Bluetooth and power
+Comment=Displays, keyboard, sound, appearance, Wi-Fi, Bluetooth, privacy and power
 Icon=preferences-system
-Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift settings
+Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift preferences devices
 Type=Application
 Categories=Settings;
 END
@@ -129,6 +129,8 @@ printf '  Super + E       Files             Super + B      Firefox\n'
 printf '  Super + W       Close window      Super + F      Maximize\n'
 printf '  Super + 1/2/3   Workspaces        Super + Tab    Overview\n'
 printf '  Super + L       Lock (Graphical login only)      Print    Screenshot\n\n'
+printf '  Super + I       Settings          Super + V      Clipboard history\n'
+printf '  Super + Shift + R   Record or stop recording     Super + Shift + Space   Layout\n\n'
 printf '  Open Settings to join Wi-Fi or change sound and brightness.\n'
 printf '  Choose Graphical login at boot for password protection.\n'
 printf '  Files, passwords and software in this live session are temporary.\n'

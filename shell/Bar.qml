@@ -8,6 +8,8 @@ PanelWindow {
     signal openLauncher()
     signal history()
     signal settings()
+    signal stopRecording()
+    required property bool recording
     signal home()
     required property int unread
     required property var model
@@ -15,7 +17,7 @@ PanelWindow {
     required property date stamp
     required property string network
     required property string power
-    readonly property color accent: "#f3d480"
+    readonly property color accent: Tint.accent
     readonly property bool narrow: width < 1020
     WlrLayershell.namespace: "myos-drift-bar"
     anchors { left: true; top: true; right: true }
@@ -130,6 +132,7 @@ PanelWindow {
                 }
             }
             Hairline { visible: tray.visible }
+            Chip { visible:bar.recording; anchors.verticalCenter:parent.verticalCenter; height:30; icon:"\uf04d"; label:"REC"; tone:"#ffa396"; filled:true; Accessible.name:"Stop recording"; onHit:bar.stopRecording() }
             Chip {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "\uf0f3"

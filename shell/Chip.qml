@@ -5,7 +5,7 @@ Rectangle {
     property string icon
     property bool filled: false
     property color ink: filled ? "#14222a" : "#edf4fa"
-    property color tone: "#f5d58c"
+    property color tone: Tint.accent
     property int size: 14
     signal hit()
     implicitWidth: Math.max(34, content.width + (label ? 24: 12))

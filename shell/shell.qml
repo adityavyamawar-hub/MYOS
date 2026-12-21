@@ -61,8 +61,21 @@ ShellRoot {
     }
     Timer { id: debounce; interval: 220; onTriggered: route.running = true }
     Timer { id: retry; interval: 5000; onTriggered: { monitor.running = true; route.running = true } }
+    property bool recording: false
+    Process {
+        running:true
+        command:["systemctl","--user","is-active","drift-record"]
+        onExited: code => root.recording=code===0
+    }
+    function showPrefs(page) {
+        if (prefs.visible && prefs.page===page) { prefs.visible=false; return }
+        prefs.choose(page)
+        if (!prefs.visible) openPanel(prefs)
+    }
     IpcHandler {
         target: "drift"
+        function preferences(section:string): void { root.showPrefs(section) }
+        function recordingChanged(active:bool): void { root.recording=active; if (prefs.visible) prefs.refresh() }
         function toggle(): void { root.openPanel(launcher) }
         function askLogout(): void { root.openPanel(null); logout.mode="logout"; logout.visible=true }
         function history(): void { root.openPanel(alerts) }
@@ -74,18 +87,28 @@ ShellRoot {
         function settings(): void { root.openPanel(controls) }
         function network(): void { if (!controls.visible) root.openPanel(controls); controls.page="wifi" }
         function status(): string {
-            return JSON.stringify({ settings:controls.visible, protectedLogin:root.protectedLogin, volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
+            return JSON.stringify({ panel:prefs.visible?prefs.page:'', recording:root.recording, settings:controls.visible, protectedLogin:root.protectedLogin, volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
                 launcher:launcher.visible, results:launcher.count, tray:SystemTray.items.values.length, time:Qt.formatDateTime(clock.date,"hh:mm") })
         }
     }
     readonly property bool protectedLogin: Quickshell.env("MYOS_PROTECTED") === "1"
     function openPanel(which) {
         if (logout.visible) return
-        const panels=[launcher,alerts,controls]
+        const panels=[launcher,alerts,controls,prefs]
         for (const panel of panels) if (panel!==which) panel.visible=false
         if (which) which.visible=!which.visible
     }
+    Preferences {
+        id:prefs
+        controls:controls
+        levels:levels
+        protectedLogin:root.protectedLogin
+        power:root.power
+        onQuick:key=>{root.openPanel(controls);controls.page=key}
+        onRecording:value=>root.recording=value
+    }
     Controls {
+        onAllSettings:root.showPrefs("devices")
         id:controls
         levels:levels
         power:root.power
@@ -103,18 +126,20 @@ ShellRoot {
     Wallpaper {}
     property bool showWelcome: true
     Welcome {
-        visible: root.showWelcome && !(root.workspaces.find(w=>w.id===root.current)?.active_window_id) && !launcher.visible
+        visible: root.showWelcome && !(root.workspaces.find(w=>w.id===root.current)?.active_window_id) && !launcher.visible && !prefs.visible
         id:welcome; onDismiss:root.showWelcome=false; stamp:clock.date; protectedLogin:root.protectedLogin
         onApps:root.openPanel(launcher)
         onCenter:root.openPanel(controls)
     }
     Dock {
         onApps:root.openPanel(launcher)
-        onCenter:root.openPanel(controls)
+        onCenter:root.showPrefs("devices")
         onPower: { root.openPanel(null); logout.mode="power"; logout.visible=true }
     }
     Launcher { id: launcher }
     Bar {
+        recording:root.recording
+        onStopRecording: Quickshell.execDetached(["systemctl","--user","stop","drift-record"])
         unread: alerts.unread
         onHome: root.showWelcome=!root.showWelcome
         onHistory: root.openPanel(alerts)

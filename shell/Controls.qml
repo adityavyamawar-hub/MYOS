@@ -11,6 +11,7 @@ Sheet {
     required property string link
     required property string power
     required property bool protectedLogin
+    signal allSettings()
     signal session(string action)
     property var wifi: Networking.devices.values.find(d=>d.type === DeviceType.Wifi) ?? null
     property var bt: Bluetooth.defaultAdapter
@@ -134,7 +135,7 @@ Sheet {
             Row {
                 width:parent.width; spacing:8
                 Chip { width:(parent.width-8)/2; label:"Screenshot"; icon:"\uf030"; onHit: { center.visible=false; capture.restart() } }
-                Chip { width:(parent.width-8)/2; label:"System"; icon:"\uf080"; onHit:center.app(["xfce4-taskmanager"]) }
+                Chip { width:(parent.width-8)/2; label:"All settings"; icon:"\uf013"; onHit:center.allSettings() }
             }
             Rectangle { width:parent.width; height:1; color:"#29ffffff" }
             Row {

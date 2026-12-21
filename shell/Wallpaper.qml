@@ -18,4 +18,5 @@ PanelWindow {
         cache: false
         onStatusChanged: if (status === Image.Error) console.warn("Drift wallpaper unavailable")
     }
+    Rectangle { anchors.fill:parent; color:Tint.shade }
 }
