@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Run on the dedicated Drift lab guest. Overlay only the tested public runtime files.
+set -euo pipefail
+umask 022
+test "$(id -u)" = 0
+test "$#" = 1 && test ! -e "$1"
+profile=$1
+base=/usr/share/archiso/configs/baseline
+mkdir -p "$profile/airootfs"
+cp -r "$base"/{efiboot,syslinux,pacman.conf} "$profile/"
+cd "$profile"
+printf '%s\n' base linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad >packages.x86_64
+pacman -Si $(cat packages.x86_64) >/dev/null
+cat >profiledef.sh <<'PROFILE'
+#!/usr/bin/env bash
+iso_name="myos-drift-live"
+iso_label="MYOS_DRIFT"
+iso_application="MyOS Drift Live Desktop"
+iso_publisher="MyOS"
+iso_version="0.1"
+install_dir="myos"
+bootmodes=('bios.syslinux' 'uefi.systemd-boot')
+pacman_conf="pacman.conf"
+airootfs_image_type="squashfs"
+airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '256M')
+file_permissions=(
+  ["/etc/shadow"]="0:0:400"
+  ["/etc/gshadow"]="0:0:400"
+  ["/opt/drift/qs/bin/quickshell"]="0:0:755"
+  ["/opt/drift/shell/ask-logout"]="0:0:755"
+  ["/opt/drift/shell/finish-logout"]="0:0:755"
+  ["/usr/lib/myos-drift/session"]="0:0:755"
+  ["/usr/lib/myos-drift/request-logout"]="0:0:755"
+)
+PROFILE
+sed -i 's/Arch Linux/MyOS Drift Live/g' syslinux/*.cfg efiboot/loader/entries/*.conf
+echo 'editor no' >> efiboot/loader/loader.conf
+cd airootfs
+mkdir -p etc/{mkinitcpio.conf.d,sddm.conf.d,systemd/{system/multi-user.target.wants,system-generators,user/niri.service.wants}} \
+    opt/drift/{qs/bin,shell} usr/share/{applications,doc/myos-drift}
+# No VM home, host keys, root login or password hashes are copied.
+cat >etc/passwd <<'END'
+root:x:0:0:root:/root:/usr/bin/bash
+drift:x:1000:1000:MyOS Live:/home/drift:/usr/bin/bash
+END
+printf 'root:x:0:\ndrift:x:1000:\n' >etc/group
+printf 'root:!:::::::\ndrift:!:::::::\n' >etc/shadow
+printf 'root:!::\ndrift:!::\n' >etc/gshadow
+printf 'myos-live\n' >etc/hostname
+printf 'LANG=C.UTF-8\n' >etc/locale.conf
+ln -s /usr/share/zoneinfo/UTC etc/localtime
+ln -s /dev/null etc/systemd/system-generators/systemd-gpt-auto-generator
+mkdir -p etc/udev/rules.d
+cat >etc/udev/rules.d/98-myos-live.rules <<'END'
+# Archiso has already attached the compressed root on this hybrid optical disc.
+# The GPT is for USB boot. It is not a second root image to open through sysfs.
+SUBSYSTEM=="block", ENV{ID_CDROM}=="1", ENV{ID_FS_TYPE}=="iso9660", ENV{ID_FS_LABEL}=="MYOS_DRIFT", ENV{ID_PART_GPT_AUTO_ROOT_DISK_NEEDS_LOOP}=="1", ENV{ID_PART_GPT_AUTO_ROOT_DISK_NEEDS_LOOP}=""
+END
+udevadm verify etc/udev/rules.d/98-myos-live.rules
+ln -s /usr/lib/systemd/system/graphical.target etc/systemd/system/default.target
+ln -s /usr/lib/systemd/system/sddm.service etc/systemd/system/display-manager.service
+ln -s /usr/lib/systemd/system/NetworkManager.service etc/systemd/system/multi-user.target.wants/NetworkManager.service
+ln -s ../myos-drift-shell.service etc/systemd/user/niri.service.wants/myos-drift-shell.service
+cat >etc/mkinitcpio.conf.d/archiso.conf <<'END'
+HOOKS=(base udev microcode modconf archiso block filesystems keyboard)
+COMPRESSION="zstd"
+END
+cat >etc/sddm.conf.d/91-live.conf <<'END'
+[Autologin]
+User=drift
+Session=myos-drift.desktop
+Relogin=true
+END
+for file in /usr/lib/myos-drift/{session,request-logout} /etc/sddm.conf.d/90-myos-drift.conf \
+  /usr/share/wayland-sessions/myos-drift.desktop /usr/share/myos-drift/{base.kdl,foot.ini} \
+  /usr/share/sddm/themes/myos-drift/{Main.qml,metadata.desktop,wall.jpg} \
+  /etc/systemd/user/myos-drift-shell.service \
+  /usr/local/share/applications/org.quickshell.desktop \
+  /usr/local/share/icons/hicolor/scalable/apps/org.quickshell.svg \
+  /opt/drift/shell/{Bar.qml,Launcher.qml,Logout.qml,Wallpaper.qml,shell.qml,drift.svg,network.svg,power.svg}
+do
+  install -Dm644 "$file" ".${file}"
+done
+for file in /opt/drift/shell/{ask-logout,finish-logout} /opt/drift/qs/bin/quickshell; do
+  install -Dm755 "$file" ".${file}"
+done
+ln -s quickshell opt/drift/qs/bin/qs
+cp -a /opt/drift/qs/lib opt/drift/qs/
+cat >usr/share/applications/myos-network.desktop <<'END'
+[Desktop Entry]
+Type=Application
+Name=Network Setup
+Comment=Connect to Wi-Fi or Ethernet
+Exec=/usr/bin/foot --config=/usr/share/myos-drift/foot.ini --title=Network /usr/bin/nmtui
+Icon=network-wireless
+Categories=Settings;
+Keywords=wifi;wireless;internet;
+END
+cat >usr/share/applications/myos-live-guide.desktop <<'END'
+[Desktop Entry]
+Type=Application
+Name=MyOS Live Guide
+Comment=Shortcuts, network and shutdown
+Exec=/usr/bin/foot --config=/usr/share/myos-drift/foot.ini --title=MyOS /usr/bin/bash /usr/share/doc/myos-drift/live-guide
+Icon=help-browser
+Categories=Utility;
+Keywords=help;shutdown;power;
+END
+cat >usr/share/doc/myos-drift/live-guide <<'END'
+#!/usr/bin/bash
+printf '\n  \033[1;36mMYOS   /   DRIFT     •     LIVE USB\033[0m\n\n'
+printf '  This test session forgets changes when you shut down.\n\n'
+printf '  Super + Space     Find apps\n  Super + Enter     Terminal\n'
+printf '  Super + 1, 2, 3   Switch workspaces\n  Super + W         Close a window\n\n'
+printf '  Search for Network Setup to connect to Wi-Fi.\n'
+printf '  To shut down, save your work and type poweroff below.\n\n'
+read -r -p '  Press Enter to close, or type poweroff > ' answer
+if [[ "$answer" == poweroff ]]; then
+    systemctl poweroff || { echo 'Shutdown unavailable.'; read -r; }
+fi
+END
+desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop
+niri validate -c usr/share/myos-drift/base.kdl
+find . -type f | wc -l
