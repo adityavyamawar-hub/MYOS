@@ -67,11 +67,15 @@ ShellRoot {
         function askLogout(): void { launcher.visible = false; logout.visible = true }
         function history(): void { if (!logout.visible) { launcher.visible=false; alerts.visible=!alerts.visible } }
         function clearAlerts(): void { alerts.clearAll() }
+        function volume(delta: int): void { levels.setVolume(levels.volume + delta) }
+        function mute(): void { levels.mute() }
+        function brightness(delta: int): void { levels.setLight((levels.pending<0?levels.light:levels.pending)+delta) }
         function status(): string {
-            return JSON.stringify({ alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
+            return JSON.stringify({ volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
                 launcher:launcher.visible, results:launcher.count, tray:SystemTray.items.values.length, time:Qt.formatDateTime(clock.date,"hh:mm") })
         }
     }
+    Levels { id: levels }
     Alerts { id: alerts }
     Logout { id: logout }
     Wallpaper {}

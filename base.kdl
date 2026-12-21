@@ -27,6 +27,11 @@ layout {
     background-color "#101d29"
 }
 binds {
+    XF86AudioRaiseVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "5"; }
+    XF86AudioLowerVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "-5"; }
+    XF86AudioMute { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "mute"; }
+    XF86MonBrightnessUp { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "5"; }
+    XF86MonBrightnessDown { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "-5"; }
     Mod+N { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "history"; }
     Mod+Space { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "toggle"; }
     Mod+Return { spawn "/usr/bin/foot" "--config=/usr/share/myos-drift/foot.ini"; }
