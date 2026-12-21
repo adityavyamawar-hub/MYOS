@@ -21,3 +21,10 @@ Safe start can print a systemd import-environment deprecation warning from the p
 ## Follow-up
 
 The one-week D3 trial and D4's hardware checklist remain open. Test a laptop backlight, Wi-Fi authentication, Bluetooth audio, microphone privacy, long idle, wake after suspend, multiple displays, and a browser screen-sharing call. Check for clipping and missing icons at small resolutions. No time spent in VM boot tests counts as a day of daily-driver use.
+
+## Live 0.5
+
+- On an early candidate, the USB root filesystem returned SquashFS read errors after suspend and resume. The virtual machine could not shut down normally. Live 0.5 disables suspend and hibernation. This is a safety restriction, not a successful sleep test.
+- With no render device, the original portal crashed. The stock recorder requested a DMA-BUF version beyond the software display. Private builds avoid both faults. A later local call delivered an upside-down preview. A trace showed a Flipped180 output and one wlr frame ready event. The final helper normalizes the affected shared-memory monitor and signals the next frame. Retest with actual GPUs before release.
+- At the end of one graphical session xwayland-satellite 0.8.3 logged a BrokenPipe panic while flushing events. Niri stopped and SDDM returned. The next graphical session opened xeyes with a new helper and no new user error up to that check. A small duplicate fragment appeared in the corner of xeyes. Investigate X11 application redraw and teardown on native graphics. Keep this open even with no failed units.
+- The clipboard history honors sensitive flags but cannot identify every secret. Live login and file storage are temporary. The lock is for the graphical-login path only.

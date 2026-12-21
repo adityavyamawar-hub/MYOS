@@ -1,8 +1,8 @@
-## MyOS Drift Live 0.4
+## MyOS Drift Live 0.5
 
 ### First boot
 
-1. Keep your working 0.3 ISO as a fallback. Copy the 0.4 ISO to the data partition on your existing Ventoy drive. Eject safely.
+1. Keep your working 0.4 ISO as a fallback. Copy the 0.5 ISO to the data partition on your existing Ventoy drive. Eject safely.
 2. Start the new ISO, choose **Boot in normal mode** and then **Safe start**. This is a temporary password-free desktop. The software renderer can reduce resolution or performance. Use **Software graphics** to try the normal kernel display driver without GPU acceleration.
 3. For screen lock and sign-in, choose **Graphical login** at boot. Choose a new temporary password at the console. Type it twice even though no characters appear, then use it to sign in as `drift`. It expires at shutdown. The screen locks after five minutes of inactivity. The root account remains locked. Use a different password from any of your real accounts.
 4. This is a live session. Save files to another drive before powering off. Installed apps, downloads, credentials and settings in the live overlay do not persist.
@@ -12,7 +12,7 @@
 | Action | Mouse | Keyboard |
 | --- | --- | --- |
 | Search apps | Apps on the dock or the Drift mark | Super + Space |
-| Open controls | Settings on the dock or network status | Super + A |
+| Open controls | Network status or quick controls | Super + A |
 | Read notifications or silence popups | Bell | Super + N |
 | Switch workspaces | Home, Studio or Focus | Super + 1, 2 or 3 |
 | Overview | Overview on dock | Super + Tab |
@@ -27,6 +27,16 @@
 If you log out of Safe start, choose **1** in the console menu to reopen Drift. In Graphical login, logging out returns to the sign-in screen.
 
 The Super key usually has the Windows logo. Click the Wi-Fi card for networks. Use its switch to turn the radio on or off. The Bluetooth card opens pairing controls when an adapter is present. Hardware that is missing should not appear connected. On a machine with no adjustable backlight, use the display's controls. Safe start has no password, so lock is unavailable there by design.
+
+### Everyday controls
+
+- Open **Settings** on the dock or press **Super + I**. Use 1 to 8 to change sections. **Super + A** opens the small quick panel. Wi-Fi, Bluetooth, brightness, microphone and battery need real hardware. NetworkManager, Blueman and the mixer handle detailed device dialogs.
+- On **Displays**, choose a scale, then confirm within 15 seconds. The old scale returns automatically if you do nothing. The arrangement controls require more than one output. Safe start exposes one software screen. Use native graphics for multiple displays.
+- On **Appearance**, change the accent, dim the background and select an app color preference. Apps can ignore the preference. Drift keeps the glass shell. Use **Super + Shift + Space** to switch among US English, UK English, German and Indian layouts.
+- In **Power**, select one of the profiles the machine offers. Save work and shut down before moving the laptop. Sleep and hibernation are disabled on this USB because a test lost the boot device on resume. Keep your USB connected until power-off.
+- **Super + Print Screen** saves a screenshot. **Super + Shift + R** starts or stops recording. The REC indicator also stops it. Copy the silent video from Videos before shutdown. Recording stops around 10 minutes, 256 MiB or low space, whichever comes first.
+- In Apps, open **Screen sharing check**. Use **Start local call**, allow Firefox, then choose a surface and click **Share**. Close private windows first. Check that the receiving preview updates, then press **Stop**. This test connects two local browser peers. There is no remote participant.
+- **Super + V** opens opt-in clipboard history. It keeps up to 20 recent short text items in the live session. Apps may omit the sensitive flag. Leave it off for private text. Turning history off clears the list. The current system clipboard is separate. In Graphical login, locking stops history and local recording.
 
 ### D3 daily-use log
 

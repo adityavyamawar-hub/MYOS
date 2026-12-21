@@ -1,4 +1,4 @@
-# MyOS Drift Live 0.4
+# MyOS Drift Live 0.5
 
 ## Build in MyOS-D2-lab
 
@@ -29,10 +29,21 @@ The app dock and launcher are Drift QML. Third-party GUI apps are reused per the
 - [Known bugs and follow-up](BUGS.md)
 - [Package versions](pkglist.x86_64.txt)
 
-The tested image is `myos-drift-live-0.4-x86_64.iso` from the source at `4693ddb` with 584 packages. Size 1,707,556,864 bytes. SHA-256 follows.
+The tested image is `myos-drift-live-0.5-x86_64.iso` from the source at `1e21bb1` with 590 packages. Size 1,707,556,864 bytes. SHA-256 follows.
 
 ```text
-2df3bda7f933c0f39a568a1df576482f18cd8bf5ff081b0ae0df8eb4a248d878
+c986b39ceaaa0b99410587dc2cc8e0499d804cb8c5b8a8d3e27fb0cc32176cb9
 ```
 
 Keep this version separate from the installed desktop. The `myos.login=1` switch is a live media option, and passwords are deliberately temporary. Never copy the live console or password setup into an installed system. Do not treat a live screen lock as disk encryption or physical access protection.
+
+## Capture helpers
+
+The private binaries under compat are built from the checked sources shipped next to them. The distribution packages remain installed. The portal is selected by a systemd user drop-in. The recorder is selected by drift-capture. The helpers do not bypass browser permission or source selection.
+
+Upstreams are emersion/xdg-desktop-portal-wlr v0.8.4 and ammen99/wf-recorder v0.6.0, with Arch's ffmpeg-9.patch. The two upstream license files are included in the ISO. Source checks and the exact build commands and changes are in build-capture. To rebuild in the lab, supply the build SDK root with GCC, G++, Wayland tools, protocol XML and libinih, and the staged Arch root with FFmpeg headers and libraries. Use the matching development files for PipeWire, libdrm, Wayland, GBM and systemd in the lab.
+
+```sh
+mkdir -p check-compat
+bash build-capture compat "$sdk" "$work/x86_64/airootfs" check-compat
+```
