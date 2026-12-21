@@ -1,5 +1,6 @@
 // Drift D3. The Quickshell service starts with niri.service.
 input {
+    mod-key-nested "Super"
     keyboard {
         xkb {
             layout "us,gb,de,in"

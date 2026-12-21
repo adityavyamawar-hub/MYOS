@@ -228,8 +228,6 @@ ln -s ../drift-idle.service etc/systemd/user/niri.service.wants/drift-idle.servi
 
 source "$source_dir/apps.inc"
 source "$source_dir/integration.inc"
-# Keep Super shortcuts when Niri runs inside the compatibility compositor.
-echo 'input { mod-key-nested "Super"; }' >>usr/share/myos-drift/base.kdl
 desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop
 niri validate -c usr/share/myos-drift/base.kdl
 find . -type f | wc -l
