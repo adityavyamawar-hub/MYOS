@@ -8,7 +8,7 @@ test -d "$root"
 for path in "$src"/shell/*; do
     cmp "$path" "$root/opt/drift/shell/${path##*/}"
 done
-for f in live-graphics live-login set-live-password; do
+for f in live-graphics live-login set-live-password legacy ram-sleep; do
     test -x "$root/usr/lib/myos-drift/$f"
     cmp "$src/$f" "$root/usr/lib/myos-drift/$f"
 done
@@ -44,7 +44,7 @@ while read -r line; do
 done < <(grep '=' "$root/home/drift/.config/mimeapps.list")
 echo "All live MIME associations have a desktop entry"
 cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
-sha256sum "$2"/myos-drift-live-0.5-x86_64.iso
+sha256sum "$2"/myos-drift-live-0.6-x86_64.iso
 # Guard against the logout regression on display managers using tty1.
 for s in drift-network drift-idle drift-bluetooth drift-polkit; do
     test -L "$root/etc/systemd/user/niri.service.wants/$s.service"
@@ -77,3 +77,10 @@ for tool in portal recorder; do
 done
 grep -Fxq 'ExecStart=/usr/lib/myos-drift/drift-portal' "$root/etc/systemd/user/xdg-desktop-portal-wlr.service.d/90-drift.conf"
 grep -Fxq 'AllowSuspend=no' "$root/etc/systemd/sleep.conf.d/90-drift-live.conf"
+
+if [[ -n ${3:-} ]];then
+    for f in "$3"/efiboot/loader/entries/06-myos.conf "$3"/syslinux/myos06.cfg;do
+        grep -Fq 'myos.login=1 myos.ram=1 copytoram=y' "$f"
+    done
+fi
+test -L "$root/etc/systemd/system/multi-user.target.wants/drift-ram-sleep.service"

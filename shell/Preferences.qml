@@ -143,7 +143,7 @@ Sheet {
                     }
                 }
             }
-            Text { visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:"#9bb4c3"; text:"Live USB    •    0.5"; font.pixelSize:13 }
+            Text { visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:"#9bb4c3"; text:"Live USB    •    0.6"; font.pixelSize:13 }
         }
         Item {
             x:prefs.side+24; y:21; width:parent.width-x-24; height:parent.height-38
@@ -359,7 +359,7 @@ Sheet {
                         }
                         Tile {
                             Heading { text:"Sleep and privacy" }
-                            Hint { text:!prefs.dataSet.suspend?"Sleep is off to keep the live USB connected.":prefs.protectedLogin?"Your screen locks before sleep. Keep the live USB connected.":"This password-free session wakes unlocked. Keep the live USB connected." }
+                            Hint { text:!prefs.dataSet.suspend?"For sleep, boot RAM login with 6 GiB or more.":prefs.protectedLogin?"Your screen locks before sleep. Keep the live USB connected.":"This password-free session wakes unlocked. Keep the live USB connected." }
                             Choices {
                                 Chip { label:prefs.sleepPrompt?"Confirm sleep":"Suspend"; enabled:!!prefs.dataSet.suspend; filled:prefs.sleepPrompt; onHit:{
                                     if (!prefs.sleepPrompt) prefs.sleepPrompt=true

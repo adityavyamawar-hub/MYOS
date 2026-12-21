@@ -1,4 +1,4 @@
-// Drift D3. The Quickshell service starts with niri.service.
+// MyOS Drift. The Quickshell service starts with niri.service.
 input {
     mod-key-nested "Super"
     keyboard {
@@ -71,4 +71,8 @@ binds {
     Mod+W { close-window; }
     Mod+Shift+E { spawn "/opt/drift/shell/ask-logout"; }
     Ctrl+Alt+Delete { spawn "/opt/drift/shell/ask-logout"; }
+}
+
+xwayland-satellite {
+    path "/usr/lib/myos-drift/legacy"
 }

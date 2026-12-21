@@ -109,3 +109,22 @@ AllowHibernation=no
 AllowSuspendThenHibernate=no
 AllowHybridSleep=no
 END
+
+for helper in ram-sleep legacy; do
+    install -Dm755 "$source_dir/$helper" "usr/lib/myos-drift/$helper"
+done
+cat >etc/systemd/system/drift-ram-sleep.service <<'END'
+[Unit]
+Description=Check whether the live root is entirely in RAM
+ConditionKernelCommandLine=myos.ram=1
+After=local-fs.target
+Before=systemd-logind.service
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/myos-drift/ram-sleep
+RemainAfterExit=yes
+END
+ln -s ../drift-ram-sleep.service etc/systemd/system/multi-user.target.wants/

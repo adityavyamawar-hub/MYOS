@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# Never permit suspend on a USB-backed root. Hibernation remains off.
+set -eu
+for flag in myos.ram=1 myos.login=1 copytoram=y; do
+    grep -Fqw "$flag" /proc/cmdline || exit 0
+done
+dir=/run/archiso/copytoram
+file=$dir/airootfs.sfs
+[[ -s $file && ! -d /run/archiso/bootmnt ]] || exit 0
+[[ $(findmnt -n -o FSTYPE -M "$dir") == tmpfs ]] || exit 0
+grep -Fxq "$file" /sys/block/loop*/loop/backing_file || exit 0
+awk '/^MemTotal:/ {ok=($2>=5000000)} END {exit !ok}' /proc/meminfo || exit 0
+install -d -m755 /run/systemd/sleep.conf.d
+printf '[Sleep]\nAllowSuspend=yes\n' >/run/systemd/sleep.conf.d/99-drift-ram.conf
+echo "Checked the RAM-backed root and protected login. Suspend is available."
