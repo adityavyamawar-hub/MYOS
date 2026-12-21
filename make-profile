@@ -25,6 +25,7 @@ pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '192M')
 file_permissions=(
+  ["/usr/bin/drift-theme"]="0:0:755"
   ["/usr/lib/myos-drift/legacy"]="0:0:755"
   ["/usr/lib/myos-drift/ram-sleep"]="0:0:755"
   ["/usr/lib/myos-drift/set-live-password"]="0:0:755"
@@ -233,6 +234,7 @@ ln -s ../drift-idle.service etc/systemd/user/niri.service.wants/drift-idle.servi
 
 source "$source_dir/apps.inc"
 source "$source_dir/integration.inc"
+source "$source_dir/theme.inc"
 desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop
 niri validate -c usr/share/myos-drift/base.kdl
 find . -type f | wc -l

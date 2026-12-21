@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="760" viewBox="0 0 1050 760">
+<defs>
+ <radialGradient id="sky"><stop stop-color="#f7fbfe"/><stop offset="1" stop-color="#e9f2f6"/></radialGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#dfedf2"/></linearGradient>
+</defs>
+<rect width="1050" height="760" fill="url(#sky)"/>
+<circle cx="525" cy="380" r="315" fill="none" stroke="#a4bacc" stroke-opacity=".4"/>
+<circle cx="525" cy="380" r="258" fill="none" stroke="#9eb2c3" stroke-opacity=".25"/>
+<rect x="290" y="170" width="470" height="420" rx="38" fill="url(#glass)" stroke="#b7cbd4"/>
+<g fill="#715c0d">
+ <path transform="translate(434 202) scale(1.1)" d="M3 18Q12 17 18 4Q22 13 3 18M4 23Q18 20 24 10Q26 22 4 23"/>
+ <text x="478" y="224" font-family="DejaVu Sans" font-weight="bold" font-size="15" letter-spacing="2">MYOS DRIFT</text>
+</g>
+<g font-family="DejaVu Sans" text-anchor="middle">
+ <text x="525" y="275" fill="#142e40" font-weight="bold" font-size="24">Session locked</text>
+ <text x="525" y="502" fill="#142e40" font-size="17">Type your temporary password</text>
+ <text x="525" y="533" fill="#445f71" font-size="15">Press Enter to unlock</text>
+</g>
+</svg>

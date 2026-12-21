@@ -14,17 +14,17 @@ PanelWindow {
     signal center()
     signal power()
     property var items:[
-        ["Apps","\uf00a","#ffdb8a",""],
-        ["Files","\uf07c","#81ccff","thunar"],
-        ["Firefox","\uf269","#ffae77","firefox"],
-        ["Editor","\uf044","#96e6d2","featherpad"],
-        ["Terminal","\uf120","#d0d9fd","foot"],
-        ["Software","\uf290","#f1afd3","gnome-software"],
-        ["Overview","\uf009","#95d8ef","overview"],
-        ["Settings","\uf013","#c8b7fc","settings"],
-        ["Power","\uf011","#ffbfac","power"]]
+        ["Apps","\uf00a",Tint.accent,""],
+        ["Files","\uf07c",Tint.icon("#81ccff","#146997"),"thunar"],
+        ["Firefox","\uf269",Tint.icon("#ffae77","#9e4b1b"),"firefox"],
+        ["Editor","\uf044",Tint.icon("#96e6d2","#147465"),"featherpad"],
+        ["Terminal","\uf120",Tint.icon("#d0d9fd","#655095"),"foot"],
+        ["Software","\uf290",Tint.icon("#f1afd3","#a64061"),"gnome-software"],
+        ["Overview","\uf009",Tint.icon("#95d8ef","#146997"),"overview"],
+        ["Settings","\uf013",Tint.icon("#c8b7fc","#655095"),"settings"],
+        ["Power","\uf011",Tint.icon("#ffbfac","#a03837"),"power"]]
     Glass {
-        height:73; width:parent.width; radius:26
+        height:73; width:parent.width; radius:Tint.panelRadius
         Row {
             x:10; y:5; height:62
             Repeater {
@@ -33,10 +33,10 @@ PanelWindow {
                     id:cell
                     required property var modelData
                     width:(dock.width-20)/dock.items.length; height:62
-                    color:hot.containsMouse?"#21ffffff":"transparent"; radius:19
+                    color:hot.containsMouse?Tint.hover:"transparent"; radius:Tint.cardRadius
                     Accessible.name:modelData[0]; Accessible.role:Accessible.Button
-                    Glyph { anchors.horizontalCenter:parent.horizontalCenter; y:hot.containsMouse?1:5; font.pixelSize:30; color:cell.modelData[2]; text:cell.modelData[1]; Behavior on y { NumberAnimation { duration:110 } } }
-                    Text { anchors.horizontalCenter:parent.horizontalCenter; y:41; text:cell.modelData[0]; color:"#ecf4f9"; font.pixelSize:dock.width<630?10:12; font.weight:Font.Medium }
+                    Glyph { anchors.horizontalCenter:parent.horizontalCenter; y:hot.containsMouse?1:5; font.pixelSize:30; color:cell.modelData[2]; text:cell.modelData[1]; Behavior on y { NumberAnimation { duration:Tint.motion } } }
+                    Text { font.family:Tint.face; anchors.horizontalCenter:parent.horizontalCenter; y:41; text:cell.modelData[0]; color:Tint.text; font.pixelSize:dock.width<630?10:12; font.weight:Font.Medium }
                     MouseArea {
                         id:hot; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor
                         onClicked:{

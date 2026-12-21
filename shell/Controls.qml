@@ -44,7 +44,7 @@ Sheet {
         target: center.selected
         function onConnectionFailed(reason) { center.error="Could not join. Check the password or open Network Setup." }
     }
-    component Label: Text { textFormat:Text.PlainText; color:"#edf4fb"; font.pixelSize:14; elide:Text.ElideRight }
+    component Label: Text { font.family:Tint.face; textFormat:Text.PlainText; color:Tint.text; font.pixelSize:14; elide:Text.ElideRight }
     component DeviceTile: Rectangle {
         property string symbol
         property string title
@@ -53,15 +53,15 @@ Sheet {
         property bool available
         signal turn()
         signal details()
-        radius:19; height:85
-        color:active?"#f4d796":"#1bffffff"
-        property color ink: active?"#122331":"#eff6fd"
+        radius:Tint.cardRadius; height:85
+        color:active?Tint.accent:Tint.panel
+        property color ink: active?Tint.contrast:Tint.text
         Glyph { x:15; y:12; text:parent.symbol; color:parent.ink; font.pixelSize:23 }
         Label { x:15; y:42; text:parent.title; font.weight:Font.DemiBold; color:parent.ink }
         Label { x:15; y:60; width:parent.width-32; text:parent.stateText; font.pixelSize:12; opacity:0.78; color:parent.ink }
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:parent.details() }
         Rectangle {
-            x:parent.width-53; y:11; width:40; height:23; radius:12; color:parent.active?"#bc172c3b":"#28ffffff"
+            x:parent.width-53; y:11; width:40; height:23; radius:12; color:parent.active?"#bc172c3b":Tint.chip
             visible:parent.available
             Rectangle { x:parent.parent.active?20:3; y:3; width:17; height:17; radius:9; color:"white" }
             MouseArea { anchors.fill:parent; anchors.margins:-5; cursorShape:Qt.PointingHandCursor; onClicked:parent.parent.turn() }
@@ -74,15 +74,15 @@ Sheet {
         property string subtitle
         signal change(int v)
         signal shortcut()
-        height:68; radius:17; color:"#10ffffff"; width:parent.width
+        height:68; radius:Tint.cardRadius; color:Tint.panel; width:parent.width
         Chip { x:11; y:13; height:42; width:43; icon:parent.symbol; onHit:parent.shortcut() }
         Label { x:67; y:12; width:parent.width-131; text:parent.title; font.weight:Font.DemiBold }
-        Label { anchors.right:parent.right; anchors.rightMargin:16; y:12; text:parent.value>=0 ? parent.value+"%" : ""; color:"#f5d58c" }
-        Label { x:67; y:36; visible:parent.value<0; text:parent.subtitle; font.pixelSize:12; color:"#b6cbd8" }
+        Label { anchors.right:parent.right; anchors.rightMargin:16; y:12; text:parent.value>=0 ? parent.value+"%" : ""; color:Tint.accent }
+        Label { x:67; y:36; visible:parent.value<0; text:parent.subtitle; font.pixelSize:12; color:Tint.secondary }
         Rectangle {
-            id: track; x:67; y:43; width:parent.width-86; height:6; radius:3; color:"#37ffffff"; visible:parent.value>=0
-            Rectangle { width:parent.width*Math.min(100,Math.max(0,parent.parent.value))/100; height:6; radius:3; color:"#f5d58c"
-                Rectangle { x:parent.width-6; y:-4; width:14; height:14; radius:7; color:"#fff7e2" }
+            id: track; x:67; y:43; width:parent.width-86; height:6; radius:3; color:Tint.line; visible:parent.value>=0
+            Rectangle { width:parent.width*Math.min(100,Math.max(0,parent.parent.value))/100; height:6; radius:3; color:Tint.accent
+                Rectangle { x:parent.width-6; y:-4; width:14; height:14; radius:7; color:Tint.text }
             }
             MouseArea {
                 anchors.fill:parent; anchors.topMargin:-11; anchors.bottomMargin:-11
@@ -128,19 +128,19 @@ Sheet {
                 onShortcut:levels.refresh()
             }
             Row {
-                width:parent.width; spacing:8
+                width:parent.width; spacing:Tint.step
                 Chip { width:(parent.width-8)/2; label:"Sound"; icon:"\uf1de"; onHit:center.app(["pavucontrol"]) }
                 Chip { width:(parent.width-8)/2; label:"Network"; icon:"\uf0ac"; onHit:center.page="wifi" }
             }
             Row {
-                width:parent.width; spacing:8
+                width:parent.width; spacing:Tint.step
                 Chip { width:(parent.width-8)/2; label:"Screenshot"; icon:"\uf030"; onHit: { center.visible=false; capture.restart() } }
                 Chip { width:(parent.width-8)/2; label:"All settings"; icon:"\uf013"; onHit:center.allSettings() }
             }
-            Rectangle { width:parent.width; height:1; color:"#29ffffff" }
+            Rectangle { width:parent.width; height:1; color:Tint.line }
             Row {
-                width:parent.width; spacing:8
-                Label { width:parent.width-151; height:36; verticalAlignment:Text.AlignVCenter; text:"  "+center.power+"  ·  "+(center.protectedLogin?"Signed in":"Live USB"); color:"#c8dbe4" }
+                width:parent.width; spacing:Tint.step
+                Label { width:parent.width-151; height:36; verticalAlignment:Text.AlignVCenter; text:"  "+center.power+"  ·  "+(center.protectedLogin?"Signed in":"Live USB"); color:Tint.secondary }
                 Chip { icon:"\uf023"; Accessible.name:"Lock"; enabled:center.protectedLogin; onHit:center.session("lock") }
                 Chip { icon:"\uf08b"; Accessible.name:"Log out"; onHit:center.session("logout") }
                 Chip { icon:"\uf011"; Accessible.name:"Power"; filled:true; onHit:center.session("power") }
@@ -164,31 +164,31 @@ Sheet {
         Label { text:"Connection    ·    "+center.link; font.pixelSize:15; width:parent.width-130 }
         Chip { x:parent.width-width; y:-6; label:Networking.wifiEnabled?"Wi-Fi off":"Wi-Fi on"; enabled:!!center.wifi && Networking.wifiHardwareEnabled; onHit:Networking.wifiEnabled=!Networking.wifiEnabled }
         Row {
-            y:46; spacing:8; width:parent.width
+            y:46; spacing:Tint.step; width:parent.width
             Chip { width:(parent.width-8)/2; label:"Edit connections"; onHit:center.app(["nm-connection-editor"]) }
             Chip { width:(parent.width-8)/2; label:"Network Setup"; onHit:center.app(["foot","nmtui"]) }
         }
-        Label { y:108; text:!center.wifi?"No Wi-Fi adapter detected":Networking.wifiEnabled?"Nearby networks":"Wi-Fi is turned off"; color:"#becfd9"; font.pixelSize:14 }
+        Label { y:108; text:!center.wifi?"No Wi-Fi adapter detected":Networking.wifiEnabled?"Nearby networks":"Wi-Fi is turned off"; color:Tint.secondary; font.pixelSize:14 }
         ListView {
             y:140; width:parent.width; height:Math.max(45,parent.height-236); clip:true; spacing:5
             model:center.page==="wifi" && Networking.wifiEnabled ? (center.wifi?.networks.values ?? []) : []
             delegate: Rectangle {
                 required property var modelData
-                height:44; width:ListView.view.width; radius:12; color:hover.containsMouse?"#30ffffff":"#13ffffff"
+                height:44; width:ListView.view.width; radius:12; color:hover.containsMouse?Tint.hover:Tint.panel
                 Label { x:13; y:13; text:parent.modelData.name; width:parent.width-113 }
-                Label { x:parent.width-94; y:13; color:"#f5d58c"; text:parent.modelData.stateChanging?"Working…":parent.modelData.connected?"Disconnect":"Join" }
+                Label { x:parent.width-94; y:13; color:Tint.accent; text:parent.modelData.stateChanging?"Working…":parent.modelData.connected?"Disconnect":"Join" }
                 MouseArea { id:hover; anchors.fill:parent; cursorShape:Qt.PointingHandCursor; hoverEnabled:true; onClicked:center.connectTo(parent.modelData) }
             }
         }
-        Label { y:parent.height-85; width:parent.width; wrapMode:Text.Wrap; color:"#fde1a3"; text:center.error || (center.selected?.name ?? "") }
+        Label { y:parent.height-85; width:parent.width; wrapMode:Text.Wrap; color:Tint.accent; text:center.error || (center.selected?.name ?? "") }
         Row {
             y:parent.height-49; width:parent.width; spacing:10
             visible:!!center.selected && !center.selected.known && !center.selected.connected && ![WifiSecurityType.Open,WifiSecurityType.Owe].includes(center.selected.security)
-            Rectangle { width:parent.width-95; height:40; radius:12; color:"#33000000"
+            Rectangle { width:parent.width-95; height:40; radius:12; color:Tint.field
                 TextInput {
-                    id:password; anchors.fill:parent; anchors.margins:10; color:"white"; echoMode:TextInput.Password; clip:true
+                    id:password; anchors.fill:parent; anchors.margins:10; color:Tint.text; echoMode:TextInput.Password; clip:true
                     onAccepted:center.join()
-                    Label { visible:!password.text; text:"Wi-Fi password"; color:"#abc5d4" }
+                    Label { visible:!password.text; text:"Wi-Fi password"; color:Tint.secondary }
                 }
             }
             Chip { label:"Join"; filled:true; onHit:center.join() }

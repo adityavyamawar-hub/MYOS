@@ -84,3 +84,7 @@ if [[ -n ${3:-} ]];then
     done
 fi
 test -L "$root/etc/systemd/system/multi-user.target.wants/drift-ram-sleep.service"
+test -x "$root/usr/bin/drift-theme"
+cmp "$src/drift-theme" "$root/usr/bin/drift-theme"
+test -L "$root/etc/systemd/user/niri.service.wants/drift-theme.service"
+for name in matugen qt6ct electron44; do test -x "$root/usr/bin/$name"; done

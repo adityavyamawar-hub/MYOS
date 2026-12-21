@@ -26,18 +26,18 @@ PanelWindow {
     color: "transparent"
     component Glass: Rectangle {
         height: 44; radius: 22; y: 12
-        border.color: "#4dcedce5"
+        border.color: Tint.rim
         gradient: Gradient {
-            GradientStop { position: 0; color: "#df22333e" }
-            GradientStop { position: 1; color: "#e716232f" }
+            GradientStop { position: 0; color: Tint.fog }
+            GradientStop { position: 1; color: Tint.quiet }
         }
     }
-    component Label: Text {
-        font.family: "Adwaita Sans"; font.pixelSize: 14; font.weight: Font.Medium
-        color: "#edf3f6"; anchors.verticalCenter: parent.verticalCenter
+    component Label: Text { font.family:Tint.face;
+        font.pixelSize: 14; font.weight: Font.Medium
+        color: Tint.text; anchors.verticalCenter: parent.verticalCenter
     }
     component Hairline: Rectangle {
-        width: 1; height: 17; color: "#40e5f0fb"; anchors.verticalCenter: parent.verticalCenter
+        width: 1; height: 17; color: Tint.line; anchors.verticalCenter: parent.verticalCenter
     }
     Glass {
         id: spaces
@@ -57,7 +57,7 @@ PanelWindow {
                         onClicked: bar.openLauncher()
                     }
                     width: bar.narrow ? 38 : 86; height: parent.height
-                    Image { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 25; height: 25; source: "drift.svg" }
+                    Image { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 25; height: 25; source:Tint.light ? "drift-day.svg" : "drift.svg" }
                     Label { visible: !bar.narrow; x: 37; text: "Drift"; font.weight: Font.Bold; font.pixelSize: 16 }
                 }
                 Hairline {}
@@ -70,12 +70,12 @@ PanelWindow {
                         readonly property bool selected: modelData.id === bar.active
                         width: title.width + (bar.narrow ? 19 : 28); height: 31; radius: height/2
                         anchors.verticalCenter: parent.verticalCenter
-                        color: selected ? bar.accent : hit.containsMouse ? "#32ffffff" : "transparent"
-                        Behavior on color { ColorAnimation { duration: 115 } }
+                        color: selected ? bar.accent : hit.containsMouse ? Tint.hover : "transparent"
+                        Behavior on color { ColorAnimation { duration:Tint.motion } }
                         Label {
                             id: title; anchors.horizontalCenter: parent.horizontalCenter
                             text: bar.narrow ? tab.modelData.idx : tab.modelData.name || tab.modelData.idx
-                            color: tab.selected ? "#272318" : "#e2e8ec"
+                            color: tab.selected ? Tint.contrast : Tint.text
                             font.weight: tab.selected ? Font.Bold : Font.Medium
                         }
                         MouseArea {
@@ -95,7 +95,7 @@ PanelWindow {
         visible: bar.width >= 700 && x > spaces.x + spaces.width + 8 && x+width+8 < status.x
         Row {
             id: dates; anchors.centerIn: parent; spacing: 14; height: parent.height
-            Label { visible: !bar.narrow; color: "#cfdee4"; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
+            Label { visible: !bar.narrow; color: Tint.secondary; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
             Hairline { visible: !bar.narrow }
             Label { text: Qt.formatDateTime(bar.stamp,"hh:mm"); font.pixelSize: 16; font.weight: Font.Bold }
         }
@@ -105,7 +105,7 @@ PanelWindow {
         width: indicators.width + 32
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.settings() }
         Row {
-            id: indicators; anchors.centerIn: parent; spacing: 12; height: parent.height
+            id: indicators; anchors.centerIn: parent; spacing:Tint.gap; height: parent.height
             Row {
                 id: tray; spacing: 7; height: parent.height; visible: entries.count > 0
                 Repeater {
@@ -132,7 +132,7 @@ PanelWindow {
                 }
             }
             Hairline { visible: tray.visible }
-            Chip { visible:bar.recording; anchors.verticalCenter:parent.verticalCenter; height:30; icon:"\uf04d"; label:"REC"; tone:"#ffa396"; filled:true; Accessible.name:"Stop recording"; onHit:bar.stopRecording() }
+            Chip { visible:bar.recording; anchors.verticalCenter:parent.verticalCenter; height:30; icon:"\uf04d"; label:"REC"; tone:Tint.danger; filled:true; Accessible.name:"Stop recording"; onHit:bar.stopRecording() }
             Chip {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "\uf0f3"
@@ -140,14 +140,14 @@ PanelWindow {
                 height:31; filled:bar.unread>0; onHit:bar.history()
             }
             Row {
-                height: parent.height; spacing: 8
-                Image { source: "network.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
+                height: parent.height; spacing:Tint.step
+                Image { source:Tint.light ? "network-day.svg" : "network.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
                 Label { text: bar.network }
             }
             Hairline {}
             Row {
                 height: parent.height; spacing: 6
-                Image { source: "power.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
+                Image { source:Tint.light ? "power-day.svg" : "power.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
                 Label { text: bar.power }
             }
             Glyph { text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }

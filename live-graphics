@@ -65,6 +65,7 @@ def start(software):
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "NIRI_SOCKET"):
         env.pop(key, None)
     env["MYOS_PROTECTED"] = "1" if "myos.login=1" in Path("/proc/cmdline").read_text().split() else "0"
+    env.update(QT_QPA_PLATFORMTHEME="qt6ct", XCURSOR_THEME="Adwaita", XCURSOR_SIZE="24")
     cmd = ["/usr/bin/niri", "--session"]
     if software:
         # Cage drives KMS with Pixman. Niri runs full screen on that Wayland
@@ -100,7 +101,8 @@ def start(software):
             # The nested compositor has a different Wayland socket from Cage.
             values = {"WAYLAND_DISPLAY": display, "NIRI_SOCKET": str(sock),
                       "MYOS_PROTECTED": env["MYOS_PROTECTED"], "MYOS_GRAPHICS": mode, "XDG_CURRENT_DESKTOP": "niri",
-                      "XDG_SESSION_TYPE": "wayland"}
+                      "XDG_SESSION_TYPE": "wayland", "QT_QPA_PLATFORMTHEME":"qt6ct",
+                      "XCURSOR_THEME":"Adwaita", "XCURSOR_SIZE":"24"}
             if software:
                 values.update(LIBGL_ALWAYS_SOFTWARE="1", QT_QUICK_BACKEND="software")
             subprocess.run(["/usr/bin/dbus-update-activation-environment", "--systemd",
@@ -120,6 +122,12 @@ def main():
     if os.geteuid() == 0:
         return 1
     # tty1's local recovery menu can switch modes without changing the ISO.
+    try:
+        sp = subprocess.run(["/usr/bin/drift-theme","sync"], timeout=16, stdout=subprocess.DEVNULL)
+        if sp.returncode:
+            log("Style preference unavailable, using built-in colors")
+    except (subprocess.TimeoutExpired, OSError):
+        log("Theme startup timed out, using built-in colors")
     force = os.environ.get("MYOS_LIVE_MODE", "software") != "auto"
     if (not force and start(False)) or start(True):
         code = session.wait()

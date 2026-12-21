@@ -190,7 +190,11 @@ def main(cmd, *args):
     elif cmd == "mic":
         run("wpctl","set-mute","@DEFAULT_AUDIO_SOURCE@","toggle")
     elif cmd == "appearance" and args[0] in ("prefer-dark","prefer-light"):
-        run("gsettings","set","org.gnome.desktop.interface","color-scheme",args[0])
+        run("drift-theme","mode",args[0])
+    elif cmd=="accent" and args[0] in ("Wallpaper","Tide","Iris","Rose"):
+        run("drift-theme","accent",args[0])
+    elif cmd=="dim":
+        run("drift-theme","dim")
     elif cmd == "sleep" and state("power")["suspend"]:
         if "myos.login=1" in Path("/proc/cmdline").read_text().split():
             run("drift-lock")

@@ -81,10 +81,10 @@ Scope {
             anchors.fill:parent
             Glyph { x:22; anchors.verticalCenter:parent.verticalCenter; text:levels.osdIcon }
             Rectangle {
-                x:56; y:25; width:121; height:6; radius:3; color:"#38ffffff"; visible:levels.position>=0
-                Rectangle { width:parent.width*Math.min(1,Math.max(0,levels.position)/100); height:6; radius:3; color:"#f5d58c" }
+                x:56; y:25; width:121; height:6; radius:3; color:Tint.line; visible:levels.position>=0
+                Rectangle { width:parent.width*Math.min(1,Math.max(0,levels.position)/100); height:6; radius:3; color:Tint.accent }
             }
-            Text { x:levels.position<0?56:190; anchors.verticalCenter:parent.verticalCenter; text:levels.osdText; color:"white"; font.pixelSize:14; font.weight:Font.DemiBold }
+            Text { font.family:Tint.face; x:levels.position<0?56:190; anchors.verticalCenter:parent.verticalCenter; text:levels.osdText; color:Tint.text; font.pixelSize:14; font.weight:Font.DemiBold }
         }
     }
 }

@@ -11,10 +11,8 @@ if not sources:
 Gtk.init([])
 theme = Gtk.CssProvider()
 theme.load_from_data(b"""
-window, dialog, headerbar { background: #152b39; color:#f5f9fc; }
-button { border-radius: 14px; background: #29404f; color:#edf4fa; padding: 8px 16px; }
-button.suggested-action { background:#f5d58c; color:#172638; }
-label { font: 15px Sans; }
+button { border-radius: 14px; padding: 8px 16px; }
+label { font: 15px "Adwaita Sans"; }
 """)
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),theme,600)
 dialog = Gtk.Dialog(title="Drift  /  Screen sharing")

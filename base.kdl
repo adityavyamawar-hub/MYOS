@@ -32,6 +32,7 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+Shift+D { spawn "drift-theme" "mode" "toggle"; }
     Mod+Q { close-window; }
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
@@ -60,7 +61,7 @@ binds {
     XF86MonBrightnessDown { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "-5"; }
     Mod+N { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "history"; }
     Mod+Space { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "toggle"; }
-    Mod+Return { spawn "/usr/bin/foot" "--config=/usr/share/myos-drift/foot.ini"; }
+    Mod+Return { spawn "/usr/bin/foot"; }
     Mod+Shift+Slash { show-hotkey-overlay; }
     Mod+1 { focus-workspace "Home"; }
     Mod+2 { focus-workspace "Studio"; }
@@ -75,4 +76,12 @@ binds {
 
 xwayland-satellite {
     path "/usr/lib/myos-drift/legacy"
+}
+window-rule {
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+cursor {
+    xcursor-theme "Adwaita"
+    xcursor-size 24
 }

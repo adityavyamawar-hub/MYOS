@@ -1,9 +1,10 @@
 import QtQuick
 Rectangle {
-    radius: 26
+    radius:Tint.panelRadius
     gradient: Gradient {
-        GradientStop { position: 0; color: "#f1223948" }
-        GradientStop { position: 1; color: "#f10f202f" }
+        GradientStop { position: 0; color: Tint.top; Behavior on color { ColorAnimation { duration:Tint.motion } } }
+        GradientStop { position: 1; color: Tint.bottom; Behavior on color { ColorAnimation { duration:Tint.motion } } }
     }
-    border.color: "#619bb7c9"
+    border.color: Tint.rim
+    Behavior on border.color { ColorAnimation { duration: Tint.motion } }
 }

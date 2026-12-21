@@ -67,9 +67,9 @@ Scope {
             anchors.fill: parent; radius: 21
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: inbox.visible = true }
             Glyph { x:20; y:17; text: "\uf0f3" }
-            Text { x:53; y:16; width:252; text:alerts.recent?.name || ""; font.pixelSize:13; color:"#f5d58c"; textFormat:Text.PlainText; elide:Text.ElideRight }
-            Text { x:20; y:41; width:320; text:alerts.recent?.title || ""; font.pixelSize:16; font.bold:true; color:"white"; textFormat:Text.PlainText; elide:Text.ElideRight }
-            Text { x:20; y:69; width:320; text:alerts.recent?.body || ""; font.pixelSize:14; color:"#ccdae4"; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Text { font.family:Tint.face; x:53; y:16; width:252; text:alerts.recent?.name || ""; font.pixelSize:13; color:Tint.accent; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Text { font.family:Tint.face; x:20; y:41; width:320; text:alerts.recent?.title || ""; font.pixelSize:16; font.bold:true; color:Tint.text; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Text { font.family:Tint.face; x:20; y:69; width:320; text:alerts.recent?.body || ""; font.pixelSize:14; color:Tint.secondary; textFormat:Text.PlainText; elide:Text.ElideRight }
             Chip { x:317; y:10; height:30; icon:"\uf00d"; onHit: alerts.recent=null }
         }
     }
@@ -77,10 +77,10 @@ Scope {
         id: inbox
         WlrLayershell.namespace: "drift-history"
         onOpened: { alerts.unread=0; alerts.recent=null }
-        Text { x:23; y:21; text:"Notifications"; font.pixelSize:23; font.weight:Font.DemiBold; color:"#f4f7f9" }
+        Text { font.family:Tint.face; x:23; y:21; text:"Notifications"; font.pixelSize:23; font.weight:Font.DemiBold; color:Tint.text }
         Chip { x:parent.width-width-18; y:18; label:"Clear all"; enabled:alerts.log.length>0; onHit:alerts.clearAll() }
         Chip { x:20; y:65; width:parent.width-40; filled:alerts.quiet; icon:"\uf186"; label:alerts.quiet?"Do not disturb is on":"Do not disturb"; onHit:alerts.silence() }
-        Text { anchors.centerIn: parent; visible:!alerts.log.length; text:"You're all caught up"; color:"#bdceda"; font.pixelSize:16 }
+        Text { font.family:Tint.face; anchors.centerIn: parent; visible:!alerts.log.length; text:"You're all caught up"; color:Tint.secondary; font.pixelSize:16 }
         ListView {
             x:18; y:117; width:parent.width-36; height:parent.height-y-18
             clip:true; spacing:9; model:alerts.log
@@ -88,12 +88,12 @@ Scope {
                 id: note
                 required property var modelData
                 property var live: alerts.active(modelData.key)
-                width:ListView.view.width; color:"#12ffffff"; radius:17; height:message.height+32
+                width:ListView.view.width; color:Tint.line; radius:Tint.cardRadius; height:message.height+32
                 Column {
                     id:message; x:16; y:14; width:parent.width-32; spacing:5
-                    Text { text:note.modelData.name+"   ·   "+note.modelData.time; width:parent.width-37; elide:Text.ElideRight; font.pixelSize:12; color:"#f5d58c"; textFormat:Text.PlainText }
-                    Text { text:note.modelData.title; font.pixelSize:16; font.weight:Font.DemiBold; color:"white"; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
-                    Text { visible:!!text; text:note.modelData.body; color:"#d4e3e9"; font.pixelSize:14; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
+                    Text { font.family:Tint.face; text:note.modelData.name+"   ·   "+note.modelData.time; width:parent.width-37; elide:Text.ElideRight; font.pixelSize:12; color:Tint.accent; textFormat:Text.PlainText }
+                    Text { font.family:Tint.face; text:note.modelData.title; font.pixelSize:16; font.weight:Font.DemiBold; color:Tint.text; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
+                    Text { font.family:Tint.face; visible:!!text; text:note.modelData.body; color:Tint.secondary; font.pixelSize:14; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
                     Flow {
                         width:parent.width; spacing:6
                         Repeater {

@@ -69,10 +69,9 @@ done
 ln -s /usr/lib/systemd/user/wireplumber.service etc/systemd/user/pipewire.service.wants/
 cat >etc/skel/.config/gtk-3.0/settings.ini <<'END'
 [Settings]
-gtk-theme-name=Adwaita-dark
 gtk-icon-theme-name=Adwaita
 gtk-font-name=Adwaita Sans 10
-gtk-application-prefer-dark-theme=1
+gtk-cursor-theme-name=Adwaita
 END
 cat >etc/skel/.config/gtk-4.0/settings.ini <<'END'
 [Settings]
@@ -131,6 +130,8 @@ printf '  Super + 1/2/3   Workspaces        Super + Tab    Overview\n'
 printf '  Super + L       Lock (Graphical login only)      Print    Screenshot\n\n'
 printf '  Super + I       Settings          Super + V      Clipboard history\n'
 printf '  Super + Shift + R   Record or stop recording     Super + Shift + Space   Layout\n\n'
+printf '  Super + Shift + D   Switch the desktop between light and dark\n'
+printf '  For suspend, choose RAM login on a system with at least 6 GiB.\n'
 printf '  Open Settings to join Wi-Fi or change sound and brightness.\n'
 printf '  Choose Graphical login at boot for password protection.\n'
 printf '  Files, passwords and software in this live session are temporary.\n'

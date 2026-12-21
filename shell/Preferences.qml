@@ -93,22 +93,22 @@ Sheet {
         property string action
         onTriggered: Quickshell.execDetached(["niri","msg","action",action])
     }
-    component Heading: Text {
-        textFormat: Text.PlainText; color:"#f5f8fa"; font.pixelSize:16; font.weight:Font.DemiBold
+    component Heading: Text { font.family:Tint.face;
+        textFormat: Text.PlainText; color:Tint.text; font.pixelSize:16; font.weight:Font.DemiBold
         width:parent.width; elide: Text.ElideRight
     }
-    component Hint: Text {
-        textFormat: Text.PlainText; color:"#bdcfdb"; width:parent.width
+    component Hint: Text { font.family:Tint.face;
+        textFormat: Text.PlainText; color:Tint.secondary; width:parent.width
         wrapMode:Text.Wrap; font.pixelSize:14; lineHeight:1.15
     }
     component Tile: Rectangle {
-        width:parent.width; height:contents.implicitHeight+32; radius:18
-        color:"#13d8eaff"; border.color:"#18d3e6f8"
+        width:parent.width; height:contents.implicitHeight+32; radius:Tint.cardRadius
+        color:Tint.panel; border.color:Tint.line
         default property alias internals:contents.data
         property Item content: Column { id:contents; parent:parentTile; x:17; y:16; width:parentTile.width-34; spacing:10 }
         id:parentTile
     }
-    component Choices: Flow { width:parent.width; spacing:8 }
+    component Choices: Flow { width:parent.width; spacing:Tint.step }
     Item {
         id:main
         anchors.fill:parent
@@ -123,9 +123,9 @@ Sheet {
         }
         Rectangle {
             width:prefs.side; anchors.top:parent.top; anchors.bottom:parent.bottom; radius:24
-            color:"#30031220"
-            Image { x:21; y:29; width:26; height:26; source:"drift.svg" }
-            Text { x:57; y:33; text:"DRIFT"; font.pixelSize:14; font.weight:Font.Bold; font.letterSpacing:3; color:prefs.gold; visible:prefs.side>100 }
+            color:Tint.rail
+            Image { x:21; y:29; width:26; height:26; source:Tint.light ? "drift-day.svg" : "drift.svg" }
+            Text { font.family:Tint.face; x:57; y:33; text:"DRIFT"; font.pixelSize:14; font.weight:Font.Bold; font.letterSpacing:3; color:prefs.gold; visible:prefs.side>100 }
             Column {
                 y:76; width:parent.width-20; x:10; spacing:4
                 Repeater {
@@ -133,31 +133,31 @@ Sheet {
                     delegate:Rectangle {
                         required property int index
                         required property var modelData
-                        width:parent.width; height:Math.min(46, (main.height-120)/8); radius:14
+                        width:parent.width; height:Math.min(46, (main.height-120)/8); radius:Tint.buttonRadius
                         property bool picked:index===prefs.pageIndex
-                        color:picked?prefs.gold:over.containsMouse?"#24ffffff":"transparent"
+                        color:picked?prefs.gold:over.containsMouse?Tint.hover:"transparent"
                         Accessible.role:Accessible.Button; Accessible.name:modelData[1]; Accessible.onPressAction:prefs.pageIndex=index
-                        Glyph { x:14; anchors.verticalCenter:parent.verticalCenter; text:parent.modelData[2]; font.pixelSize:18; color:parent.picked?"#112332":"#cce2ed" }
-                        Text { x:46; anchors.verticalCenter:parent.verticalCenter; visible:prefs.side>100; text:parent.modelData[1]; font.pixelSize:15; font.weight:Font.Medium; color:parent.picked?"#112332":"#edf5fa" }
+                        Glyph { x:14; anchors.verticalCenter:parent.verticalCenter; text:parent.modelData[2]; font.pixelSize:18; color:parent.picked?Tint.contrast:Tint.secondary }
+                        Text { font.family:Tint.face; x:46; anchors.verticalCenter:parent.verticalCenter; visible:prefs.side>100; text:parent.modelData[1]; font.pixelSize:15; font.weight:Font.Medium; color:parent.picked?Tint.contrast:Tint.text }
                         MouseArea { id:over; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:{prefs.pageIndex=parent.index; main.forceActiveFocus()} }
                     }
                 }
             }
-            Text { visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:"#9bb4c3"; text:"Live USB    •    0.6"; font.pixelSize:13 }
+            Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"Live USB    •    0.6"; font.pixelSize:13 }
         }
         Item {
             x:prefs.side+24; y:21; width:parent.width-x-24; height:parent.height-38
-            Text { y:3; text:prefs.sections[prefs.pageIndex][1]; font.pixelSize:26; font.weight:Font.DemiBold; color:"white" }
+            Text { font.family:Tint.face; y:3; text:prefs.sections[prefs.pageIndex][1]; font.pixelSize:26; font.weight:Font.DemiBold; color:Tint.text }
             Chip { x:parent.width-83; icon:"\uf021"; Accessible.name:"Refresh"; onHit:{prefs.problem="";prefs.refresh()} }
             Chip { x:parent.width-36; icon:"\uf00d"; Accessible.name:"Close settings"; onHit:prefs.visible=false }
             Flickable {
                 id:scroll; y:58; width:parent.width; height:parent.height-y
                 contentWidth:width; contentHeight:body.implicitHeight+12; clip:true; boundsBehavior:Flickable.StopAtBounds
                 Column {
-                    id:body; width:scroll.width; spacing:12
-                    Hint { visible:!!prefs.problem; text:prefs.problem; color:"#ffbea8" }
+                    id:body; width:scroll.width; spacing:Tint.gap
+                    Hint { visible:!!prefs.problem; text:prefs.problem; color:Tint.danger }
                     Tile {
-                        visible:!!prefs.dataSet.confirm; color:"#344ca3af"
+                        visible:!!prefs.dataSet.confirm; color:Tint.wash
                         Heading { text:"Keep this display change?" }
                         Hint { text:"Your previous layout returns in 15 seconds unless you keep this change." }
                         Choices {
@@ -166,13 +166,13 @@ Sheet {
                         }
                     }
                     Column {
-                        visible:prefs.page==="devices"; width:parent.width; spacing:12
+                        visible:prefs.page==="devices"; width:parent.width; spacing:Tint.gap
                         Rectangle {
-                            width:parent.width; height:126; radius:19; color:"#194558"
+                            width:parent.width; height:126; radius:Tint.cardRadius; color:Tint.sea
                             gradient:Gradient {
                                 orientation:Gradient.Horizontal
-                                GradientStop { position:0;color:"#285166" }
-                                GradientStop { position:1;color:"#245164" }
+                                GradientStop { position:0;color:Tint.sea }
+                                GradientStop { position:1;color:Tint.tide }
                             }
                             Repeater {
                                 model:5
@@ -186,8 +186,8 @@ Sheet {
                                 }
                             }
                             Glyph { x:20; y:24; text:"\uf0ac"; color:prefs.gold; font.pixelSize:26 }
-                            Text { x:21; y:56; text:prefs.controls.link; font.weight:Font.DemiBold; color:"white"; font.pixelSize:23 }
-                            Text { x:21; y:89; text:"NetworkManager"; color:"#cddee6"; font.pixelSize:14 }
+                            Text { font.family:Tint.face; x:21; y:56; text:prefs.controls.link; font.weight:Font.DemiBold; color:Tint.text; font.pixelSize:23 }
+                            Text { font.family:Tint.face; x:21; y:89; text:"NetworkManager"; color:Tint.secondary; font.pixelSize:14 }
                         }
                         Tile {
                             Heading { text:"Wi-Fi and Ethernet" }
@@ -207,7 +207,7 @@ Sheet {
                         }
                     }
                     Column {
-                        visible:prefs.page==="sound"; width:parent.width; spacing:12
+                        visible:prefs.page==="sound"; width:parent.width; spacing:Tint.gap
                         Tile {
                             Heading { text:"Output   ·   "+(prefs.levels.volume<0?"Unavailable":prefs.levels.muted?"Muted":prefs.levels.volume+"%") }
                             Choices {
@@ -246,7 +246,7 @@ Sheet {
                         Hint { visible:prefs.page==="display";text:prefs.displays.length>1?"Select a display to change its size or position.":"One screen detected. Try Automatic graphics at boot for separate physical displays." }
                     }
                     Column {
-                        width:parent.width; spacing:12; visible:prefs.page==="display"
+                        width:parent.width; spacing:Tint.gap; visible:prefs.page==="display"
                         Tile {
                             Heading { text:"Scale   ·   "+Math.round((prefs.output?.scale||1)*100)+"%" }
                             Choices {
@@ -283,44 +283,44 @@ Sheet {
                         }
                     }
                     Column {
-                        width:parent.width; spacing:12; visible:prefs.page==="appearance"
+                        width:parent.width; spacing:Tint.gap; visible:prefs.page==="appearance"
                         Rectangle {
-                            width:parent.width; height:141; radius:18; color:"#172a36"
+                            width:parent.width; height:115; radius:Tint.cardRadius; color:Tint.field
                             Image { anchors.fill:parent; anchors.margins:7; fillMode:Image.PreserveAspectCrop; source:"file:///usr/share/sddm/themes/myos-drift/wall.jpg" }
                             Rectangle { anchors.fill:parent; color:Tint.shade }
                             Glass {
-                                width:216; height:52; x:24; y:24
+                                width:216; height:52; x:22; y:21
                                 Chip { x:8; y:8; label:"Home"; filled:true }
-                                Text { x:105; y:16; color:"white"; text:"Studio" }
+                                Text { font.family:Tint.face; x:105; y:16; color:Tint.text; text:"Studio" }
                             }
                         }
                         Tile {
-                            Heading { text:"Glass accent" }
+                            Heading { text:"Accent  ·  Matugen" }
                             Choices {
                                 Repeater {
-                                    model:[["Dawn","#f5d58c"],["Tide","#88e1d6"],["Iris","#c2b5fc"],["Rose","#fdb7ce"]]
+                                    model:["Wallpaper","Tide","Iris","Rose"]
                                     delegate: Chip {
                                         required property var modelData
-                                        label:modelData[0]; icon:"\uf111"
-                                        tone:modelData[1]; filled:Tint.accent==modelData[1]
-                                        ink:filled?"#132735":tone
-                                        onHit:Tint.accent=tone
+                                        label:modelData; icon:"\uf111"
+                                        tone:Tint.tone(modelData); filled:Tint.choice===modelData
+                                        ink:filled?Tint.contrast:tone
+                                        onHit:prefs.act("accent",modelData)
                                     }
                                 }
                             }
-                            Chip { label:Tint.dim?"Restore wallpaper":"Dim wallpaper"; onHit:Tint.dim=!Tint.dim }
+                            Chip { label:Tint.dim?"Restore wallpaper":"Dim wallpaper"; onHit:prefs.act("dim") }
                         }
                         Tile {
-                            Heading { text:"App color preference" }
+                            Heading { text:"Desktop and apps" }
                             Choices {
-                                Chip { label:"Light"; icon:"\uf185"; filled:prefs.dataSet.scheme==="prefer-light"; onHit:prefs.act("appearance","prefer-light") }
-                                Chip { label:"Dark"; icon:"\uf186"; filled:prefs.dataSet.scheme==="prefer-dark"; onHit:prefs.act("appearance","prefer-dark") }
+                                Chip { label:"Light"; icon:"\uf185"; filled:Tint.light; onHit:prefs.act("appearance","prefer-light") }
+                                Chip { label:"Dark"; icon:"\uf186"; filled:!Tint.light; onHit:prefs.act("appearance","prefer-dark") }
                             }
-                            Hint { text:"Apps that follow the system setting can switch. Drift keeps its dark glass surfaces." }
+                            Hint { text:"Super + Shift + D switches light and dark. Some apps need to reopen." }
                         }
                     }
                     Column {
-                        visible:prefs.page==="keyboard"; width:parent.width; spacing:12
+                        visible:prefs.page==="keyboard"; width:parent.width; spacing:Tint.gap
                         Tile {
                             Heading { text:"Input layout" }
                             Repeater {
@@ -341,7 +341,7 @@ Sheet {
                         }
                     }
                     Column {
-                        visible:prefs.page==="power"; width:parent.width; spacing:12
+                        visible:prefs.page==="power"; width:parent.width; spacing:Tint.gap
                         Tile {
                             Heading { text:"Power   ·   "+prefs.power }
                             Hint { text:prefs.dataSet.profile?"Current profile   ·   "+prefs.dataSet.profile:"No adjustable power profile reported." }
@@ -373,7 +373,7 @@ Sheet {
                         Chip { label:"Power menu"; icon:"\uf011"; onHit:{prefs.visible=false; prefs.controls.session("power")} }
                     }
                     Column {
-                        visible:prefs.page==="capture"; width:parent.width; spacing:12
+                        visible:prefs.page==="capture"; width:parent.width; spacing:Tint.gap
                         Tile {
                             Heading { text:prefs.dataSet.recording?"Recording screen":"Screen recording" }
                             Hint { text:"Video only. Saves to Videos. Stops at 10 minutes, about 256 MiB or low space. Super + Shift + R starts or stops." }
@@ -381,7 +381,7 @@ Sheet {
                                 Chip {
                                     label:prefs.dataSet.recording?"Stop recording":"Start recording"; filled:true; icon:"\uf111"
                                     enabled:!!prefs.dataSet.recording || !!prefs.output
-                                    tone:prefs.dataSet.recording?"#ff9e96":prefs.gold
+                                    tone:prefs.dataSet.recording?Tint.danger:prefs.gold
                                     onHit:{ prefs.act("record",prefs.output?.name || ""); prefs.visible=false }
                                 }
                                 Chip { label:"Open Videos"; onHit:prefs.launch("thunar",Quickshell.env("HOME")+"/Videos") }
@@ -398,7 +398,7 @@ Sheet {
                         }
                     }
                     Column {
-                        visible:prefs.page==="clipboard"; width:parent.width; spacing:12
+                        visible:prefs.page==="clipboard"; width:parent.width; spacing:Tint.gap
                         Tile {
                             Heading { text:prefs.dataSet.saving?"Text history is on":"Text history is off" }
                             Hint { text:"Keeps up to 20 short text items in memory, including the current clipboard. Apps may copy passwords without marking them private. Turn off history before copying secrets." }
@@ -416,7 +416,7 @@ Sheet {
                 }
             }
             Rectangle {
-                anchors.right:parent.right; anchors.rightMargin:-11; width:4; radius:2; color:"#58c3dae6"
+                anchors.right:parent.right; anchors.rightMargin:-11; width:4; radius:2; color:Tint.line
                 y:scroll.y+scroll.visibleArea.yPosition*scroll.height
                 height:scroll.visibleArea.heightRatio*scroll.height; visible:scroll.contentHeight>scroll.height
             }

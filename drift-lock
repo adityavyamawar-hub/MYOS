@@ -7,4 +7,7 @@ fi
 systemctl --user --no-block stop drift-record.service drift-clips.service || true
 # Return to the same keyboard used at the boot-time password prompt.
 niri msg action switch-layout 0 >/dev/null || true
+if [[ $(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || :) == "'prefer-light'" ]]; then
+    exec swaylock -i /usr/share/myos-drift/locked-day.png -s center -f -e -l --indicator-idle-visible --indicator-radius 69 --indicator-thickness 5 -c e9f2f6 --ring-color 715c0d --inside-color f7fbfe --key-hl-color 11685f --text-color 142e40
+fi
 exec swaylock -i /usr/share/myos-drift/locked.png -s center -f -e -l --indicator-idle-visible --indicator-radius 69 --indicator-thickness 5 -c 132737 --ring-color f2d488 --inside-color 233d4e --key-hl-color 84dbc9 --text-color f7f8ff
