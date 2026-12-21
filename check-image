@@ -1,0 +1,47 @@
+#!/usr/bin/bash
+# Run in the lab after mkarchiso, before removing the temporary work tree.
+set -euo pipefail
+test "$#" = 2
+root=$1/x86_64/airootfs
+src=$(cd "$(dirname "$0")" && pwd)
+test -d "$root"
+for path in "$src"/shell/*; do
+    cmp "$path" "$root/opt/drift/shell/${path##*/}"
+done
+for f in live-graphics live-login set-live-password; do
+    test -x "$root/usr/lib/myos-drift/$f"
+    cmp "$src/$f" "$root/usr/lib/myos-drift/$f"
+done
+for f in drift-lock drift-check; do
+    cmp "$src/$f" "$root/usr/bin/$f"
+    test -x "$root/usr/bin/$f"
+done
+test -s "$root/usr/share/myos-drift/locked.png"
+cmp "$src/Greeter.qml" "$root/usr/share/sddm/themes/myos-drift/Main.qml"
+niri validate -c "$root/usr/share/myos-drift/base.kdl"
+test "$(readlink "$root/etc/systemd/system/default.target")" = /usr/lib/systemd/system/multi-user.target
+test "$(readlink "$root/etc/systemd/system/display-manager.service")" = /usr/lib/systemd/system/sddm.service
+grep -Fxq 'ConditionKernelCommandLine=!myos.login=1' "$root/etc/systemd/system/getty@tty1.service.d/90-myos-live.conf"
+grep -Fxq 'ConditionKernelCommandLine=myos.login=1' "$root/etc/systemd/system/sddm.service.d/90-live.conf"
+grep -Fxq 'ConditionKernelCommandLine=myos.login=1' "$root/etc/systemd/user/drift-idle.service"
+# gcr-4 pulls in OpenSSH. No SSH service or keys may be provisioned.
+test -z "$(find "$root/etc/systemd/system" "$root/usr/lib/systemd/system" -type l -iname 'sshd*' -print -quit)"
+for dir in "$root/home/drift/.ssh" "$root/root/.ssh"; do
+    if [[ -d $dir ]]; then test -z "$(find "$dir" -mindepth 1 -print -quit)"; fi
+done
+test -z "$(find "$root/etc/ssh" -name 'ssh_host_*' -print -quit)"
+awk -F: '$1=="drift" || $1=="root" { if ($2=="!") n++ } END {exit n!=2}' "$root/etc/shadow"
+echo "Public shell, session, lock and login files match. Live and root passwords locked at build time."
+count=0
+for f in firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send; do
+    test -x "$root/usr/bin/$f" || { echo "Missing $f"; exit 1; }
+    count=$((count+1))
+done
+echo "$count live executables present"
+while read -r line; do
+    name=${line#*=}
+    test -f "$root/usr/share/applications/${name%;}" || { echo "Missing $name"; exit 1; }
+done < <(grep '=' "$root/home/drift/.config/mimeapps.list")
+echo "All live MIME associations have a desktop entry"
+cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
+sha256sum "$2"/myos-drift-live-0.4-x86_64.iso

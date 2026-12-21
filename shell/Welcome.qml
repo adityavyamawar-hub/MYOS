@@ -6,6 +6,7 @@ PanelWindow {
     id: welcome
     required property date stamp
     required property bool protectedLogin
+    signal dismiss()
     signal apps()
     signal center()
     WlrLayershell.namespace:"drift-home"
@@ -23,7 +24,7 @@ PanelWindow {
         }
         Image { x:23; y:20; width:26; height:26; source:"drift.svg" }
         Text { x:58; y:25; text:"MYOS   /   DRIFT"; font.letterSpacing:2; font.pixelSize:12; font.weight:Font.Bold; color:"#f8d68b" }
-        Chip { x:299; y:15; height:30; icon:"\uf00d"; Accessible.name:"Hide welcome"; onHit:welcome.visible=false }
+        Chip { x:299; y:15; height:30; icon:"\uf00d"; Accessible.name:"Hide welcome"; onHit:welcome.dismiss() }
         Text { x:23; y:49; text:Qt.formatDateTime(welcome.stamp,"hh:mm"); color:"white"; font.pixelSize:62; font.weight:Font.Medium; font.letterSpacing:-2 }
         Text { x:27; y:130; text:Qt.formatDateTime(welcome.stamp,"dddd, d MMMM"); color:"#e3edf3"; font.pixelSize:18 }
         Text { x:27; y:164; width:297; wrapMode:Text.Wrap; text:welcome.protectedLogin?"Super + L locks this session. Save files to another drive before shutting down.":"Live session  ·  Save files to another drive before you shut down."; font.pixelSize:14; color:"#c2d6e4" }

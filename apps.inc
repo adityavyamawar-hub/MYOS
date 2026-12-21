@@ -1,3 +1,10 @@
+rsvg-convert "$source_dir/locked.svg" > usr/share/myos-drift/locked.png
+mkdir -p usr/share/glib-2.0/schemas
+cat >usr/share/glib-2.0/schemas/90_drift.gschema.override <<'END'
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+icon-theme='Adwaita'
+END
 install -Dm644 "$source_dir/base.kdl" usr/share/myos-drift/base.kdl
 for file in "$source_dir"/shell/*.{qml,svg}; do
     install -Dm644 "$file" "opt/drift/shell/${file##*/}"

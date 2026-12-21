@@ -53,6 +53,7 @@ for num in 02 03 04 05 01; do
         05) title="Graphical login"; flags="myos.graphics=software myos.login=1 systemd.unit=graphical.target quiet" ;;
         04) title="Recovery console" ; flags="myos.graphics=console" ;;
     esac
+    flags="$flags cow_spacesize=1024M"
     title="MyOS Drift - $title"
     if [[ $num == 01 ]]; then
         sed -i -e "s/^title .*/title $title/" -e "/^options /s/$/ $flags/" "$entry"
