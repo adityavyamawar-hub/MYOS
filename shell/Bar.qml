@@ -1,0 +1,141 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Services.SystemTray
+
+PanelWindow {
+    id: bar
+    signal openLauncher()
+    required property var model
+    required property int active
+    required property date stamp
+    required property string network
+    required property string power
+    readonly property color accent: "#f3d480"
+    readonly property bool narrow: width < 1020
+    WlrLayershell.namespace: "myos-drift-bar"
+    anchors { left: true; top: true; right: true }
+    implicitHeight: 62
+    exclusiveZone: 58
+    color: "transparent"
+    component Glass: Rectangle {
+        height: 44; radius: 22; y: 12
+        border.color: "#4dcedce5"
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#df22333e" }
+            GradientStop { position: 1; color: "#e716232f" }
+        }
+    }
+    component Label: Text {
+        font.family: "Adwaita Sans"; font.pixelSize: 14; font.weight: Font.Medium
+        color: "#edf3f6"; anchors.verticalCenter: parent.verticalCenter
+    }
+    component Hairline: Rectangle {
+        width: 1; height: 17; color: "#40e5f0fb"; anchors.verticalCenter: parent.verticalCenter
+    }
+    Glass {
+        id: spaces
+        x: 16
+        width: Math.min(tabs.width + 20, bar.width - status.width - 44)
+        Flickable {
+            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+            contentWidth: tabs.width; contentHeight: height; clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Row {
+                id: tabs
+                height: 44; spacing: 5
+                Item {
+                    id: brand
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.openLauncher()
+                    }
+                    width: bar.narrow ? 38 : 86; height: parent.height
+                    Image { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 25; height: 25; source: "drift.svg" }
+                    Label { visible: !bar.narrow; x: 37; text: "Drift"; font.weight: Font.Bold; font.pixelSize: 16 }
+                }
+                Hairline {}
+                Item { width: 1; height: 1 }
+                Repeater {
+                    model: bar.model
+                    delegate: Rectangle {
+                        id: tab
+                        required property var modelData
+                        readonly property bool selected: modelData.id === bar.active
+                        width: title.width + (bar.narrow ? 19 : 28); height: 31; radius: height/2
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: selected ? bar.accent : hit.containsMouse ? "#32ffffff" : "transparent"
+                        Behavior on color { ColorAnimation { duration: 115 } }
+                        Label {
+                            id: title; anchors.horizontalCenter: parent.horizontalCenter
+                            text: bar.narrow ? tab.modelData.idx : tab.modelData.name || tab.modelData.idx
+                            color: tab.selected ? "#272318" : "#e2e8ec"
+                            font.weight: tab.selected ? Font.Bold : Font.Medium
+                        }
+                        MouseArea {
+                            id: hit; anchors.fill: parent; hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached(["niri","msg","action","focus-workspace",String(tab.modelData.idx)])
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Glass {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: dates.width + 36
+        visible: bar.width >= 700 && x > spaces.x + spaces.width + 8 && x+width+8 < status.x
+        Row {
+            id: dates; anchors.centerIn: parent; spacing: 14; height: parent.height
+            Label { visible: !bar.narrow; color: "#cfdee4"; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
+            Hairline { visible: !bar.narrow }
+            Label { text: Qt.formatDateTime(bar.stamp,"hh:mm"); font.pixelSize: 16; font.weight: Font.Bold }
+        }
+    }
+    Glass {
+        id: status; anchors.right: parent.right; anchors.rightMargin: 16
+        width: indicators.width + 32
+        Row {
+            id: indicators; anchors.centerIn: parent; spacing: 12; height: parent.height
+            Row {
+                id: tray; spacing: 7; height: parent.height; visible: entries.count > 0
+                Repeater {
+                    id: entries
+                    model: SystemTray.items
+                    delegate: Item {
+                        id: entry
+                        required property var modelData
+                        width: 26; height: 32; anchors.verticalCenter: parent.verticalCenter
+                        Image { source: entry.modelData.icon; anchors.centerIn: parent; sourceSize.width: 19; sourceSize.height: 19 }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            onClicked: mouse => {
+                                const item = entry.modelData
+                                if ((mouse.button === Qt.RightButton || item.onlyMenu) && item.hasMenu) {
+                                    const p = entry.mapToItem(bar.contentItem,0,entry.height)
+                                    item.display(bar,p.x,p.y)
+                                } else if (mouse.button === Qt.MiddleButton) item.secondaryActivate()
+                                else if (mouse.button === Qt.LeftButton) item.activate()
+                            }
+                        }
+                    }
+                }
+            }
+            Hairline { visible: tray.visible }
+            Row {
+                height: parent.height; spacing: 8
+                Image { source: "network.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
+                Label { text: bar.network }
+            }
+            Hairline {}
+            Row {
+                height: parent.height; spacing: 6
+                Image { source: "power.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
+                Label { text: bar.power }
+            }
+            Label { visible: bar.width < 700; text: Qt.formatDateTime(bar.stamp,"hh:mm"); font.weight: Font.Bold }
+        }
+    }
+}

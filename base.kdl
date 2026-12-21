@@ -1,0 +1,42 @@
+// Drift D3. The Quickshell service starts with niri.service.
+workspace "Home"
+workspace "Studio"
+workspace "Focus"
+xwayland-satellite {
+    off
+}
+hotkey-overlay {
+    skip-at-startup
+}
+prefer-no-csd
+window-rule {
+    match app-id="^myos-drift-welcome$"
+    open-floating true
+    geometry-corner-radius 18
+    clip-to-geometry true
+}
+layout {
+    gaps 16
+    always-center-single-column
+    default-column-width { proportion 0.65; }
+    focus-ring {
+        width 2
+        active-color "#e0c56d"
+        inactive-color "#ffffff20"
+    }
+    background-color "#101d29"
+}
+binds {
+    Mod+Space { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "toggle"; }
+    Mod+Return { spawn "/usr/bin/foot" "--config=/usr/share/myos-drift/foot.ini"; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+1 { focus-workspace "Home"; }
+    Mod+2 { focus-workspace "Studio"; }
+    Mod+3 { focus-workspace "Focus"; }
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+O { toggle-overview; }
+    Mod+W { close-window; }
+    Mod+Shift+E { spawn "/opt/drift/shell/ask-logout"; }
+    Ctrl+Alt+Delete { spawn "/opt/drift/shell/ask-logout"; }
+}

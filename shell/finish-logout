@@ -1,0 +1,34 @@
+#!/bin/sh
+# Called from the explicit confirmation. Never act on a replacement session.
+set -eu
+test "$(id -u)" -ne 0
+test "${XDG_SESSION_TYPE:-}" = wayland
+test "${NIRI_CONFIG:-}" = /usr/share/myos-drift/base.kdl
+test -S "${NIRI_SOCKET:-}"
+test "$NIRI_SOCKET" = "$1"
+systemctl --user is-active --quiet niri.service
+restore() {
+    if test -S "$1" && systemctl --user is-active --quiet niri.service; then
+        systemctl --user start myos-drift-shell.service
+    fi
+}
+trap 'restore "$1"' EXIT
+systemctl --user stop myos-drift-shell.service
+systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-gtk.service
+# The IPC peer can close before it sends a reply. Verify the actual unit.
+reply=$(niri msg action quit --skip-confirmation 2>&1) || rc=$?
+for i in 1 2 3 4 5 6 7 8 9 10; do
+    if test "$(systemctl --user show -p ActiveState --value niri.service)" = inactive &&
+       test "$(systemctl --user show -p Result --value niri.service)" = success; then
+        trap - EXIT
+        case "${rc:-0}:$reply" in
+            0:*) echo "Niri exited cleanly" ;;
+            *:*'EOF while parsing'*) echo "Niri closed IPC before replying. Clean exit verified." ;;
+            *) echo "$reply" >&2; exit 1 ;;
+        esac
+        exit 0
+    fi
+    sleep 0.25
+done
+echo "Logout did not reach a clean stop. $reply" >&2
+exit 1
