@@ -4,12 +4,13 @@ set -euo pipefail
 umask 022
 test "$(id -u)" = 0
 test "$#" = 1 && test ! -e "$1"
+source_dir=$(cd "$(dirname "$0")" && pwd)
 profile=$1
 base=/usr/share/archiso/configs/baseline
 mkdir -p "$profile/airootfs"
 cp -r "$base"/{efiboot,syslinux,pacman.conf} "$profile/"
 cd "$profile"
-printf '%s\n' base linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad >packages.x86_64
+printf '%s\n' base linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad cage xf86-video-fbdev >packages.x86_64
 pacman -Si $(cat packages.x86_64) >/dev/null
 cat >profiledef.sh <<'PROFILE'
 #!/usr/bin/env bash
@@ -17,13 +18,14 @@ iso_name="myos-drift-live"
 iso_label="MYOS_DRIFT"
 iso_application="MyOS Drift Live Desktop"
 iso_publisher="MyOS"
-iso_version="0.1"
+iso_version="0.2"
 install_dir="myos"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '256M')
 file_permissions=(
+  ["/usr/lib/myos-drift/live-graphics"]="0:0:755"
   ["/etc/shadow"]="0:0:400"
   ["/etc/gshadow"]="0:0:400"
   ["/opt/drift/qs/bin/quickshell"]="0:0:755"
@@ -35,7 +37,32 @@ file_permissions=(
 PROFILE
 sed -i 's/Arch Linux/MyOS Drift Live/g' syslinux/*.cfg efiboot/loader/entries/*.conf
 echo 'editor no' >> efiboot/loader/loader.conf
+# The first entry can recover automatically. Other entries bypass native EGL.
+sed -i 's/^timeout .*/timeout 7/' efiboot/loader/loader.conf
+sed -i 's/^TIMEOUT .*/TIMEOUT 70/' syslinux/syslinux.cfg
+entry=efiboot/loader/entries/01-archiso-linux.conf
+sed -i 's/^title .*/title MyOS Drift - Automatic graphics/' "$entry"
+sed -i 's/^MENU LABEL .*/MENU LABEL MyOS Drift - Automatic graphics/' syslinux/syslinux-linux.cfg
+for num in 02 03; do
+    flags=myos.graphics=software
+    title="MyOS Drift - Software graphics"
+    if [[ $num == 03 ]]; then
+        flags="$flags nomodeset"
+        title="MyOS Drift - Basic display (nomodeset)"
+    fi
+    sed -e "s/^title .*/title $title/" -e "/^options /s/$/ $flags/" "$entry" >"efiboot/loader/entries/$num-myos.conf"
+    sed -e "s/^LABEL arch$/LABEL myos$num/" -e "s/^MENU LABEL .*/MENU LABEL $title/" -e "/^APPEND /s/$/ $flags/" syslinux/syslinux-linux.cfg >"syslinux/myos$num.cfg"
+    echo "INCLUDE myos$num.cfg" >>syslinux/syslinux.cfg
+done
 cd airootfs
+install -Dm755 "$source_dir/live-graphics" usr/lib/myos-drift/live-graphics
+mkdir -p etc/systemd/user/niri.service.d
+cat >etc/systemd/user/niri.service.d/80-live.conf <<'END'
+[Service]
+ExecStart=
+ExecStart=/usr/lib/myos-drift/live-graphics
+TimeoutStartSec=45
+END
 mkdir -p etc/{mkinitcpio.conf.d,sddm.conf.d,systemd/{system/multi-user.target.wants,system-generators,user/niri.service.wants}} \
     opt/drift/{qs/bin,shell} usr/share/{applications,doc/myos-drift}
 # No VM home, host keys, root login or password hashes are copied.
@@ -119,6 +146,8 @@ if [[ "$answer" == poweroff ]]; then
     systemctl poweroff || { echo 'Shutdown unavailable.'; read -r; }
 fi
 END
+# Keep Super shortcuts when Niri runs inside the compatibility compositor.
+echo 'input { mod-key-nested "Super"; }' >>usr/share/myos-drift/base.kdl
 desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop
 niri validate -c usr/share/myos-drift/base.kdl
 find . -type f | wc -l
