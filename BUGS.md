@@ -34,3 +34,11 @@ The one-week D3 trial and D4's hardware checklist remain open. Test a laptop bac
 - The USB-backed modes retain the suspend guard. The additional RAM mode checks the loop backing file, tmpfs mount, boot flags and memory before allowing suspend. The first candidate locked but timed out waiting for a live swaylock stdout pipe. A single systemd user service now waits for the compositor lock and coalesces the before-sleep request.
 - XEyes left an old shaped frame in the corner after tiling. XEyes now uses a rectangular window via an X resource. The logout helper verifies the session's X11 bridge PID, executable and creation time before asking it to close. See the 0.6 results in TESTING.md.
 - The Qt editor keeps separate colors for the document. Drift updates the preference and rechecks it at launch without interrupting an open document. Reopen the editor after switching. The terminal also reads its initial scheme at startup.
+
+## 0.7 follow-up
+
+- The settings surface refreshes the open page. Multiple join requests are guarded. New audio outputs are selected by the server name after checking that they still exist. A virtual sink exercise and an isolated virtual wireless network passed. Physical radios and Bluetooth headphones remain open.
+- An existing Foot terminal now follows light and dark mode. The editor page still needs a save, close and reopen. The third-party store and office apps have their own controls. LibreOffice offers first-use dialogs.
+- Image checks now follow executable links in the image root. LibreOffice's paths would otherwise be resolved against the build machine.
+- GNOME Software refreshes its catalog and found Inkscape. Its optional firmware plugin library and a system-upgrade provider are absent. Store installation and updates remain unverified. The Electron guide showed a Mesa software-rendering warning and still rendered both themes. mpv printed a VDPAU backend warning during playback.
+- A network-disconnection alert from suspend could still be visible just after unlocking even though the wired link was already back. Check connection state in the bar.

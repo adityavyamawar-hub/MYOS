@@ -66,3 +66,24 @@ The test target was a temporary EFI VirtualBox VM booting through Ventoy 1.1.19 
 | D5 | At 80% scale, tiled Thunar, FeatherPad and Firefox together with Drift in both modes. Reopened FeatherPad for page colors. Super + Shift + D updated the shell, Firefox, GTK and the Electron guide. The portal reported light. Tested the Iris accent and searched for screen in the guide. The guide logged a GPU warning in the software VM and rendered both modes. |
 
 For a hardware pass, connect to Wi-Fi, pair and play through Bluetooth headphones, test the microphone, screen brightness and battery, attach another display, and verify native graphics. Recheck wake only with saved work and RAM login. Longer use, full graphics support, the live store's install path and application-specific theme overrides remain outside these checks.
+
+## 0.7 release checks
+
+Use a separate live-account session and test only on disposable media. Keep a copy of documents outside the live overlay. Start with the login tests above. Use Super + I followed by 9 to inspect Default apps. In a clean account first run the following without changing any preferences.
+
+```sh
+drift-defaults check
+drift-defaults list
+xdg-mime query default application/pdf
+```
+
+Expect 95 out of 95 matches, 13 configurable categories, and org.gnome.Evince.desktop for PDFs. In the test account switch PDF handling to Firefox. Recheck with xdg-mime, return it to Document Viewer, then rerun the first command. A deliberate override makes the distribution comparison report a mismatch until it is restored. Check file contents separately from type registration.
+
+- **Staged image.** Used a disposable overlay and a new account named visitor created from /etc/skel. Both GIO and xdg-mime matched 95 of 95 defaults. Setting Firefox for PDF and restoring Evince worked. The helper rejected mpv for plain text. Launches in a nested Niri test opened a folder, text, JPEG, PDF, ZIP, MP4, DOCX, XLSX and PPTX in the expected apps. The shortcut sheet opened in Evince. The temporary account and samples were outside the shipped filesystem.
+- **Network.** Two mac80211_hwsim radios in an isolated environment, hostapd, WPA2, NetworkManager and DHCP. The virtual client obtained 192.0.2.14 using nmcli. Drift showed the connected network. Manual pairing with a physical Bluetooth headset and the path for entering a real Wi-Fi password remain unverified.
+- **Final ISO.** SHA-256 in README matched after mounting the virtual Ventoy partition read-only and again after exporting. Internal SHA-512 passed. All regular files read successfully. The image's manifest, control, verification, defaults and theme helpers, changed QML files and three MIME maps matched the source or manifest in this tree. The root and drift password fields were locked. No visitor account, authorized_keys, test key or SSH host private key was found.
+- **VirtualBox, UEFI, Ventoy 1.1.19, normal mode.** Two vCPUs, VMSVGA with 128 MiB, no 3D and no installed disk. Both 3 GiB modes and the 6 GiB RAM mode booted. The checks showed zero failed system and user units.
+- **Safe start.** Verified the launcher, settings, defaults, printable PDF, Foot, task manager, Software search, mpv playback in Sound & media and virtual output routing both ways. Saved a screenshot and decoded a 1024 × 768 H.264 clip. Scaling timed out from 125% to 100%. Foot, Drift and the searchable Electron guide followed the theme. Sleep was blocked.
+- **RAM login + sleep.** One successful suspend, zero failed, locked resume, connected network, local Firefox WebRTC call with 51 decoded frames at 1280 × 800, browser file picker, logout and second login. The X11 bridge stopped before Niri. At 80% scale the two screenshots include Thunar, FeatherPad and Firefox alongside Drift. Reopened the empty editor to refresh its page.
+- **Graphical login.** Sign-in, notification, changing the PDF association to Firefox with the helper, checking the change in the panel, restoring Document Viewer, manual lock and unlock passed. The session checked at 95 of 95 again. Sleep was blocked.
+- **Limits.** No legacy BIOS boot, real hardware, external call, physical USB, exhaustive format decoding, application installation, update/rollback, endurance or performance comparison was completed in this pass. See BUGS.md.

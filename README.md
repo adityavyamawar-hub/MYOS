@@ -1,8 +1,8 @@
-# MyOS Drift Live 0.6
+# MyOS Drift Live 0.7
 
 ## Build in MyOS-D2-lab
 
-Use the isolated lab with its tested Quickshell runtime, Archiso 92, rsvg-convert, the D3 base session and its public wallpaper. Check that the build has room for a 1.9 GB ISO and a separate temporary staging area. Run as root from a fresh directory inside the lab. Never aim these tools at a physical disk.
+Use the isolated lab with its tested Quickshell runtime, Archiso 92, rsvg-convert, the D3 base session and its public wallpaper. Check that the build has room for a 2.1 GB ISO and a separate temporary staging area. Run as root from a fresh directory inside the lab. Never aim these tools at a physical disk.
 
 ```sh
 src=/var/lib/myos-live/fix-02
@@ -26,7 +26,7 @@ The app dock and launcher are Drift QML. Third-party GUI apps are reused per the
 
 Drift reads the light or dark preference from the desktop settings portal and the underlying GNOME interface setting. The session starts drift-theme before the shell. It writes a palette to the live account, updates GTK 3 and 4 themes, the Qt 6 Fusion palette through qt6ct and the Foot configuration. A change of mode can be made in Appearance or via Super + Shift + D. Matugen derives the default accent from the bundled wallpaper. Three other seeds are included. The Quickshell components share Tint, spacing, rounding, motion and Adwaita Sans. The Firefox home page and offline Electron guide use an adaptive stylesheet. The sign-in screen retains its own dark palette before a user is signed in.
 
-Applications have final control of their content. Close and reopen the editor after saving documents to apply its page color. Start a new terminal for the other palette. Websites may use their own colors. This live environment has no installer.
+Applications have final control of their content. Close and reopen the editor after saving documents to apply its page color. The running Foot terminals and Niri focus ring now follow mode changes. Websites may use their own colors. This live environment has no installer.
 
 ## Test record
 
@@ -35,10 +35,10 @@ Applications have final control of their content. Close and reopen the editor af
 - [Known bugs and follow-up](BUGS.md)
 - [Package versions](pkglist.x86_64.txt)
 
-The tested image is `myos-drift-live-0.6-x86_64.iso` from the source at `af6ac8a` with 596 packages. Size 1,848,000,512 bytes. SHA-256 follows.
+The tested image is `myos-drift-live-0.7-x86_64.iso` checked at `3a6f7e4` with 650 packages. Size 2,089,582,592 bytes. SHA-256 follows.
 
 ```text
-44ad09639320ca0d088e312f720130e1323fdcc514617fac65eda918c7384513
+d49e9034c67dafff347ae9b79862129623accacae8e5af540f8a56f3039b8570
 ```
 
 Keep this version separate from the installed desktop. The `myos.login=1` switch is a live media option, and passwords are deliberately temporary. Never copy the live console or password setup into an installed system. Do not treat a live screen lock as disk encryption or physical access protection.
