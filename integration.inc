@@ -74,3 +74,5 @@ Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift preferences
 Categories=Utility;
 END
 done
+install -Dm755 "$source_dir/drift-verify" usr/bin/drift-verify
+install -Dm644 "$source_dir/call-check.html" usr/share/doc/myos-drift/call-check.html

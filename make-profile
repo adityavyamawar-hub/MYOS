@@ -27,6 +27,7 @@ airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processo
 file_permissions=(
   ["/usr/lib/myos-drift/set-live-password"]="0:0:755"
   ["/usr/bin/drift-control"]="0:0:755"
+  ["/usr/bin/drift-verify"]="0:0:755"
   ["/usr/bin/drift-capture"]="0:0:755"
   ["/usr/bin/drift-lock"]="0:0:755"
   ["/usr/lib/myos-drift/choose-share"]="0:0:755"

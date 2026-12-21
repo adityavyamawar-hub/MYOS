@@ -12,7 +12,7 @@ for f in live-graphics live-login set-live-password; do
     test -x "$root/usr/lib/myos-drift/$f"
     cmp "$src/$f" "$root/usr/lib/myos-drift/$f"
 done
-for f in drift-lock drift-check; do
+for f in drift-lock drift-check drift-control drift-capture drift-verify; do
     cmp "$src/$f" "$root/usr/bin/$f"
     test -x "$root/usr/bin/$f"
 done
@@ -33,7 +33,7 @@ test -z "$(find "$root/etc/ssh" -name 'ssh_host_*' -print -quit)"
 awk -F: '$1=="drift" || $1=="root" { if ($2=="!") n++ } END {exit n!=2}' "$root/etc/shadow"
 echo "Public shell, session, lock and login files match. Live and root passwords locked at build time."
 count=0
-for f in firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send; do
+for f in firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send wl-copy wl-paste wf-recorder ffprobe playerctl powerprofilesctl xeyes xwayland-satellite Xwayland; do
     test -x "$root/usr/bin/$f" || { echo "Missing $f"; exit 1; }
     count=$((count+1))
 done
@@ -61,3 +61,13 @@ if [[ -n ${3:-} ]]; then
     done
 fi
 echo 'Login path and tray guards verified'
+cmp "$src/choose-share" "$root/usr/lib/myos-drift/choose-share"
+test -x "$root/usr/lib/myos-drift/choose-share"
+test -x "$root/usr/lib/xdg-desktop-portal-wlr"
+test -f "$root/usr/lib/systemd/user/xdg-desktop-portal-wlr.service"
+test -f "$root/usr/lib/systemd/system/power-profiles-daemon.service"
+grep -Fqx 'chooser_type=dmenu' "$root/etc/xdg/xdg-desktop-portal-wlr/config"
+for svc in drift-revert.service drift-revert.timer drift-record.service drift-clips.service;do
+    test -s "$root/etc/systemd/user/$svc"
+done
+printf 'Desktop helpers, portals and service paths verified\n'
