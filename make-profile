@@ -10,7 +10,7 @@ base=/usr/share/archiso/configs/baseline
 mkdir -p "$profile/airootfs"
 cp -r "$base"/{efiboot,syslinux,pacman.conf} "$profile/"
 cd "$profile"
-printf '%s\n' base linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad cage xf86-video-fbdev >packages.x86_64
+printf '%s\n' base linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad cage xf86-video-fbdev thunar firefox ristretto evince xfce4-taskmanager file-roller network-manager-applet nm-connection-editor bluez bluez-utils blueman pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl libnotify swaylock swayidle adwaita-icon-theme ttf-nerd-fonts-symbols-mono noto-fonts-emoji polkit-gnome xdg-user-dirs flatpak gnome-software grim slurp wl-clipboard xwayland-satellite xdg-utils gnome-calculator adwaita-fonts qt6-imageformats >packages.x86_64
 pacman -Si $(cat packages.x86_64) >/dev/null
 cat >profiledef.sh <<'PROFILE'
 #!/usr/bin/env bash
@@ -123,16 +123,16 @@ END
 install -Dm755 "$source_dir/live-login" usr/lib/myos-drift/live-login
 install -Dm755 "$source_dir/drift-check" usr/bin/drift-check
 for file in /usr/lib/myos-drift/{session,request-logout} /etc/sddm.conf.d/90-myos-drift.conf \
-  /usr/share/wayland-sessions/myos-drift.desktop /usr/share/myos-drift/{base.kdl,foot.ini} \
-  /usr/share/sddm/themes/myos-drift/{Main.qml,metadata.desktop,wall.jpg} \
+  /usr/share/wayland-sessions/myos-drift.desktop \
+  /usr/share/sddm/themes/myos-drift/{metadata.desktop,wall.jpg} \
   /etc/systemd/user/myos-drift-shell.service \
   /usr/local/share/applications/org.quickshell.desktop \
   /usr/local/share/icons/hicolor/scalable/apps/org.quickshell.svg \
-  /opt/drift/shell/{Bar.qml,Launcher.qml,Logout.qml,Wallpaper.qml,shell.qml,drift.svg,network.svg,power.svg}
+    /usr/share/myos-drift/foot.ini
 do
   install -Dm644 "$file" ".${file}"
 done
-for file in /opt/drift/shell/{ask-logout,finish-logout} /opt/drift/qs/bin/quickshell; do
+for file in /opt/drift/qs/bin/quickshell; do
   install -Dm755 "$file" ".${file}"
 done
 ln -s quickshell opt/drift/qs/bin/qs
@@ -219,6 +219,7 @@ RestartSec=5
 END
 ln -s ../drift-idle.service etc/systemd/user/niri.service.wants/drift-idle.service
 
+source "$source_dir/apps.inc"
 # Keep Super shortcuts when Niri runs inside the compatibility compositor.
 echo 'input { mod-key-nested "Super"; }' >>usr/share/myos-drift/base.kdl
 desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop

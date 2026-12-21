@@ -2,9 +2,6 @@
 workspace "Home"
 workspace "Studio"
 workspace "Focus"
-xwayland-satellite {
-    off
-}
 hotkey-overlay {
     skip-at-startup
 }
@@ -27,6 +24,10 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+Q { close-window; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+Tab { toggle-overview; }
     Mod+L { spawn "/usr/bin/drift-lock"; }
     Mod+A { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "settings"; }
     Mod+E { spawn "thunar"; }

@@ -1,0 +1,123 @@
+install -Dm644 "$source_dir/base.kdl" usr/share/myos-drift/base.kdl
+for file in "$source_dir"/shell/*.{qml,svg}; do
+    install -Dm644 "$file" "opt/drift/shell/${file##*/}"
+done
+for name in ask-logout finish-logout; do
+    install -Dm755 "$source_dir/shell/$name" "opt/drift/shell/$name"
+done
+mkdir -p etc/skel/.config/{autostart,gtk-3.0,gtk-4.0} etc/skel/{Downloads,Documents,Pictures,Music,Videos} etc/xdg/xdg-desktop-portal
+ln -s /usr/lib/systemd/system/bluetooth.service etc/systemd/system/multi-user.target.wants/
+ln -s /usr/lib/systemd/system/bluetooth.service etc/systemd/system/dbus-org.bluez.service
+cat >etc/skel/.config/autostart/nm-applet.desktop <<'END'
+[Desktop Entry]
+Type=Application
+Name=NetworkManager
+Exec=nm-applet --indicator
+NoDisplay=true
+END
+cat >etc/skel/.config/autostart/blueman.desktop <<'END'
+[Desktop Entry]
+Type=Application
+Name=Bluetooth
+Exec=blueman-applet
+Hidden=true
+END
+cat >etc/systemd/user/drift-bluetooth.service <<'END'
+[Unit]
+Description=Bluetooth pairing for Drift
+After=niri.service
+PartOf=niri.service
+ConditionPathIsDirectory=/sys/class/bluetooth
+[Service]
+ExecStart=/usr/bin/blueman-applet
+END
+cat >etc/systemd/user/drift-polkit.service <<'END'
+[Unit]
+Description=Authorization prompts for Drift
+After=niri.service
+PartOf=niri.service
+[Service]
+ExecStart=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+Restart=on-failure
+RestartSec=5
+END
+for service in drift-polkit drift-bluetooth; do
+    ln -s ../$service.service etc/systemd/user/niri.service.wants/
+done
+mkdir -p etc/systemd/user/sockets.target.wants etc/systemd/user/pipewire.service.wants
+for name in pipewire pipewire-pulse; do
+    ln -s /usr/lib/systemd/user/$name.socket etc/systemd/user/sockets.target.wants/
+done
+ln -s /usr/lib/systemd/user/wireplumber.service etc/systemd/user/pipewire.service.wants/
+cat >etc/xdg/xdg-desktop-portal/niri-portals.conf <<'END'
+[preferred]
+default=gtk
+END
+cat >etc/skel/.config/gtk-3.0/settings.ini <<'END'
+[Settings]
+gtk-theme-name=Adwaita-dark
+gtk-icon-theme-name=Adwaita
+gtk-font-name=Adwaita Sans 10
+gtk-application-prefer-dark-theme=1
+END
+cat >etc/skel/.config/gtk-4.0/settings.ini <<'END'
+[Settings]
+gtk-icon-theme-name=Adwaita
+gtk-font-name=Adwaita Sans 10
+END
+cat >etc/skel/.config/mimeapps.list <<'END'
+[Default Applications]
+inode/directory=thunar.desktop;
+application/pdf=org.gnome.Evince.desktop;
+application/zip=org.gnome.FileRoller.desktop;
+application/x-compressed-tar=org.gnome.FileRoller.desktop;
+text/plain=featherpad.desktop;
+image/png=org.xfce.ristretto.desktop;
+image/jpeg=org.xfce.ristretto.desktop;
+image/webp=org.xfce.ristretto.desktop;
+text/html=firefox.desktop;
+x-scheme-handler/http=firefox.desktop;
+x-scheme-handler/https=firefox.desktop;
+END
+cat >usr/share/applications/drift-settings.desktop <<'END'
+[Desktop Entry]
+Name=Drift Settings
+Comment=Volume, brightness, Wi-Fi, Bluetooth and power
+Icon=preferences-system
+Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift settings
+Type=Application
+Categories=Settings;
+END
+cat >usr/share/applications/drift-history.desktop <<'END'
+[Desktop Entry]
+Name=Notifications
+Comment=History and do not disturb
+Icon=preferences-system-notifications
+Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift history
+Type=Application
+Categories=Utility;
+END
+cat >usr/share/applications/drift-wifi.desktop <<'END'
+[Desktop Entry]
+Name=Wi-Fi and network
+Comment=See nearby networks and edit connections
+Icon=network-wireless
+Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift network
+Type=Application
+Categories=Settings;
+END
+cat >usr/share/doc/myos-drift/live-guide <<'END'
+#!/usr/bin/bash
+printf '\n  MYOS   /   DRIFT     ·     LIVE 0.4\n\n'
+printf '  Super + Space   Search apps       Super + N      Notifications\n'
+printf '  Super + A       Controls          Super + Enter  Terminal\n'
+printf '  Super + E       Files             Super + B      Firefox\n'
+printf '  Super + W       Close window      Super + F      Maximize\n'
+printf '  Super + 1/2/3   Workspaces        Super + Tab    Overview\n'
+printf '  Super + L       Lock (Graphical login only)      Print    Screenshot\n\n'
+printf '  Open Settings to join Wi-Fi or change sound and brightness.\n'
+printf '  Choose Graphical login at boot for password protection.\n'
+printf '  Files, passwords and software in this live session are temporary.\n'
+printf '  Save work on another drive before using the power menu.\n\n'
+read -r -p '  Press Enter to close '
+END

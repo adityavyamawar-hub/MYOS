@@ -70,6 +70,7 @@ ShellRoot {
         function volume(delta: int): void { levels.setVolume(levels.volume + delta) }
         function mute(): void { levels.mute() }
         function brightness(delta: int): void { levels.setLight((levels.pending<0?levels.light:levels.pending)+delta) }
+        function home(): void { root.openPanel(null); welcome.visible=!welcome.visible }
         function settings(): void { root.openPanel(controls) }
         function network(): void { if (!controls.visible) root.openPanel(controls); controls.page="wifi" }
         function status(): string {
@@ -100,9 +101,20 @@ ShellRoot {
     Alerts { id: alerts }
     Logout { id: logout }
     Wallpaper {}
+    Welcome {
+        id:welcome; stamp:clock.date; protectedLogin:root.protectedLogin
+        onApps:root.openPanel(launcher)
+        onCenter:root.openPanel(controls)
+    }
+    Dock {
+        onApps:root.openPanel(launcher)
+        onCenter:root.openPanel(controls)
+        onPower: { root.openPanel(null); logout.mode="power"; logout.visible=true }
+    }
     Launcher { id: launcher }
     Bar {
         unread: alerts.unread
+        onHome: welcome.visible=!welcome.visible
         onHistory: root.openPanel(alerts)
         onSettings: root.openPanel(controls)
         onOpenLauncher: root.openPanel(launcher)

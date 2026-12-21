@@ -8,6 +8,7 @@ PanelWindow {
     signal openLauncher()
     signal history()
     signal settings()
+    signal home()
     required property int unread
     required property var model
     required property int active
@@ -88,6 +89,7 @@ PanelWindow {
     Glass {
         anchors.horizontalCenter: parent.horizontalCenter
         width: dates.width + 36
+        MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.home() }
         visible: bar.width >= 700 && x > spaces.x + spaces.width + 8 && x+width+8 < status.x
         Row {
             id: dates; anchors.centerIn: parent; spacing: 14; height: parent.height
