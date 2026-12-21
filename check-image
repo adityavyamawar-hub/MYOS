@@ -44,7 +44,7 @@ while read -r line; do
 done < <(grep '=' "$root/home/drift/.config/mimeapps.list")
 echo "All live MIME associations have a desktop entry"
 cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
-sha256sum "$2"/myos-drift-live-0.4-x86_64.iso
+sha256sum "$2"/myos-drift-live-0.5-x86_64.iso
 # Guard against the logout regression on display managers using tty1.
 for s in drift-network drift-idle drift-bluetooth drift-polkit; do
     test -L "$root/etc/systemd/user/niri.service.wants/$s.service"

@@ -67,10 +67,6 @@ for name in pipewire pipewire-pulse; do
     ln -s /usr/lib/systemd/user/$name.socket etc/systemd/user/sockets.target.wants/
 done
 ln -s /usr/lib/systemd/user/wireplumber.service etc/systemd/user/pipewire.service.wants/
-cat >etc/xdg/xdg-desktop-portal/niri-portals.conf <<'END'
-[preferred]
-default=gtk
-END
 cat >etc/skel/.config/gtk-3.0/settings.ini <<'END'
 [Settings]
 gtk-theme-name=Adwaita-dark
@@ -126,7 +122,7 @@ Categories=Settings;
 END
 cat >usr/share/doc/myos-drift/live-guide <<'END'
 #!/usr/bin/bash
-printf '\n  MYOS   /   DRIFT     ·     LIVE 0.4\n\n'
+printf '\n  MYOS   /   DRIFT     ·     LIVE 0.5\n\n'
 printf '  Super + Space   Search apps       Super + N      Notifications\n'
 printf '  Super + A       Controls          Super + Enter  Terminal\n'
 printf '  Super + E       Files             Super + B      Firefox\n'

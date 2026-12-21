@@ -16,7 +16,7 @@ restore() {
 trap 'restore "$1"' EXIT
 systemctl --user stop $helpers
 systemctl --user stop myos-drift-shell.service
-systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-gtk.service
+systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-gtk.service xdg-desktop-portal-wlr.service
 # The IPC peer can close before it sends a reply. Verify the actual unit.
 reply=$(niri msg action quit --skip-confirmation 2>&1) || rc=$?
 for i in 1 2 3 4 5 6 7 8 9 10; do
