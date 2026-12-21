@@ -40,6 +40,21 @@ a=t.index('\t\t// make sure we have a gbm device')
 b=t.index('\n\t} else {',a)
 p.write_text(t[:a]+'\t\tif (!ctx->gbm) logprint(INFO, "Using shared memory without GBM");'+t[b:])
 PY
+cp "$assets/normalize.h" .
+
+# Present the real pixel orientation to clients ignoring transform metadata.
+# Request the next frame on the wlr path just as the ext path does.
+python - <<'PY'
+from pathlib import Path
+p=Path('src/screencast/wlr_screencopy.c')
+t=p.read_text()
+pos=t.index('static void wlr_frame_ready(')
+t=t[:pos]+Path('normalize.h').read_text()+'\n'+t[pos:]
+a=t.index('\tcast->current_frame.completed = true;',pos)
+b=t.index('\twlr_frame_finish(cast);',a)
+t=t[:a]+t[a:b].replace('completed = true;', 'completed = drift_normalize(cast);')+t[b:].replace('\twlr_frame_finish(cast);','\twlr_frame_finish(cast);\n\tpw_stream_trigger_process(cast->stream);',1)
+p.write_text(t)
+PY
 scan "$protocols"/staging/{ext-image-capture-source/ext-image-capture-source-v1,ext-image-copy-capture/ext-image-copy-capture-v1,ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1}.xml protocols/wlr-screencopy-unstable-v1.xml
 gcc "${hard[@]}" -std=c11 -DHAVE_LIBSYSTEMD=1 -D_POSIX_C_SOURCE=200809L '-DSYSCONFDIR="/etc"' -I. -Iinclude -I"$sdk/usr/include" \
     -I/usr/include/{libdrm,pipewire-0.3,spa-0.2} src/*/*.c ./*-protocol.c "${link[@]}" \
