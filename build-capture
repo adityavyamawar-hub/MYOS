@@ -1,0 +1,69 @@
+#!/bin/bash
+# Build only the two compatibility executables, using the pinned sources of the live packages.
+set -euo pipefail
+assets=$(realpath "$1")
+sdk=$(realpath "$2")
+live=$(realpath "$3")
+out=$(realpath "$4")
+export PATH="$sdk/usr/bin:$PATH" LD_LIBRARY_PATH="$sdk/usr/lib"
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+cd "$assets"
+echo '05c4ec1148aec480f38d83cfe99be19144315e9848584664956dd56e36c07792df90807d0e674318dda87be012c0ecdea58f49e54a5401aba4f8673c63714221  xdpw.tar.gz' | sha512sum -c -
+echo '52d2c952506d63708f9a8f1aacd4d6ca176287caf3507c8ff2882fa0390cb391  wf.tar.gz
+d151f6163ee2839df0edf5bcafd82f41b88832cae66ddb6673ce54d7b8f680c6  ffmpeg-9.patch' | sha256sum -c -
+bsdtar xf xdpw.tar.gz -C "$scratch"
+bsdtar xf wf.tar.gz -C "$scratch"
+cd "$scratch"
+hard=(-O2 -fPIE -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection -fcf-protection -Wformat -Werror=format-security)
+link=(-pie -Wl,-z,relro,-z,now -Wl,--as-needed)
+protocols="$sdk/usr/share/wayland-protocols"
+scan() {
+    for f in "$protocols"/unstable/{linux-dmabuf/linux-dmabuf-unstable-v1,xdg-output/xdg-output-unstable-v1}.xml "$@"; do
+        name=$(basename "$f" .xml)
+        wayland-scanner private-code "$f" "$name-protocol.c"
+        wayland-scanner client-header "$f" "$name-client-protocol.h"
+    done
+}
+cd xdg-desktop-portal-wlr-0.8.4
+# Do not request a render node from an absent DRM device. In the absence of GBM
+# advertise only the compositor's shared-memory formats to PipeWire.
+sed -i 's/if (!(device->available_nodes/if (!device || !(device->available_nodes/' src/screencast/screencast_common.c
+sed -i 's/if (!cast->avoid_dmabufs) {/if (cast->ctx->gbm \&\& !cast->avoid_dmabufs) {/' src/screencast/pipewire_screencast.c
+grep -Fq '!device ||' src/screencast/screencast_common.c
+test "$(grep -Fc 'cast->ctx->gbm && !cast->avoid_dmabufs' src/screencast/pipewire_screencast.c)" = 2
+python - <<'PY'
+from pathlib import Path
+p=Path('src/screencast/wlr_screencast.c')
+t=p.read_text()
+a=t.index('\t\t// make sure we have a gbm device')
+b=t.index('\n\t} else {',a)
+p.write_text(t[:a]+'\t\tif (!ctx->gbm) logprint(INFO, "Using shared memory without GBM");'+t[b:])
+PY
+scan "$protocols"/staging/{ext-image-capture-source/ext-image-capture-source-v1,ext-image-copy-capture/ext-image-copy-capture-v1,ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1}.xml protocols/wlr-screencopy-unstable-v1.xml
+gcc "${hard[@]}" -std=c11 -DHAVE_LIBSYSTEMD=1 -D_POSIX_C_SOURCE=200809L '-DSYSCONFDIR="/etc"' -I. -Iinclude -I"$sdk/usr/include" \
+    -I/usr/include/{libdrm,pipewire-0.3,spa-0.2} src/*/*.c ./*-protocol.c "${link[@]}" \
+    -L"$sdk/usr/lib" -lwayland-client -lpipewire-0.3 -lrt -linih -lgbm -ldrm -lsystemd -o "$out/drift-portal"
+cp LICENSE "$out/portal-LICENSE"
+cd ../wf-recorder-0.6.0
+patch -p1 <"$assets/ffmpeg-9.patch"
+# The default-feedback request only exists at protocol version 4 and above.
+sed -i 's/uint32_t name, const char \*interface, uint32_t) {/uint32_t name, const char *interface, uint32_t version) {/;s/else if (strcmp(interface, zwp_linux_dmabuf_v1_interface.name)/else if (version >= 4 \&\& strcmp(interface, zwp_linux_dmabuf_v1_interface.name)/' src/main.cpp
+grep -Fq 'version >= 4 && strcmp(interface, zwp_linux_dmabuf' src/main.cpp
+scan proto/wlr-screencopy-unstable-v1.xml
+cat >config.h <<'END'
+#pragma once
+#define DEFAULT_CODEC "libx264"
+#define DEFAULT_PIX_FMT ""
+#define DEFAULT_AUDIO_BACKEND ""
+#define DEFAULT_AUDIO_CODEC "aac"
+#define DEFAULT_AUDIO_SAMPLE_RATE 48000
+#define DEFAULT_CONTAINER_FORMAT "mkv"
+#define FALLBACK_AUDIO_SAMPLE_FMT "s16"
+#define HAVE_LIBAVDEVICE 1
+END
+gcc "${hard[@]}" -I"$live/usr/include" -c src/averr.c ./*-protocol.c
+g++ "${hard[@]}" -std=c++17 -I. -Isrc -I"$live/usr/include" -I/usr/include/libdrm \
+    '-DWFRECORDER_VERSION="0.6.0-drift"' -Wno-deprecated-declarations -pthread src/{frame-writer,main}.cpp ./*.o \
+    "${link[@]}" -L"$live/usr/lib" -Wl,-rpath-link,"$live/usr/lib:$live/usr/lib/pulseaudio" -lwayland-client -lavformat -lavutil -lavdevice -lavcodec -lavfilter -lswresample -lgbm -ldrm -o "$out/drift-recorder"
+cp LICENSE "$out/recorder-LICENSE"

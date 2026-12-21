@@ -71,3 +71,8 @@ for svc in drift-revert.service drift-revert.timer drift-record.service drift-cl
     test -s "$root/etc/systemd/user/$svc"
 done
 printf 'Desktop helpers, portals and service paths verified\n'
+for tool in portal recorder; do
+    test -x "$root/usr/lib/myos-drift/drift-$tool"
+    cmp "$src/compat/drift-$tool" "$root/usr/lib/myos-drift/drift-$tool"
+done
+grep -Fxq 'ExecStart=/usr/lib/myos-drift/drift-portal' "$root/etc/systemd/user/xdg-desktop-portal-wlr.service.d/90-drift.conf"

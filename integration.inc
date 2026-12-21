@@ -76,3 +76,25 @@ END
 done
 install -Dm755 "$source_dir/drift-verify" usr/bin/drift-verify
 install -Dm644 "$source_dir/call-check.html" usr/share/doc/myos-drift/call-check.html
+
+for tool in portal recorder; do
+    install -Dm755 "$source_dir/compat/drift-$tool" "usr/lib/myos-drift/drift-$tool"
+    install -Dm644 "$source_dir/compat/$tool-LICENSE" "usr/share/licenses/myos-drift/$tool-LICENSE"
+done
+mkdir -p etc/systemd/user/xdg-desktop-portal-wlr.service.d
+cat >etc/systemd/user/xdg-desktop-portal-wlr.service.d/90-drift.conf <<'END'
+[Unit]
+Wants=pipewire.service
+After=pipewire.service
+[Service]
+ExecStart=
+ExecStart=/usr/lib/myos-drift/drift-portal
+END
+cat >usr/share/applications/drift-call.desktop <<'END'
+[Desktop Entry]
+Name=Screen sharing check
+Type=Application
+Icon=firefox
+Exec=firefox file:///usr/share/doc/myos-drift/call-check.html
+Categories=Utility;
+END
