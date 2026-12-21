@@ -4,6 +4,7 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: prompt
+    property string mode: "logout"
     visible: false
     color: "#7304121c"
     anchors { left: true; right: true; top: true; bottom: true }
@@ -15,6 +16,7 @@ PanelWindow {
     function confirm() {
         if (!visible) return
         visible = false
+        if (mode!=="logout") { Quickshell.execDetached(["systemctl",mode==="restart"?"reboot":"poweroff"]); return }
         // Use a separate unit so shutting down the shell does not interrupt logout.
         Quickshell.execDetached(["systemd-run","--user","--collect","--unit=myos-drift-signout",
             "/opt/drift/shell/finish-logout", Quickshell.env("NIRI_SOCKET")])
@@ -23,7 +25,7 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.centerIn: parent
-        width: Math.min(444,parent.width-30); height: 220
+        width: Math.min(444,parent.width-30); height: prompt.mode==='logout'?220:246
         color: "#f31a2d39"; border.color: "#72819aa7"; radius: 26
         focus: true
         Keys.onEscapePressed: prompt.visible = false
@@ -31,12 +33,13 @@ PanelWindow {
         Keys.onEnterPressed: event => { if (!event.isAutoRepeat) prompt.confirm() }
         MouseArea { anchors.fill: parent }
         Image { x: 26; y: 24; source: "drift.svg"; width: 27; height: 27 }
-        Text { x: 28; y: 61; text: "Log out of Drift?"; font.pixelSize: 25; font.weight: Font.DemiBold; color: "#fbf6ef" }
+        Text { x: 28; y: 61; text: prompt.mode==="logout"?"Log out of Drift?":prompt.mode==="restart"?"Restart MyOS?":"Shut down MyOS?"; font.pixelSize: 25; font.weight: Font.DemiBold; color: "#fbf6ef" }
         Text { x: 28; y: 102; text: "Save your work first. Open apps will close."; font.pixelSize: 15; color: "#cbd8e2" }
+        Chip { visible:prompt.mode!=="logout"; x:25; y:134; height:32; label:prompt.mode==="restart"?"Switch to shut down":"Switch to restart"; onHit:prompt.mode=prompt.mode==="restart"?"power":"restart" }
         Row {
-            x: 26; y: 150; spacing: 12
+            x: 26; y: card.height-70; spacing: 12
             Repeater {
-                model: ["Cancel   ·   Esc", "Log out   ·   Enter"]
+                model: ["Cancel   ·   Esc", prompt.mode==="logout"?"Log out   ·   Enter":prompt.mode==="restart"?"Restart   ·   Enter":"Shut down   ·   Enter"]
                 delegate: Rectangle {
                     required property string modelData
                     required property int index

@@ -7,6 +7,7 @@ PanelWindow {
     id: bar
     signal openLauncher()
     signal history()
+    signal settings()
     required property int unread
     required property var model
     required property int active
@@ -98,6 +99,7 @@ PanelWindow {
     Glass {
         id: status; anchors.right: parent.right; anchors.rightMargin: 16
         width: indicators.width + 32
+        MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.settings() }
         Row {
             id: indicators; anchors.centerIn: parent; spacing: 12; height: parent.height
             Row {
@@ -143,6 +145,7 @@ PanelWindow {
                 Image { source: "power.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
                 Label { text: bar.power }
             }
+            Glyph { text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }
             Label { visible: bar.width < 700; text: Qt.formatDateTime(bar.stamp,"hh:mm"); font.weight: Font.Bold }
         }
     }

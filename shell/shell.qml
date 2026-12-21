@@ -63,16 +63,37 @@ ShellRoot {
     Timer { id: retry; interval: 5000; onTriggered: { monitor.running = true; route.running = true } }
     IpcHandler {
         target: "drift"
-        function toggle(): void { if (!logout.visible) launcher.toggle() }
-        function askLogout(): void { launcher.visible = false; logout.visible = true }
-        function history(): void { if (!logout.visible) { launcher.visible=false; alerts.visible=!alerts.visible } }
+        function toggle(): void { root.openPanel(launcher) }
+        function askLogout(): void { root.openPanel(null); logout.mode="logout"; logout.visible=true }
+        function history(): void { root.openPanel(alerts) }
         function clearAlerts(): void { alerts.clearAll() }
         function volume(delta: int): void { levels.setVolume(levels.volume + delta) }
         function mute(): void { levels.mute() }
         function brightness(delta: int): void { levels.setLight((levels.pending<0?levels.light:levels.pending)+delta) }
+        function settings(): void { root.openPanel(controls) }
+        function network(): void { if (!controls.visible) root.openPanel(controls); controls.page="wifi" }
         function status(): string {
-            return JSON.stringify({ volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
+            return JSON.stringify({ settings:controls.visible, protectedLogin:root.protectedLogin, volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
                 launcher:launcher.visible, results:launcher.count, tray:SystemTray.items.values.length, time:Qt.formatDateTime(clock.date,"hh:mm") })
+        }
+    }
+    readonly property bool protectedLogin: Quickshell.env("MYOS_PROTECTED") === "1"
+    function openPanel(which) {
+        if (logout.visible) return
+        const panels=[launcher,alerts,controls]
+        for (const panel of panels) if (panel!==which) panel.visible=false
+        if (which) which.visible=!which.visible
+    }
+    Controls {
+        id:controls
+        levels:levels
+        power:root.power
+        link:root.link
+        protectedLogin:root.protectedLogin
+        onSession:action=>{
+            root.openPanel(null)
+            if (action==="lock") Quickshell.execDetached(["/usr/bin/drift-lock"])
+            else { logout.mode=action; logout.visible=true }
         }
     }
     Levels { id: levels }
@@ -82,8 +103,9 @@ ShellRoot {
     Launcher { id: launcher }
     Bar {
         unread: alerts.unread
-        onHistory: { launcher.visible=false; alerts.visible=!alerts.visible }
-        onOpenLauncher: launcher.toggle()
+        onHistory: root.openPanel(alerts)
+        onSettings: root.openPanel(controls)
+        onOpenLauncher: root.openPanel(launcher)
         model: root.workspaces.filter(w => w.name || w.id === root.current || w.active_window_id != null)
         active: root.current
         stamp: clock.date

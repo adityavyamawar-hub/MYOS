@@ -27,6 +27,10 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+A { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "settings"; }
+    Mod+E { spawn "thunar"; }
+    Mod+B { spawn "firefox"; }
+    Print { screenshot; }
     XF86AudioRaiseVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "5"; }
     XF86AudioLowerVolume { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "volume" "-5"; }
     XF86AudioMute { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "mute"; }
