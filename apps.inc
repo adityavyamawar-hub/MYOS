@@ -138,3 +138,6 @@ printf '  Files, passwords and software in this live session are temporary.\n'
 printf '  Save work on another drive before using the power menu.\n\n'
 read -r -p '  Press Enter to close '
 END
+
+# X11 shaped resizes leave stale pixels around XEyes under Xwayland.
+printf '%s\n' 'XEyes*shapeWindow: false' >etc/skel/.Xdefaults
