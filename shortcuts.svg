@@ -88,7 +88,7 @@
  <text x="54" y="970" font-size="17" fill="#d0e4ec">¹ Lock works with Graphical login or RAM login.</text>
  <text x="54" y="1004" font-size="17" fill="#d0e4ec">Live files disappear at shutdown. Save work to another drive.</text>
  <text x="54" y="1035" font-size="17" fill="#d0e4ec">Super + U   Access &amp; languages     •     Super + Alt + S   Screen reader</text>
- <text x="54" y="1066" font-size="15" fill="#f3d480" font-weight="bold" letter-spacing="2">DRIFT LIVE   /   0.8</text>
+ <text x="54" y="1066" font-size="15" fill="#f3d480" font-weight="bold" letter-spacing="2">DRIFT LIVE   /   0.9</text>
  <text x="810" y="1066" text-anchor="end" font-size="15" fill="#d0e4ec">More help in Apps → Live Guide</text>
  </g>
 </svg>

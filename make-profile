@@ -18,13 +18,14 @@ iso_name="myos-drift-live"
 iso_label="MYOS_DRIFT"
 iso_application="MyOS Drift Live Desktop"
 iso_publisher="MyOS"
-iso_version="0.8"
+iso_version="0.9"
 install_dir="myos"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
-airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '192M')
+airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '5' '-processors' '2' '-mem' '80M')
 file_permissions=(
+  ["/usr/bin/drift-qa"]="0:0:755"
   ["/usr/bin/drift-access"]="0:0:755"
   ["/usr/bin/drift-defaults"]="0:0:755"
   ["/usr/bin/drift-editor"]="0:0:755"
@@ -241,3 +242,19 @@ source "$source_dir/theme.inc"
 desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop
 niri validate -c usr/share/myos-drift/base.kdl
 find . -type f | wc -l
+install -Dm755 "$source_dir/drift-qa" usr/bin/drift-qa
+mkdir -p etc/systemd/user/myos-drift-shell.service.d
+cat >etc/systemd/user/myos-drift-shell.service.d/90-recovery.conf <<'UNIT'
+[Unit]
+StartLimitIntervalSec=30
+StartLimitBurst=14
+[Service]
+Restart=on-failure
+RestartSec=750ms
+RestartSteps=4
+RestartMaxDelaySec=3s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=drift-shell
+ExecStartPost=-/usr/bin/drift-qa ready
+UNIT
