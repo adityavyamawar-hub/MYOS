@@ -48,3 +48,7 @@ The one-week D3 trial and D4's hardware checklist remain open. Test a laptop bac
 Cleared stale disconnected messages on reconnect and improved keyboard focus in Connections and the tray. Added HEIF support, contrast, motion and layout options, fonts and the Access window. The first candidate started Fcitx twice. The rebuilt image uses the packaged autostart alone. The initial 3 GiB build ran out of memory during compression. Packaging succeeded at 4.5 GiB with limited compression memory using a staged overlay of the verified 0.7 image and its package database. A fresh build may differ.
 
 Pending hardware tests include actual Wi-Fi, Bluetooth audio, microphone, multiple displays, battery, native graphics and laptop USB boot. App installation, updates, extended soak and reboot endurance are unverified. Some Qt accessibility event subscriptions and optional Bluetooth, portal or firmware components may warn or be unavailable. Orca starts inside Drift. Pre-login speech, complete keyboard and reader coverage across third-party apps, full translations and uniform website styling are outside the verified set. Mirroring applies to supported panels. The editor may require reopening after a theme change.
+
+## 0.9 sleep caution
+
+Use Safe start for live testing. Suspend remains disabled there. Use Graphical login for a temporary password and manual lock. RAM login is experimental. Two Ventoy VM cycles passed, but a direct virtual DVD boot failed to freeze tasks before sleep. Save work externally before testing. See TESTING.md for details.

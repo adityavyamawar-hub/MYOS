@@ -2,6 +2,8 @@
 
 ### First boot
 
+Start with Safe start. For a lock screen choose Graphical login. RAM login and sleep are experimental. Suspend failed during direct DVD testing, although two virtual Ventoy cycles passed.
+
 1. Keep your working 0.8 ISO as a fallback. Copy the 0.9 ISO to the data partition on your existing Ventoy drive. Eject safely.
 2. Start the new ISO, choose **Boot in normal mode** and then **Safe start**. This is a temporary password-free desktop. The software renderer can reduce resolution or performance. Use **Software graphics** to try the normal kernel display driver without GPU acceleration.
 3. For screen lock and sign-in, choose **Graphical login** at boot. Choose a new temporary password at the console. Type it twice even though no characters appear, then use it to sign in as `drift`. It expires at shutdown. The screen locks after five minutes of inactivity. The root account remains locked. Use a different password from any of your real accounts.

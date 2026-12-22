@@ -121,3 +121,28 @@ Each GTK run discarded 30 warm-up frames and recorded 300 intervals. Two warm-up
 D4 audio routing moved three streams from sink 49 to virtual sink 109. Scaling rolled back from 125% to 100%. The local Firefox share received 80 decoded frames at capture. Firefox opened a local PDF via the picker. D5 light and dark screenshots included Thunar, FeatherPad, Firefox and Drift. The editor was reopened to refresh its document color. D6 the build checked 45 executable paths and the desktop verified 95 associations. D7 keyboard input produced नमस्ते سلام 你好, contrast and mirroring switched, AT-SPI registered document focus and the session monitor captured 18.58 s of audio at −19.8 dB mean with Orca running. Human speech assessment and hardware checks remain open.
 
 Run `test-migration` in the lab. On a new live desktop, use `drift-qa smoke`, `drift-qa frames` and `drift-qa memory`. To reproduce recovery, open a terminal in a disposable VirtualBox live session, close private work and run `drift-qa recover-in-test-vm`. It forcibly stops the main shell process twenty times. Run smoke again. The private runtime directory `$XDG_RUNTIME_DIR/drift-quality` holds checks.jsonl, the latest screenshot and frame intervals. The service journal records restart reasons. Smoke captures the whole display and overwrites its previous screenshot. Save results before shutdown if needed. The separate desktop-probe script runs without Niri and supports login, memory and frames.
+
+## D8 desktop comparison
+
+The comparison uses one disposable lab clone with 2 vCPUs, 3 GiB, VMSVGA at 128 MiB and 3D off. The comparison guest shares libraries and installed packages across separate user accounts. This differs from the live USB. The login probe measures from creation of the graphical logind session to the first frame callback of a GTK app launched by XDG autostart. This endpoint differs from Drift's own time to bar and dock. The clock excludes time entering a password. Desktop animations, memory caches and background services can vary. Avoid interpreting a single login as a speed ranking.
+
+Software graphics, 1280 × 800, SDDM, Plasma 6.8.4, GNOME Shell 51.2, COSMIC session 1.12.0 and Drift 0.9 on Niri 26.04. This tests desktop sessions with a shared set of apps, not complete distributions. The test accounts were disposable. Corrected initial account folder permissions before the runs. GNOME's IBus service failed intermittently when the global Fcitx startup was present. Only the GNOME benchmark account used its own input service without Fcitx. Discarded the first four trial rounds for all desktops. Rounds 5–6 were warm-ups. Rounds 7–16 are ten timed runs per desktop in alternating forward and reverse order. No failed user services appeared in the timed status checks.
+
+| Desktop | Login ms | Early memory MiB | GTK callback ms | GTK p95 ms |
+| --- | --- | --- | --- | --- |
+| Drift | 1566 (1432–3431) | 721.55 (709.8–749.0) | 19.35 (16.55–35.20) | 27.67 (20.04–60.84) |
+| Plasma | 2758 (2290–5807) | 995.5 (976.8–1016.1) | 17.36 (14.72–19.54) | 29.35 (27.95–34.01) |
+| GNOME | 2343 (1881–4580) | 681.0 (669.2–702.4) | 8.52 (7.45–11.62) | 26.31 (17.35–28.31) |
+| COSMIC | 2763 (2131–4138) | 1079.7 (1074.5–1093.6) | 38.90 (33.14–45.04) | 49.29 (36.84–85.66) |
+
+Cells give medians (minimum–maximum). Early memory follows the login probe by about 10 seconds. GTK callbacks can occur faster than the physical refresh rate. One Drift run had a 60.84 ms p95, above the provisional 35 ms target for a typical run. The medians alone do not prove a speed advantage under the twice-spread rule. Full-ISO Safe start uses a different resolution and service set.
+
+After the timed runs, started one session per desktop, allowed 20 seconds for setup, waited five more minutes with no test app open, then ran desktop-probe memory. One observation each, in MiB of system memory used (MemTotal minus MemAvailable).
+
+| Drift | Plasma | GNOME | COSMIC |
+| --- | --- | --- | --- |
+| 778.4 | 1232.9 | 694.8 | 1199.7 |
+
+[All rounds including warm-ups](desktop-09.csv). Install desktop-probe as an executable in the comparison guest. Use `desktop-probe login` as an XDG autostart entry in each account. Once the result appears in ~/.desktop-results.jsonl, wait 10 s, then use `systemd-run --user --wait --pipe /usr/local/bin/desktop-probe memory` and repeat with `frames`. Stop the display manager and terminate only the disposable test account between runs. Retain both the raw results and any failures.
+
+These tests give no evidence of a universal performance lead. The VM does not provide real Wi-Fi, Bluetooth headphones, microphone, battery or multiple physical monitors. A separate direct ISO boot at 3 GiB passed graphical login, manual lock, unlock, screenshot capture, MKV decoding and the smoke test. At 6 GiB, direct virtual DVD RAM login reached the desktop but suspend failed at the kernel task-freeze stage (errno -16). A console switch allowed one unlock, and the second attempt stalled. Powered off that diskless test VM. Retested the identical ISO from a virtual Ventoy USB with xHCI enabled and the virtual DVD removed. Both sleep cycles returned to a locked screen and unlocked. The first required a second password entry. The kernel reported 2 successful suspends and 0 failures. Networking and smoke checks passed again. Boot medium and controller both changed, so the specific cause is unresolved. Extended soak, update rollback, real USB boot, human screen-reader testing, all third-party themes and exhaustive keyboard navigation remain open.
