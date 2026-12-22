@@ -32,6 +32,8 @@ done
 test -z "$(find "$root/etc/ssh" -name 'ssh_host_*' -print -quit)"
 awk -F: '$1=="drift" || $1=="root" { if ($2=="!") n++ } END {exit n!=2}' "$root/etc/shadow"
 echo "Public shell, session, lock and login files match. Live and root passwords locked at build time."
+test -x "$root/usr/lib/glycin-loaders/2+/glycin-heif"
+chroot "$root" /usr/bin/ldd '/usr/lib/glycin-loaders/2+/glycin-heif' | grep -F libheif.so
 count=0
 for f in drift-defaults mpv libreoffice 7z firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send wl-copy wl-paste wf-recorder ffprobe playerctl powerprofilesctl xeyes xwayland-satellite Xwayland; do
     chroot "$root" /usr/bin/test -x "/usr/bin/$f" || { echo "Missing $f"; exit 1; }
@@ -48,7 +50,7 @@ cmp "$src/drift-defaults" "$root/usr/bin/drift-defaults"
 chroot --userspec=1000:1000 "$root" /usr/bin/env -i HOME=/home/drift PATH=/usr/bin LANG=C.UTF-8 XDG_CURRENT_DESKTOP=niri drift-defaults check
 echo "All live MIME associations have a desktop entry"
 cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
-sha256sum "$2"/myos-drift-live-0.7-x86_64.iso
+sha256sum "$2"/myos-drift-live-0.8-x86_64.iso
 # Guard against the logout regression on display managers using tty1.
 for s in drift-network drift-idle drift-bluetooth drift-polkit; do
     test -L "$root/etc/systemd/user/niri.service.wants/$s.service"
