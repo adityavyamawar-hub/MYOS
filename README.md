@@ -1,15 +1,17 @@
 # MYOS
 this is my new linux kernel based distros ,used arch os.
 
-## MyOS Drift Live 0.7
+## MyOS Drift Live 0.8
 
 Drift is a live Arch Linux desktop built with Niri and Quickshell. This repository contains the desktop source, live image profile and test notes. Building the ISO requires the prepared lab environment described below.
 
 [Live USB guide](LIVE-USE.md) · [Test results](TESTING.md) · [Known issues](BUGS.md)
 
+Press **Super + U** for Access & languages or **Super + Alt + S** for Orca after reaching the desktop. See the live guide for keyboard navigation, contrast, text size, motion and multilingual typing.
+
 ## Build in MyOS-D2-lab
 
-Use the isolated lab with its tested Quickshell runtime, Archiso 92, rsvg-convert, the D3 base session and its public wallpaper. Check that the build has room for a 2.1 GB ISO and a separate temporary staging area. Run as root from a fresh directory inside the lab. Never aim these tools at a physical disk.
+Use the isolated lab with its tested Quickshell runtime, Archiso 92, rsvg-convert, the D3 base session and its public wallpaper. Check that the build has room for a 2.7 GB ISO and a separate temporary staging area. Run as root from a fresh directory inside the lab. Never aim these tools at a physical disk.
 
 ```sh
 src=/var/lib/myos-live/fix-02
@@ -42,10 +44,10 @@ Applications have final control of their content. Close and reopen the editor af
 - [Known bugs and follow-up](BUGS.md)
 - [Package versions](pkglist.x86_64.txt)
 
-The tested image is `myos-drift-live-0.7-x86_64.iso` checked at `3a6f7e4` with 650 packages. Size 2,089,582,592 bytes. SHA-256 follows.
+The tested image is `myos-drift-live-0.8-x86_64.iso` checked at `11bca40` with 714 packages. Size 2,645,000,192 bytes. SHA-256 follows.
 
 ```text
-d49e9034c67dafff347ae9b79862129623accacae8e5af540f8a56f3039b8570
+3b1e1771f46ea04d5211d9ccf4634921b7db0a6ea667c982922ad491d8230ef7
 ```
 
 Keep this version separate from the installed desktop. The `myos.login=1` switch is a live media option, and passwords are deliberately temporary. Never copy the live console or password setup into an installed system. Do not treat a live screen lock as disk encryption or physical access protection.

@@ -87,3 +87,16 @@ Expect 95 out of 95 matches, 13 configurable categories, and org.gnome.Evince.de
 - **RAM login + sleep.** One successful suspend, zero failed, locked resume, connected network, local Firefox WebRTC call with 51 decoded frames at 1280 × 800, browser file picker, logout and second login. The X11 bridge stopped before Niri. At 80% scale the two screenshots include Thunar, FeatherPad and Firefox alongside Drift. Reopened the empty editor to refresh its page.
 - **Graphical login.** Sign-in, notification, changing the PDF association to Firefox with the helper, checking the change in the panel, restoring Document Viewer, manual lock and unlock passed. The session checked at 95 of 95 again. Sleep was blocked.
 - **Limits.** No legacy BIOS boot, real hardware, external call, physical USB, exhaustive format decoding, application installation, update/rollback, endurance or performance comparison was completed in this pass. See BUGS.md.
+
+## Drift Live 0.8 verification
+
+Tested the final image from a virtual USB using Ventoy 1.1.19 in normal mode, UEFI, VirtualBox VMSVGA 128 MiB, 3D off, two vCPUs, virtual audio output and no installed system disk.
+
+- Safe start at 3 GiB opened the password-free desktop. A screenshot was written and an MKV recording decoded without error. An unconfirmed 125% scale reverted to 100%. No failed system or user units were listed.
+- Graphical login at 3 GiB passed manual lock and unlock with 95/95 defaults and zero failed units.
+- RAM login at 6 GiB accepted a temporary password. Suspend returned to a locked session. After unlock the kernel showed one successful suspend and zero failures. Wired networking was connected. Logout returned to SDDM. The second sign-in showed one Fcitx process and zero failed system or user units.
+- D4 Firefox shared a 1280 × 800 screen between local peers. The receiver showed 83 decoded frames at capture. The Firefox file chooser opened the local home page. No external call was made.
+- D5 Thunar, FeatherPad, Firefox and Drift were captured side by side in light and dark modes. The editor was reopened for its document background.
+- D6 The image check covered 44 apps and the live session matched 95/95 associations in Safe start and after signing back in. This checks selected handlers, not every codec or content variant.
+- D7 From Super + U, use Tab, Space and Alt shortcuts to change text size, motion, world layouts, direction and contrast. The practice field displayed नमस्ते سلام 你好 with Hindi and Arabic layouts and Chinese Pinyin. After resetting layouts, Files created a folder named Keyboard test using only the keyboard.
+- D7 With Orca enabled via Super + Alt + S, Files opened the shortcuts PDF by keyboard. AT-SPI reported focus in Document View. The output monitor recorded 18.58 seconds with mean volume −19 dB. This confirms focus events and non-silent output. A human still needs to assess speech clarity and usability without the display.

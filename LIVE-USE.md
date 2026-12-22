@@ -1,11 +1,34 @@
-## MyOS Drift Live 0.7
+## MyOS Drift Live 0.8
 
 ### First boot
 
-1. Keep your working 0.6 ISO as a fallback. Copy the 0.7 ISO to the data partition on your existing Ventoy drive. Eject safely.
+1. Keep your working 0.7 ISO as a fallback. Copy the 0.8 ISO to the data partition on your existing Ventoy drive. Eject safely.
 2. Start the new ISO, choose **Boot in normal mode** and then **Safe start**. This is a temporary password-free desktop. The software renderer can reduce resolution or performance. Use **Software graphics** to try the normal kernel display driver without GPU acceleration.
 3. For screen lock and sign-in, choose **Graphical login** at boot. Choose a new temporary password at the console. Type it twice even though no characters appear, then use it to sign in as `drift`. It expires at shutdown. The screen locks after five minutes of inactivity. The root account remains locked. Use a different password from any of your real accounts.
 4. This is a live session. Save files to another drive before powering off. Installed apps, downloads, credentials and settings in the live overlay do not persist.
+
+### Access & languages
+
+The Super key is usually the Windows key. Press **Super + U** on the desktop to open Access & languages. You can also open it from the welcome card, Apps or Settings → Keyboard. Tab and Shift + Tab move focus. Space toggles a setting. Escape closes the window. Use these shortcuts while the window has focus.
+
+| Control | Key |
+| --- | --- |
+| Screen reader | Alt + R, or Super + Alt + S anywhere on the unlocked desktop |
+| Large text | Alt + L |
+| High contrast | Alt + H |
+| Reduced motion | Alt + M |
+| World keyboards | Alt + W |
+| Right-to-left view | Alt + V |
+| Typing practice | Alt + T |
+| Configure input methods | Alt + I |
+| Open Files | Alt + F |
+| Reset view and layouts, keep the reader unchanged | Alt + E |
+
+With World keyboards off, **Super + Shift + Space** cycles US, UK, German and Indian layouts. With it on, the choices are US English, Hindi (InScript), Arabic and Russian. Return to US English for the Alt letter shortcuts. To try Chinese, focus typing practice, press **Ctrl + Space**, type **nihao**, then Space to accept the candidate. Press Ctrl + Space again to return to normal input. Use Input methods for more engines. The practice field is temporary. Use a text editor to save work.
+
+Orca runs in the desktop session. Allow time for speech to start and use an active audio output. The boot menu and the pre-login password prompt are outside this session. Enabling right-to-left view changes layout direction in Access and supported Drift panels. Text labels remain English. Save and reopen applications if font or palette changes do not apply immediately. Large text affects the access window, supported controls and toolkit preferences. Use Display scaling to enlarge the whole screen.
+
+Press **Super + I** and **1** for Connections. Tab through controls to reach tray apps. The menu contents depend on the app.
 
 ### Finding things
 
