@@ -5,6 +5,10 @@ import Quickshell.Services.Notifications
 
 Scope {
     id: alerts
+    required property string link
+    // Keep the historical event, but clear the transient notice after reconnection.
+    onLinkChanged: if (link !== "Checking" && link !== "Offline" &&
+        recent?.name === "NetworkManager Applet" && recent.title === "Disconnected") recent = null
     property var log: []
     property bool quiet: false
     property int unread: 0

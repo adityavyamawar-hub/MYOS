@@ -121,7 +121,7 @@ ShellRoot {
         }
     }
     Levels { id: levels }
-    Alerts { id: alerts }
+    Alerts { id: alerts; link:root.link }
     Logout { id: logout }
     Wallpaper {}
     property bool showWelcome: true

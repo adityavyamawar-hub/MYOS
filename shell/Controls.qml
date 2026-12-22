@@ -58,6 +58,14 @@ Sheet {
         property bool available
         signal turn()
         signal details()
+        activeFocusOnTab:true
+        Accessible.role:Accessible.Button
+        Accessible.name:title+" "+stateText
+        Accessible.onPressAction:details()
+        Keys.onReturnPressed:details()
+        Keys.onSpacePressed: if (available) turn()
+        border.width:activeFocus?3:0
+        border.color:ink
         radius:Tint.cardRadius; height:85
         color:active?Tint.accent:Tint.panel
         property color ink: active?Tint.contrast:Tint.text
@@ -179,6 +187,15 @@ Sheet {
             model:center.page==="wifi" && Networking.wifiEnabled ? (center.wifi?.networks.values ?? []) : []
             delegate: Rectangle {
                 required property var modelData
+                activeFocusOnTab:true
+                Accessible.role:Accessible.Button
+                Accessible.name:modelData.name+(modelData.connected?" disconnect":" join")
+                Accessible.onPressAction:center.connectTo(modelData)
+                Keys.onReturnPressed:center.connectTo(modelData)
+                Keys.onSpacePressed:center.connectTo(modelData)
+                border.color:Tint.accent; border.width:activeFocus?2:0
+                onActiveFocusChanged:if (activeFocus) ListView.view.currentIndex=index
+                required property int index
                 height:44; width:ListView.view.width; radius:12; color:hover.containsMouse?Tint.hover:Tint.panel
                 Label { x:13; y:13; text:parent.modelData.name; width:parent.width-113 }
                 Label { x:parent.width-94; y:13; color:Tint.accent; text:parent.modelData.stateChanging?"Working…":parent.modelData.connected?"Disconnect":"Join" }
@@ -191,7 +208,7 @@ Sheet {
             visible:!!center.selected && !center.selected.known && !center.selected.connected && ![WifiSecurityType.Open,WifiSecurityType.Owe].includes(center.selected.security)
             Rectangle { width:parent.width-95; height:40; radius:12; color:Tint.field
                 TextInput {
-                    id:password; anchors.fill:parent; anchors.margins:10; color:Tint.text; echoMode:TextInput.Password; clip:true
+                    id:password; Accessible.name:"Wi-Fi password"; activeFocusOnTab:true; anchors.fill:parent; anchors.margins:10; color:Tint.text; echoMode:TextInput.Password; clip:true
                     onAccepted:center.join()
                     Label { visible:!password.text; text:"Wi-Fi password"; color:Tint.secondary }
                 }
