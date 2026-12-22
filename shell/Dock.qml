@@ -35,18 +35,20 @@ PanelWindow {
                     width:(dock.width-20)/dock.items.length; height:62
                     color:hot.containsMouse?Tint.hover:"transparent"; radius:Tint.cardRadius
                     Accessible.name:modelData[0]; Accessible.role:Accessible.Button
+                    Accessible.onPressAction: cell.activate()
                     Glyph { anchors.horizontalCenter:parent.horizontalCenter; y:hot.containsMouse?1:5; font.pixelSize:30; color:cell.modelData[2]; text:cell.modelData[1]; Behavior on y { NumberAnimation { duration:Tint.motion } } }
                     Text { font.family:Tint.face; anchors.horizontalCenter:parent.horizontalCenter; y:41; text:cell.modelData[0]; color:Tint.text; font.pixelSize:dock.width<630?10:12; font.weight:Font.Medium }
                     MouseArea {
                         id:hot; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor
-                        onClicked:{
+                        onClicked:cell.activate()
+                    }
+                    function activate() {
                             const cmd=cell.modelData[3]
                             if (!cmd) dock.apps()
                             else if (cmd==="settings") dock.center()
                             else if (cmd==="power") dock.power()
                             else if (cmd==="overview") Quickshell.execDetached(["niri","msg","action","toggle-overview"])
                             else Quickshell.execDetached([cmd])
-                        }
                     }
                 }
             }

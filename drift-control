@@ -115,8 +115,9 @@ def display(args):
 def revert():
     if pending.exists():
         target = json.loads(pending.read_text())
+        if target[0] in outputs():
+            run("niri", "msg", "output", *target)
         pending.unlink(missing_ok=True)
-        run("niri", "msg", "output", *target)
 
 
 def profiles():
@@ -206,7 +207,16 @@ def main(cmd, *args):
     elif cmd == "profile" and args[0] in profiles():
         run("powerprofilesctl","set",args[0])
     elif cmd == "speaker" and args[0] in {s["name"] for s in speakers()}:
+        old=run("pactl","get-default-sink")
+        devices=speakers()
         run("pactl","set-default-sink",args[0])
+        # Preserve streams deliberately routed elsewhere.
+        if old!=args[0] and any(d["name"]==old for d in devices):
+            sinks=json.loads(run("pactl","--format=json","list","sinks",optional=True) or "[]")
+            ids={s["index"] for s in sinks if s["name"]==old}
+            for stream in json.loads(run("pactl","--format=json","list","sink-inputs",optional=True) or "[]"):
+                if stream.get("sink") in ids:
+                    run("pactl","move-sink-input",str(stream["index"]),args[0],optional=True)
     elif cmd == "mic":
         run("wpctl","set-mute","@DEFAULT_AUDIO_SOURCE@","toggle")
     elif cmd == "appearance" and args[0] in ("prefer-dark","prefer-light"):

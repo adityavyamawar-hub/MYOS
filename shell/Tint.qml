@@ -20,14 +20,14 @@ Singleton {
     readonly property color top: high ? raised : Qt.alpha(raised, 0.956)
     readonly property color bottom: high ? base : Qt.alpha(base, 0.946)
     readonly property color fog: high ? raised : Qt.alpha(raised, light ? 0.90 : 0.82)
-    readonly property color quiet: Qt.alpha(base, light ? 0.93 : 0.88)
+    readonly property color quiet: high ? base : Qt.alpha(base, light ? 0.93 : 0.88)
     readonly property color rim: high ? text : light ? "#d6ffffff" : "#619bb7c9"
     readonly property color line: high ? text : Qt.alpha(text,light ? 0.16 : 0.20)
     readonly property color wash: Qt.alpha(accent,light ? 0.11 : 0.16)
     readonly property color panel: high ? base : light ? "#b4ffffff" : "#13d8eaff"
     readonly property color hover: Qt.alpha(accent,light ? 0.16 : 0.22)
     readonly property color chip: Qt.alpha(text,light ? 0.075 : 0.09)
-    readonly property color rail: light ? "#1841677b" : "#30031220"
+    readonly property color rail: high ? base : light ? "#1841677b" : "#30031220"
     readonly property color sea: light ? "#c6e4ee" : "#224b60"
     readonly property color tide: light ? "#c4e5e2" : "#1a4655"
     readonly property color danger: light ? "#a63437" : "#ffa69a"
