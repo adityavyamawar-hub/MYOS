@@ -106,7 +106,7 @@ Scope {
                         }
                     }
                 }
-                Chip { x:parent.width-42; y:8; height:27; icon:"\uf00d"; onHit: { const k=note.modelData.key; alerts.dismiss(k); alerts.log=alerts.log.filter(v=>v.key!==k) } }
+                Chip { Accessible.name:"Dismiss "+note.modelData.title; x:parent.width-42; y:8; height:27; icon:"\uf00d"; onHit: { const k=note.modelData.key; alerts.dismiss(k); alerts.log=alerts.log.filter(v=>v.key!==k) } }
             }
         }
     }

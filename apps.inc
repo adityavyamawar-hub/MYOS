@@ -178,15 +178,4 @@ Layout=
 [GroupOrder]
 0=Drift
 END
-cat >etc/systemd/user/drift-input.service <<'END'
-[Unit]
-Description=Drift multilingual input
-After=niri.service
-PartOf=niri.service graphical-session.target
-ConditionEnvironment=WAYLAND_DISPLAY
-[Service]
-ExecStart=/usr/bin/fcitx5 -D
-Restart=on-failure
-RestartSec=5
-END
-ln -s ../drift-input.service etc/systemd/user/niri.service.wants/
+# Arch supplies Fcitx's XDG autostart. Do not launch a second daemon.

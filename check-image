@@ -32,6 +32,10 @@ done
 test -z "$(find "$root/etc/ssh" -name 'ssh_host_*' -print -quit)"
 awk -F: '$1=="drift" || $1=="root" { if ($2=="!") n++ } END {exit n!=2}' "$root/etc/shadow"
 echo "Public shell, session, lock and login files match. Live and root passwords locked at build time."
+test -f "$root/etc/xdg/autostart/org.fcitx.Fcitx5.desktop"
+test ! -e "$root/etc/systemd/user/niri.service.wants/drift-input.service"
+cmp "$src/drift-access" "$root/usr/bin/drift-access"
+cmp "$root/etc/skel/.config/fcitx5/profile" "$root/home/drift/.config/fcitx5/profile"
 test -x "$root/usr/lib/glycin-loaders/2+/glycin-heif"
 chroot "$root" /usr/bin/ldd '/usr/lib/glycin-loaders/2+/glycin-heif' | grep -F libheif.so
 count=0

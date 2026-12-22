@@ -6,7 +6,7 @@ import subprocess as sp
 import sys
 import gi
 gi.require_version("Gtk","3.0")
-from gi.repository import Gtk, Gdk, Gio, GLib
+from gi.repository import Gtk, Gdk, Gio
 
 path=Path.home()/".config/drift/style.json"
 def state():
@@ -36,10 +36,11 @@ class Access(Gtk.Application):
 
     def do_activate(self):
         if self.window:
+            self.refresh()
             self.window.present()
             return
         self.window=w=Gtk.ApplicationWindow(application=self,title="Access & languages")
-        w.set_default_size(650,610)
+        w.set_default_size(650,590)
         w.set_name("access")
         w.connect("key-press-event",self.key)
         scroll=Gtk.ScrolledWindow()
@@ -68,6 +69,7 @@ class Access(Gtk.Application):
             self.buttons[key]=btn
         self.hint=label("","note")
         self.input=Gtk.Entry(placeholder_text="Try typing here    •    हिन्दी    العربية    中文")
+        self.input.set_max_length(1024)
         self.input.get_accessible().set_name("Typing practice")
         box.pack_start(self.input,False,False,0)
         actions=Gtk.Grid(column_spacing=8,column_homogeneous=True)
@@ -81,6 +83,7 @@ class Access(Gtk.Application):
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),self.provider,800)
         self.refresh()
         w.show_all()
+        w.set_focus_visible(True)
         self.buttons["reader"].grab_focus()
         w.present()
         w.connect("focus-in-event",self.on_focus)
@@ -118,7 +121,7 @@ class Access(Gtk.Application):
         #access .mark {{ color:{accent}; font-weight:bold; letter-spacing:2px; }}
         #access .title {{ font-size:1.7em; font-weight:bold; }}
         #access button, #access entry {{ min-height:34px; padding:5px; border-radius:14px;
-            background-image:none; background-color:alpha({ink},0.08); border:1px solid alpha({ink},0.45); color:{ink}; }}
+            background-image:none; background-color:alpha({ink},0.08); border:1px solid alpha({ink},0.65); color:{ink}; }}
         #access button:checked {{ background-color:{accent}; color:{on}; }}
         #access button:focus, #access entry:focus {{ outline:3px solid {accent}; outline-offset:-3px; }}
         #access button:checked:focus {{ outline-color:{on}; outline-offset:-6px; }}

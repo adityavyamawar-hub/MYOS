@@ -57,8 +57,7 @@ def outputs(ipc):
         return []
 
 
-ACCESS_ENV = {"QT_LINUX_ACCESSIBILITY_ALWAYS_ON":"1", "GTK_IM_MODULE":"fcitx",
-              "QT_IM_MODULE":"fcitx", "XMODIFIERS":"@im=fcitx"}
+ACCESS_ENV = {"QT_LINUX_ACCESSIBILITY_ALWAYS_ON":"1", "XMODIFIERS":"@im=fcitx"}
 
 
 def start(software):

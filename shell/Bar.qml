@@ -115,6 +115,7 @@ PanelWindow {
                         id: entry
                         required property var modelData
                         width: 26; height: 32; anchors.verticalCenter: parent.verticalCenter
+                        Rectangle { anchors.centerIn:parent; width:24; height:24; radius:8; color:"#d2e0eaf1" }
                         Image { source: entry.modelData.icon; anchors.centerIn: parent; sourceSize.width: 19; sourceSize.height: 19 }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor

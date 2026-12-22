@@ -106,7 +106,7 @@ Sheet {
         }
     }
     Label { x:22; y:22; text: center.page==="main"?"Control center":center.page==="wifi"?"Network":"Bluetooth"; font.pixelSize:23; font.weight:Font.DemiBold }
-    Chip { x:parent.width-57; y:18; icon:center.page==="main"?"\uf00d":"\uf060"; onHit:if (center.page==="main") center.visible=false; else center.page="main" }
+    Chip { Accessible.name:center.page==="main"?"Close controls":"Back"; x:parent.width-57; y:18; icon:center.page==="main"?"\uf00d":"\uf060"; onHit:if (center.page==="main") center.visible=false; else center.page="main" }
     Flickable {
         visible:center.page==="main"
         x:18; y:70; width:parent.width-36; height:parent.height-y-14; clip:true; contentHeight:stack.height

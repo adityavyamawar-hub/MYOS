@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
+import Quickshell.Services.SystemTray
 
 Sheet {
     id: prefs
@@ -221,6 +222,28 @@ Sheet {
                             Choices {
                                 Chip { label:"Bluetooth devices"; icon:"\uf293"; onHit:prefs.quick("bt") }
                                 Chip { label:"Pair a device"; enabled:!!prefs.controls.bt?.enabled; onHit:prefs.launch("blueman-manager") }
+                            }
+                        }
+                        Tile {
+                            Heading { text:"System tray" }
+                            Hint { text:"Press Tab to reach an app, then Enter to open its menu." }
+                            Choices {
+                                Repeater {
+                                    model:SystemTray.items
+                                    delegate:Chip {
+                                        required property var modelData
+                                        label:(modelData.title || modelData.id || "Tray item").slice(0,32)
+                                        onHit:{
+                                            if (modelData.hasMenu) {
+                                                const p=mapToItem(prefs.contentItem,0,height)
+                                                modelData.display(prefs,p.x,p.y)
+                                            } else {
+                                                modelData.activate()
+                                                prefs.visible=false
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
