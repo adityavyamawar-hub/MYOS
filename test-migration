@@ -1,0 +1,22 @@
+#!/usr/bin/python
+"""Run with Python, Gio and a temporary home in the lab."""
+import os, tempfile, runpy
+from pathlib import Path
+with tempfile.TemporaryDirectory() as folder:
+    os.environ.update(HOME=folder,GSETTINGS_BACKEND="memory")
+    read=runpy.run_path(str(Path(__file__).with_name("drift-theme")))["read_style"]
+    p=Path(folder)/"style.json"
+    for contents,expect in [('{"choice":"Tide","high":true}',{'choice':'Tide','high':True}),
+                            ('{',{}),('{"schema":1,"choice":9,"large":"no"}',{}),
+                            ('{"schema":1,"world":true}',{'world':True})]:
+        p.write_text(contents)
+        assert read(p)==expect
+    assert len(list(p.parent.glob('style-backup-*')))==3
+    p.write_text('{"schema":2}')
+    try:
+        read(p)
+    except RuntimeError:
+        assert p.read_text()=='{"schema":2}'
+    else:
+        raise AssertionError("Newer version accepted")
+print("Settings migration tests passed")

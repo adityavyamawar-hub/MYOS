@@ -1,0 +1,13 @@
+#!/usr/bin/bash
+# Run from a fresh workspace in the provisioned Archiso lab.
+set -euo pipefail
+src=$(cd "$(dirname "$0")" && pwd)
+test "$(id -u)" = 0
+test "$#" = 1 && test ! -e "$1"
+mkdir -- "$1"
+cd -- "$1"
+bash "$src/make-profile" "$PWD/profile"
+mkarchiso -v -w "$PWD/work" -o "$PWD/out" "$PWD/profile"
+cp work/iso/myos/pkglist.x86_64.txt out/
+bash "$src/check-image" work out profile
+(cd out && sha256sum *.iso >SHA256SUMS && sha256sum -c SHA256SUMS)

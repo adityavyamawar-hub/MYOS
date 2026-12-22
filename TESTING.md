@@ -100,3 +100,24 @@ Tested the final image from a virtual USB using Ventoy 1.1.19 in normal mode, UE
 - D6 The image check covered 44 apps and the live session matched 95/95 associations in Safe start and after signing back in. This checks selected handlers, not every codec or content variant.
 - D7 From Super + U, use Tab, Space and Alt shortcuts to change text size, motion, world layouts, direction and contrast. The practice field displayed नमस्ते سلام 你好 with Hindi and Arabic layouts and Chinese Pinyin. After resetting layouts, Files created a folder named Keyboard test using only the keyboard.
 - D7 With Orca enabled via Super + Alt + S, Files opened the shortcuts PDF by keyboard. AT-SPI reported focus in Document View. The output monitor recorded 18.58 seconds with mean volume −19 dB. This confirms focus events and non-silent output. A human still needs to assess speech clarity and usability without the display.
+
+## Drift 0.9 live image
+
+Source 15bd90f. The lab used the signed packages already in 0.8, a read-only base and an overlay for profile changes. Version 0.9 contains 714 packages. The package list did not change. Booted from a temporary virtual USB in Ventoy 1.1.19 normal mode, UEFI Safe start, 2 vCPUs, 3072 MiB, VMSVGA 128 MiB, 3D off.
+
+| Check | Observed |
+| --- | --- |
+| Shell killed with SIGKILL | 20/20 returned with the same Niri PID and terminal window ID and PID |
+| Recovery time | 1.194–3.630 s, median 3.4835 s including retry delay and polling |
+| Login to bar and dock | 2.63846 s, one sample from logind session creation |
+| Memory after 5 min idle following recovery and frame tests | 660.5 MiB, one scheduled reading of MemTotal minus MemAvailable |
+| GTK callback interval | 17.543–21.283 ms for run medians, median 18.92325 ms |
+| 95th percentile callback interval | 24.898–29.830 ms, median 26.6335 ms |
+| Smoke test before and after recovery | Nonblank screenshot, 95/95 handlers, bar and dock, session services, zero failed units |
+| Migration | Preserved valid 0.8 preferences, backed up malformed data, guarded future versions |
+
+Each GTK run discarded 30 warm-up frames and recorded 300 intervals. Two warm-up runs preceded the ten recorded runs. This measures callback timing in a moving GTK window. A physical display could present frames at different times. Proposed regression limits for this VM are 800 MiB idle, 4 s to layers, 25 ms median callback interval, 35 ms median of p95s, and 20 recoveries with no lost test windows within 5 s each. These initial budgets need repeated boot data before use as release gates.
+
+D4 audio routing moved three streams from sink 49 to virtual sink 109. Scaling rolled back from 125% to 100%. The local Firefox share received 80 decoded frames at capture. Firefox opened a local PDF via the picker. D5 light and dark screenshots included Thunar, FeatherPad, Firefox and Drift. The editor was reopened to refresh its document color. D6 the build checked 45 executable paths and the desktop verified 95 associations. D7 keyboard input produced नमस्ते سلام 你好, contrast and mirroring switched, AT-SPI registered document focus and the session monitor captured 18.58 s of audio at −19.8 dB mean with Orca running. Human speech assessment and hardware checks remain open.
+
+Run `test-migration` in the lab. On a new live desktop, use `drift-qa smoke`, `drift-qa frames` and `drift-qa memory`. To reproduce recovery, open a terminal in a disposable VirtualBox live session, close private work and run `drift-qa recover-in-test-vm`. It forcibly stops the main shell process twenty times. Run smoke again. The private runtime directory `$XDG_RUNTIME_DIR/drift-quality` holds checks.jsonl, the latest screenshot and frame intervals. The service journal records restart reasons. Smoke captures the whole display and overwrites its previous screenshot. Save results before shutdown if needed. The separate desktop-probe script runs without Niri and supports login, memory and frames.

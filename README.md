@@ -1,13 +1,15 @@
 # MYOS
 this is my new linux kernel based distros ,used arch os.
 
-## MyOS Drift Live 0.8
+## MyOS Drift Live 0.9
 
 Drift is a live Arch Linux desktop built with Niri and Quickshell. This repository contains the desktop source, live image profile and test notes. Building the ISO requires the prepared lab environment described below.
 
 [Live USB guide](LIVE-USE.md) · [Test results](TESTING.md) · [Known issues](BUGS.md)
 
 Press **Super + U** for Access & languages or **Super + Alt + S** for Orca after reaching the desktop. See the live guide for keyboard navigation, contrast, text size, motion and multilingual typing.
+
+Run `drift-qa smoke` on a clean live desktop for a local screenshot and service checks. The desktop test log describes the opt-in recovery test. `build-live` automates a fresh lab build. `repack-09` is specific to the 0.8 base and takes the previous source directory at 62a1037, the verified 0.8 ISO and a new work directory. It reuses the original kernel and initramfs. Use a fresh build for package or boot changes.
 
 ## Build in MyOS-D2-lab
 
@@ -44,10 +46,10 @@ Applications have final control of their content. Close and reopen the editor af
 - [Known bugs and follow-up](BUGS.md)
 - [Package versions](pkglist.x86_64.txt)
 
-The tested image is `myos-drift-live-0.8-x86_64.iso` checked at `11bca40` with 714 packages. Size 2,645,000,192 bytes. SHA-256 follows.
+The tested image is `myos-drift-live-0.9-x86_64.iso` checked at `15bd90f` with 714 packages. Size 2,645,000,192 bytes. SHA-256 follows.
 
 ```text
-3b1e1771f46ea04d5211d9ccf4634921b7db0a6ea667c982922ad491d8230ef7
+de84c5445770f448be1681098afd82a969170c9baac56444fb9b746aebb7c3ea
 ```
 
 Keep this version separate from the installed desktop. The `myos.login=1` switch is a live media option, and passwords are deliberately temporary. Never copy the live console or password setup into an installed system. Do not treat a live screen lock as disk encryption or physical access protection.
