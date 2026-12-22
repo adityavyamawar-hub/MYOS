@@ -57,6 +57,10 @@ def outputs(ipc):
         return []
 
 
+ACCESS_ENV = {"QT_LINUX_ACCESSIBILITY_ALWAYS_ON":"1", "GTK_IM_MODULE":"fcitx",
+              "QT_IM_MODULE":"fcitx", "XMODIFIERS":"@im=fcitx"}
+
+
 def start(software):
     global session
     mode = "software" if software else "native"
@@ -65,6 +69,7 @@ def start(software):
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "NIRI_SOCKET"):
         env.pop(key, None)
     env["MYOS_PROTECTED"] = "1" if "myos.login=1" in Path("/proc/cmdline").read_text().split() else "0"
+    env.update(ACCESS_ENV)
     env.update(SAL_USE_VCLPLUGIN="gtk3",QT_QPA_PLATFORMTHEME="qt6ct", XCURSOR_THEME="Adwaita", XCURSOR_SIZE="24")
     cmd = ["/usr/bin/niri", "--session"]
     if software:
@@ -99,7 +104,7 @@ def start(software):
             if not (runtime / display).is_socket():
                 continue
             # The nested compositor has a different Wayland socket from Cage.
-            values = {"WAYLAND_DISPLAY": display, "NIRI_SOCKET": str(sock),
+            values = {**ACCESS_ENV, "WAYLAND_DISPLAY": display, "NIRI_SOCKET": str(sock),
                       "MYOS_PROTECTED": env["MYOS_PROTECTED"], "MYOS_GRAPHICS": mode, "XDG_CURRENT_DESKTOP": "niri",
                       "XDG_SESSION_TYPE": "wayland", "SAL_USE_VCLPLUGIN":"gtk3", "QT_QPA_PLATFORMTHEME":"qt6ct",
                       "XCURSOR_THEME":"Adwaita", "XCURSOR_SIZE":"24"}

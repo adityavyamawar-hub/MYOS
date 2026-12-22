@@ -3,6 +3,7 @@ mkdir -p usr/share/glib-2.0/schemas
 cat >usr/share/glib-2.0/schemas/90_drift.gschema.override <<'END'
 [org.gnome.desktop.interface]
 color-scheme='prefer-dark'
+toolkit-accessibility=true
 icon-theme='Adwaita'
 END
 install -Dm644 "$source_dir/base.kdl" usr/share/myos-drift/base.kdl
@@ -147,3 +148,45 @@ printf '%s\n' 'XEyes*shapeWindow: false' >etc/skel/.Xdefaults
 
 # A real first document for the viewer, also available without networking.
 rsvg-convert --format pdf -o "etc/skel/Documents/Drift shortcuts.pdf" "$source_dir/shortcuts.svg"
+
+install -Dm755 "$source_dir/drift-access" usr/bin/drift-access
+cat >usr/share/applications/drift-access.desktop <<'END'
+[Desktop Entry]
+Type=Application
+Name=Access & Languages
+Comment=Screen reader, text size, contrast, motion and typing
+Keywords=Orca;Accessibility;Fcitx;Arabic;Hindi;Chinese;Keyboard;RTL;
+Exec=/usr/bin/drift-access
+Icon=preferences-desktop-accessibility
+Categories=Settings;Accessibility;
+END
+mkdir -p etc/skel/.config/fcitx5
+cat >etc/skel/.config/fcitx5/profile <<'END'
+[Groups/0]
+Name=Drift
+Default Layout=us
+DefaultIM=pinyin
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=pinyin
+Layout=
+
+[GroupOrder]
+0=Drift
+END
+cat >etc/systemd/user/drift-input.service <<'END'
+[Unit]
+Description=Drift multilingual input
+After=niri.service
+PartOf=niri.service graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+[Service]
+ExecStart=/usr/bin/fcitx5 -D
+Restart=on-failure
+RestartSec=5
+END
+ln -s ../drift-input.service etc/systemd/user/niri.service.wants/

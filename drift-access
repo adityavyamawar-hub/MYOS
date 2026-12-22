@@ -1,0 +1,147 @@
+#!/usr/bin/python
+"""Drift access settings. Use native GTK controls to expose roles and states to AT-SPI."""
+import json
+from pathlib import Path
+import subprocess as sp
+import sys
+import gi
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk, Gdk, Gio, GLib
+
+path=Path.home()/".config/drift/style.json"
+def state():
+    try:
+        return json.loads(path.read_text())
+    except (OSError,ValueError):
+        return {}
+
+def reading():
+    return sp.run(["systemctl","--user","is-active","--quiet","orca.service"]).returncode==0
+
+def reader(start):
+    settings=Gio.Settings.new("org.gnome.desktop.a11y.applications")
+    sp.run(["systemctl","--user","start" if start else "stop","orca.service"],
+           timeout=15,check=True)
+    settings.set_boolean("screen-reader-enabled", start)
+    Gio.Settings.sync()
+
+if sys.argv[1:]==["reader"]:
+    reader(not reading())
+    sys.exit(0)
+
+class Access(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.myos.DriftAccess")
+        self.window=None
+
+    def do_activate(self):
+        if self.window:
+            self.window.present()
+            return
+        self.window=w=Gtk.ApplicationWindow(application=self,title="Access & languages")
+        w.set_default_size(650,610)
+        w.set_name("access")
+        w.connect("key-press-event",self.key)
+        scroll=Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC)
+        w.add(scroll)
+        box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10,margin=22)
+        scroll.add(box)
+        def label(text,css):
+            line=Gtk.Label(label=text,xalign=0,wrap=True,max_width_chars=55)
+            line.get_style_context().add_class(css)
+            box.pack_start(line,False,False,0)
+            return line
+        label("MYOS    /    DRIFT     •     SUPER + U","mark")
+        label("Access & languages","title")
+        label("Tab moves between controls. Space changes a setting. Escape closes this window.","note")
+        grid=Gtk.Grid(column_spacing=10,row_spacing=8,column_homogeneous=True)
+        box.pack_start(grid,False,False,0)
+        self.buttons={}
+        for i,(key,name) in enumerate((
+            ("reader","Screen _reader"),("large","_Large text"),
+            ("high","_High contrast"),("still","Reduced _motion"),
+            ("world","_World keyboards"),("rtl","Right-to-left _view"))):
+            btn=Gtk.ToggleButton.new_with_mnemonic(name)
+            btn.connect("clicked",self.change,key)
+            grid.attach(btn,i%2,i//2,1,1)
+            self.buttons[key]=btn
+        self.hint=label("","note")
+        self.input=Gtk.Entry(placeholder_text="Try typing here    •    हिन्दी    العربية    中文")
+        self.input.get_accessible().set_name("Typing practice")
+        box.pack_start(self.input,False,False,0)
+        actions=Gtk.Grid(column_spacing=8,column_homogeneous=True)
+        box.pack_start(actions,False,False,0)
+        for i,(name,cmd) in enumerate((("_Input methods","fcitx5-configtool"),("_Files","thunar"),("Res_et view","reset-access"))):
+            b=Gtk.Button.new_with_mnemonic(name)
+            b.connect("clicked",self.action,cmd)
+            actions.attach(b,i,0,1,1)
+        self.status=label("Super + Alt + S toggles Orca. Alt + T focuses typing practice.","note")
+        self.provider=Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),self.provider,800)
+        self.refresh()
+        w.show_all()
+        self.buttons["reader"].grab_focus()
+        w.present()
+        w.connect("focus-in-event",self.on_focus)
+
+    def on_focus(self,*args):
+        self.refresh()
+        return False
+
+    def key(self,w,event):
+        if event.keyval==Gdk.KEY_Escape:
+            w.close()
+            return True
+        if event.state & Gdk.ModifierType.MOD1_MASK and event.keyval==Gdk.KEY_t:
+            self.input.grab_focus()
+            return True
+        return False
+
+    def refresh(self):
+        s=state()
+        self.syncing=True
+        s["reader"]=reading()
+        for k,b in self.buttons.items():
+            b.set_active(bool(s.get(k)))
+        self.syncing=False
+        Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL if s.get("rtl") else Gtk.TextDirection.LTR)
+        layouts="US English, Hindi, Arabic, Russian" if s.get("world") else "US English, UK English, German, Hindi"
+        self.hint.set_text(layouts+"\nSuper + Shift + Space cycles layouts. Ctrl + Space switches Pinyin in supported apps.")
+        accent=s.get("accent","#e0c56d")
+        base=s.get("base","#152939")
+        ink=s.get("ink","#f1f7fb")
+        raised=s.get("raised","#213b4c")
+        on=s.get("on","#122231")
+        self.provider.load_from_data(f"""
+        #access {{ background-image:linear-gradient(to bottom,{raised},{base}); color:{ink}; }}
+        #access .mark {{ color:{accent}; font-weight:bold; letter-spacing:2px; }}
+        #access .title {{ font-size:1.7em; font-weight:bold; }}
+        #access button, #access entry {{ min-height:34px; padding:5px; border-radius:14px;
+            background-image:none; background-color:alpha({ink},0.08); border:1px solid alpha({ink},0.45); color:{ink}; }}
+        #access button:checked {{ background-color:{accent}; color:{on}; }}
+        #access button:focus, #access entry:focus {{ outline:3px solid {accent}; outline-offset:-3px; }}
+        #access button:checked:focus {{ outline-color:{on}; outline-offset:-6px; }}
+        """.encode())
+
+    def change(self,b,key):
+        if self.syncing:
+            return
+        try:
+            if key=="reader":
+                reader(b.get_active())
+            else:
+                sp.run(["drift-theme",key],check=True,timeout=10,stdout=sp.DEVNULL)
+            self.status.set_text(b.get_label().replace("_","")+(" on" if b.get_active() else " off") if key!="reset-access" else "View reset")
+        except (OSError,sp.SubprocessError):
+            self.status.set_text("Change failed. Check the session and try again.")
+        self.refresh()
+
+    def action(self,b,cmd):
+        if cmd=="reset-access":
+            self.change(b,cmd)
+
+        else:
+            sp.Popen([cmd])
+
+sys.exit(Access().run(sys.argv))

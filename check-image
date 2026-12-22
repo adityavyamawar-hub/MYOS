@@ -35,7 +35,7 @@ echo "Public shell, session, lock and login files match. Live and root passwords
 test -x "$root/usr/lib/glycin-loaders/2+/glycin-heif"
 chroot "$root" /usr/bin/ldd '/usr/lib/glycin-loaders/2+/glycin-heif' | grep -F libheif.so
 count=0
-for f in drift-defaults mpv libreoffice 7z firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send wl-copy wl-paste wf-recorder ffprobe playerctl powerprofilesctl xeyes xwayland-satellite Xwayland; do
+for f in drift-access orca spd-say espeak-ng fcitx5 fcitx5-configtool drift-defaults mpv libreoffice 7z firefox foot thunar featherpad gnome-calculator evince xfce4-taskmanager ristretto file-roller gnome-software flatpak swaylock swayidle nm-applet nmcli nmtui nm-connection-editor bluetoothctl blueman-manager brightnessctl pipewire wireplumber wpctl pavucontrol notify-send wl-copy wl-paste wf-recorder ffprobe playerctl powerprofilesctl xeyes xwayland-satellite Xwayland; do
     chroot "$root" /usr/bin/test -x "/usr/bin/$f" || { echo "Missing $f"; exit 1; }
     count=$((count+1))
 done

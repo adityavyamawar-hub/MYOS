@@ -8,6 +8,7 @@ Sheet {
     centered:true; boxWidth:704; boxHeight:558
     readonly property int count: grid.count
     readonly property var art: ({
+        "drift-access":["Access & languages","\uf29a",Tint.icon("#94e9df","#086456")],
         "thunar":["Files","\uf07c",Tint.icon("#81ccff","#146997")],
         "firefox":["Firefox","\uf269",Tint.icon("#ffae77","#9e4b1b")],
         "featherpad":["Text Editor","\uf044",Tint.icon("#96e6d2","#147465")],

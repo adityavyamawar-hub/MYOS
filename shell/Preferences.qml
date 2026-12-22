@@ -351,6 +351,11 @@ Sheet {
                     Column {
                         visible:prefs.page==="keyboard"; width:parent.width; spacing:Tint.gap
                         Tile {
+                            Heading { text:"Access & languages" }
+                            Chip { label:"Open access settings   ·   Super + U"; onHit:prefs.launch("drift-access") }
+                            Hint { text:"Super + Alt + S toggles the Orca screen reader." }
+                        }
+                        Tile {
                             Heading { text:"Input layout" }
                             Repeater {
                                 model:prefs.dataSet.names || []

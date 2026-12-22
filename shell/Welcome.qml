@@ -15,9 +15,9 @@ PanelWindow {
     exclusionMode:ExclusionMode.Ignore
     margins { top:Math.max(92,(screen?.height ?? 800)*0.18); left:Math.min(94,(screen?.width ?? 1024)*0.065) }
     color:"transparent"
-    implicitWidth:356; implicitHeight:296
+    implicitWidth:356; implicitHeight:328
     Glass {
-        width:350; height:279; radius:29
+        width:350; height:314; radius:29
         gradient: Gradient {
             GradientStop {position:0; color:Tint.fog}
             GradientStop {position:1; color:Tint.quiet}
@@ -30,5 +30,6 @@ PanelWindow {
         Text { font.family:Tint.face; x:27; y:164; width:297; wrapMode:Text.Wrap; text:welcome.protectedLogin?"Super + L locks this session. Save files to another drive before shutting down.":"Live session  ·  Save files to another drive before you shut down."; font.pixelSize:14; color:Tint.secondary }
         Chip { x:24; y:220; width:144; height:39; filled:true; icon:"\uf00a"; label:"All apps"; onHit:welcome.apps() }
         Chip { x:179; y:220; width:145; height:39; icon:"\uf1de"; label:"Controls"; onHit:welcome.center() }
+        Chip { x:24; y:266; height:34; width:300; label:"Access & languages    ·    Super + U"; onHit:{ welcome.dismiss(); Quickshell.execDetached(["drift-access"]) } }
     }
 }
