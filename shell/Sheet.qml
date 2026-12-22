@@ -21,11 +21,13 @@ PanelWindow {
         MouseArea { anchors.fill: parent; onClicked: sheet.visible = false }
         Glass {
             id: body
+            LayoutMirroring.enabled: Tint.rtl
+            LayoutMirroring.childrenInherit: true
             focus: true
             Keys.onEscapePressed: sheet.visible = false
             width: Math.min(sheet.boxWidth, parent.width-24)
             height: Math.min(sheet.boxHeight, parent.height-34)
-            x: sheet.centered ? (parent.width-width)/2 : parent.width-width-16
+            x: sheet.centered ? (parent.width-width)/2 : Tint.rtl ? 16 : parent.width-width-16
             y: sheet.centered ? (parent.height-height)/2 : Math.min(65, parent.height-height-12)
             MouseArea { anchors.fill: parent }
         }

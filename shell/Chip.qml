@@ -6,13 +6,14 @@ Rectangle {
     property bool filled: false
     property color ink: filled ? Tint.contrast : Tint.text
     property color tone: Tint.accent
-    property int size: 14
+    property int size: Tint.large ? 17 : 14
     signal hit()
     implicitWidth: Math.max(34, content.width + (label ? 24: 12))
     implicitHeight: 36
     radius: Math.min(Tint.buttonRadius,height/2)
     color: filled ? (mouse.containsMouse ? Qt.lighter(tone,1.08) : tone) : mouse.containsMouse || activeFocus ? Tint.hover : Tint.chip
-    border.color: activeFocus ? tone : filled ? "transparent" : Tint.line
+    border.width: activeFocus ? 3 : 1
+    border.color: activeFocus ? (filled ? Tint.contrast : tone) : filled ? "transparent" : Tint.line
     Behavior on color { ColorAnimation { duration: Tint.motion } }
     opacity: enabled ? 1 : 0.52
     activeFocusOnTab: true
@@ -20,6 +21,7 @@ Rectangle {
     Accessible.name: label || icon
     Accessible.onPressAction: hit()
     Keys.onReturnPressed: hit()
+    Keys.onEnterPressed: hit()
     Keys.onSpacePressed: hit()
     Row {
         id: content

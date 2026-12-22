@@ -54,6 +54,8 @@ Sheet {
     Glyph { x:27; y:30; text:"\uf002" }
     TextInput {
         id:search
+        Accessible.name:"Search applications"
+        Accessible.description:grid.currentItem?.modelData.name || "No results"
         x:64; y:19; height:42; width:parent.width-165; color:Tint.text; font.pixelSize:20
         clip:true; verticalAlignment:TextInput.AlignVCenter; selectByMouse:true
         Text { visible:!search.text && !search.preeditText; anchors.verticalCenter:parent.verticalCenter; font:search.font; text:"Search apps"; color:Tint.secondary }
@@ -74,17 +76,21 @@ Sheet {
         model:overlay.apps.filter(a=>[overlay.artOf(a)[0],a.name,a.genericName,a.comment,a.id,...(a.keywords||[])].join(" ").toLowerCase().includes(search.text.toLowerCase()))
         delegate: Rectangle {
             id:app
+            Accessible.role: Accessible.Button
+            Accessible.name: overlay.artOf(modelData)[0]
+            Accessible.onPressAction: overlay.open(modelData)
             required property var modelData
             width:grid.cellWidth-4; height:grid.cellHeight-3; radius:Tint.cardRadius
             color:hot.containsMouse?Tint.hover:GridView.isCurrentItem?Tint.wash:"transparent"
-            border.color:GridView.isCurrentItem?Tint.line:"transparent"
+            border.width:GridView.isCurrentItem?2:0
+            border.color:GridView.isCurrentItem?Tint.accent:"transparent"
             Rectangle {
                 anchors.horizontalCenter:parent.horizontalCenter; y:10
                 width:50; height:48; radius:15
                 color:Qt.alpha(overlay.artOf(app.modelData)[2],0.13)
                 Glyph { anchors.centerIn:parent; font.pixelSize:28; text:overlay.artOf(app.modelData)[1]; color:overlay.artOf(app.modelData)[2] }
             }
-            Text { font.family:Tint.face; x:3; y:63; width:parent.width-6; horizontalAlignment:Text.AlignHCenter; font.pixelSize:13; font.weight:Font.Medium; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight; textFormat:Text.PlainText; text:overlay.artOf(app.modelData)[0]; color:Tint.text }
+            Text { font.family:Tint.face; x:3; y:63; width:parent.width-6; horizontalAlignment:Text.AlignHCenter; font.pixelSize:Tint.large?16:13; font.weight:Font.Medium; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight; textFormat:Text.PlainText; text:overlay.artOf(app.modelData)[0]; color:Tint.text }
             MouseArea { id:hot; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:overlay.open(app.modelData) }
         }
         Text { font.family:Tint.face; visible:grid.count===0; text:"No matching apps"; color:Tint.secondary; anchors.centerIn:parent; font.pixelSize:17 }

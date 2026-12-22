@@ -17,14 +17,14 @@ Singleton {
     readonly property color base: values.base || "#152939"
     readonly property color raised: values.raised || "#213b4c"
     readonly property color field: values.field || "#10222f"
-    readonly property color top: Qt.alpha(raised, 0.956)
-    readonly property color bottom: Qt.alpha(base, 0.946)
-    readonly property color fog: Qt.alpha(raised, light ? 0.90 : 0.82)
+    readonly property color top: high ? raised : Qt.alpha(raised, 0.956)
+    readonly property color bottom: high ? base : Qt.alpha(base, 0.946)
+    readonly property color fog: high ? raised : Qt.alpha(raised, light ? 0.90 : 0.82)
     readonly property color quiet: Qt.alpha(base, light ? 0.93 : 0.88)
-    readonly property color rim: light ? "#d6ffffff" : "#619bb7c9"
-    readonly property color line: Qt.alpha(text,light ? 0.16 : 0.20)
+    readonly property color rim: high ? text : light ? "#d6ffffff" : "#619bb7c9"
+    readonly property color line: high ? text : Qt.alpha(text,light ? 0.16 : 0.20)
     readonly property color wash: Qt.alpha(accent,light ? 0.11 : 0.16)
-    readonly property color panel: light ? "#b4ffffff" : "#13d8eaff"
+    readonly property color panel: high ? base : light ? "#b4ffffff" : "#13d8eaff"
     readonly property color hover: Qt.alpha(accent,light ? 0.16 : 0.22)
     readonly property color chip: Qt.alpha(text,light ? 0.075 : 0.09)
     readonly property color rail: light ? "#1841677b" : "#30031220"
@@ -37,7 +37,10 @@ Singleton {
     readonly property int cardRadius: 18
     readonly property int panelRadius: 26
     readonly property int buttonRadius: 14
-    readonly property int motion: 145
+    readonly property int motion: values.still ? 0 : 145
+    readonly property bool rtl: !!values.rtl
+    readonly property bool large: !!values.large
+    readonly property bool high: !!values.high
     readonly property string face: "Adwaita Sans"
     function tone(name) { return values.swatches?.[name] ?? accent }
     function icon(dark, bright) { return light ? bright : dark }

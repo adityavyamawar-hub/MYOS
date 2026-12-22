@@ -100,12 +100,12 @@ Sheet {
         onTriggered: Quickshell.execDetached(["niri","msg","action",action])
     }
     component Heading: Text { font.family:Tint.face;
-        textFormat: Text.PlainText; color:Tint.text; font.pixelSize:16; font.weight:Font.DemiBold
+        textFormat: Text.PlainText; color:Tint.text; font.pixelSize:Tint.large?20:16; font.weight:Font.DemiBold
         width:parent.width; elide: Text.ElideRight
     }
     component Hint: Text { font.family:Tint.face;
         textFormat: Text.PlainText; color:Tint.secondary; width:parent.width
-        wrapMode:Text.Wrap; font.pixelSize:14; lineHeight:1.15
+        wrapMode:Text.Wrap; font.pixelSize:Tint.large?18:14; lineHeight:1.15
     }
     component Tile: Rectangle {
         width:parent.width; height:contents.implicitHeight+32; radius:Tint.cardRadius
@@ -128,7 +128,7 @@ Sheet {
             }
         }
         Rectangle {
-            width:prefs.side; anchors.top:parent.top; anchors.bottom:parent.bottom; radius:24
+            x:Tint.rtl ? parent.width-width : 0; width:prefs.side; anchors.top:parent.top; anchors.bottom:parent.bottom; radius:24
             color:Tint.rail
             Image { x:21; y:29; width:26; height:26; source:Tint.light ? "drift-day.svg" : "drift.svg" }
             Text { font.family:Tint.face; x:57; y:33; text:"DRIFT"; font.pixelSize:14; font.weight:Font.Bold; font.letterSpacing:3; color:prefs.gold; visible:prefs.side>100 }
@@ -152,12 +152,24 @@ Sheet {
             Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"Live USB    •    0.8"; font.pixelSize:13 }
         }
         Item {
-            x:prefs.side+24; y:21; width:parent.width-x-24; height:parent.height-38
+            x:Tint.rtl?24:prefs.side+24; y:21; width:parent.width-prefs.side-48; height:parent.height-38
             Text { font.family:Tint.face; y:3; text:prefs.sections[prefs.pageIndex][1]; font.pixelSize:26; font.weight:Font.DemiBold; color:Tint.text }
             Chip { x:parent.width-83; icon:"\uf021"; Accessible.name:"Refresh"; onHit:{prefs.problem="";prefs.refresh()} }
             Chip { x:parent.width-36; icon:"\uf00d"; Accessible.name:"Close settings"; onHit:prefs.visible=false }
             Flickable {
-                id:scroll; y:58; width:parent.width; height:parent.height-y
+                id:scroll; y:58;
+                Connections {
+                    target:main.Window.window
+                    function onActiveFocusItemChanged() {
+                        let item=main.Window.window?.activeFocusItem
+                        let p=item
+                        while (p && p!==body) p=p.parent
+                        if (!p) return
+                        let y=item.mapToItem(body,0,0).y
+                        if (y<scroll.contentY || y+item.height>scroll.contentY+scroll.height)
+                            scroll.contentY=Math.max(0,Math.min(y-12,scroll.contentHeight-scroll.height))
+                    }
+                } width:parent.width; height:parent.height-y
                 contentWidth:width; contentHeight:body.implicitHeight+12; clip:true; boundsBehavior:Flickable.StopAtBounds
                 Column {
                     id:body; width:scroll.width; spacing:Tint.gap

@@ -98,6 +98,13 @@ def apply(cmd="sync", value=None):
         if cmd=="editor":
             editor_palette(interface.get_string("color-scheme")=="prefer-light")
             return
+        features = ("large","high","still","rtl","world")
+        prefs = {key:bool(current.get(key,False)) for key in features}
+        if cmd in features:
+            prefs[cmd] = not prefs[cmd]
+        elif cmd=="reset-access":
+            prefs=dict.fromkeys(features,False)
+        size = 13 if prefs["large"] else 10
         palettes = colors()
         choice = value if cmd=="accent" else current.get("choice","Wallpaper")
         if choice not in palettes:
@@ -119,7 +126,12 @@ def apply(cmd="sync", value=None):
             ("#f1f7fb","#bbd0de","#152939","#213b4c","#10222f","#3d5565","#294555"))
         on = "#ffffff" if light else "#122231"
         theme = "Drift-"+choice+"-"+mode
-        style = {"light":light, "choice":choice, "dim":dim,"accent":accent,"on":on,
+        if prefs["high"]:
+            accent, on, ink, base = ("#003399","#ffffff","#000000","#ffffff") if light else ("#ffec54","#000000","#ffffff","#000000")
+            raised=field=button=base
+            edge=muted=ink
+            theme+="-Contrast"
+        style = {**prefs,"light":light, "choice":choice, "dim":dim,"accent":accent,"on":on,
                  "ink":ink, "muted":muted,"base":base,"raised":raised,"field":field,
                  "edge":edge,"button":button,"swatches":{k:p[mode] for k,p in palettes.items()}}
         # Named GTK themes make open clients reload both the base and accent.
@@ -153,7 +165,9 @@ button:hover, entry:focus {{border-color:{accent};}}
         interface.set_string("gtk-theme",theme)
         interface.set_string("icon-theme","Adwaita")
         interface.set_string("cursor-theme","Adwaita")
-        interface.set_string("font-name","Adwaita Sans 10")
+        interface.set_string("font-name",f"Adwaita Sans {size}")
+        interface.set_boolean("toolkit-accessibility",True)
+        interface.set_boolean("enable-animations",not prefs["still"])
         Gio.Settings.sync()
         # QPalette::ColorRole in qt6/QtGui/qpalette.h (including Accent).
         roles=[ink,button,raised,raised,edge,edge,ink,"#ffffff",ink,field,base,"#101b22",
@@ -170,10 +184,10 @@ custom_palette=true
 icon_theme=Adwaita
 style=Fusion
 [Fonts]
-fixed="DejaVu Sans Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-general="Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+fixed="DejaVu Sans Mono,{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+general="Adwaita Sans,{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 """)
-        put(conf/"foot"/"foot.ini", f"""font=DejaVu Sans Mono:size=11
+        put(conf/"foot"/"foot.ini", f"""font=DejaVu Sans Mono:size={size+1}
 pad=18x18
 initial-window-size-pixels=668x360
 initial-color-theme={mode}
@@ -200,7 +214,11 @@ alpha=0.98
         except (OSError, UnicodeError) as error:
             print("Editor preference unchanged:",error,file=sys.stderr)
         if re.fullmatch(r"#[0-9A-Fa-f]{6}",accent):
-            put(folder/"focus.kdl",f'layout {{\n    focus-ring {{\n        active-color "{accent}"\n    }}\n}}\n')
+            layout = "us,in,ara,ru" if prefs["world"] else "us,gb,de,in"
+            kdl = 'input { keyboard { xkb { layout "' + layout + '"; }; }; }\n'
+            if prefs["still"]:
+                kdl += 'animations { off; }\n'
+            put(folder/"focus.kdl",kdl+f'layout {{\n    focus-ring {{\n        active-color "{accent}"\n    }}\n}}\n')
         put(state,json.dumps(style,sort_keys=True))
         if current.get("light") != light:
             terminals(light)
