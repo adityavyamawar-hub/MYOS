@@ -18,8 +18,10 @@ Sheet {
     property var selected: null
     property string page: "main"
     property string error: ""
-    boxWidth: 396
-    boxHeight: 518
+    required property var notifications
+    Shortcut { sequence:"Ctrl+D"; enabled:center.visible && center.page==="main"; onActivated:center.notifications.silence() }
+    boxWidth: 416
+    boxHeight: 534
     onWifiChanged: {
         if (wifi) wifi.scannerEnabled=visible && page==="wifi"
         selected=null; password.clear(); error=""
@@ -68,6 +70,7 @@ Sheet {
         border.color:ink
         radius:Tint.cardRadius; height:85
         color:active?Tint.accent:Tint.panel
+        Behavior on color { ColorAnimation { duration:Tint.motion } }
         property color ink: active?Tint.contrast:Tint.text
         Glyph { x:15; y:12; text:parent.symbol; color:parent.ink; font.pixelSize:23 }
         Label { x:15; y:42; text:parent.title; font.weight:Font.DemiBold; color:parent.ink }
@@ -88,37 +91,44 @@ Sheet {
         signal change(int v)
         signal shortcut()
         height:68; radius:Tint.cardRadius; color:Tint.panel; width:parent.width
-        Chip { x:11; y:13; height:42; width:43; icon:parent.symbol; onHit:parent.shortcut() }
+        Chip { Accessible.name:parent.title; enabled:parent.value>=0; x:11; y:13; height:42; width:43; icon:parent.symbol; onHit:parent.shortcut() }
         Label { x:67; y:12; width:parent.width-131; text:parent.title; font.weight:Font.DemiBold }
         Label { anchors.right:parent.right; anchors.rightMargin:16; y:12; text:parent.value>=0 ? parent.value+"%" : ""; color:Tint.accent }
         Label { x:67; y:36; visible:parent.value<0; text:parent.subtitle; font.pixelSize:12; color:Tint.secondary }
         Rectangle {
-            id: track; x:67; y:43; width:parent.width-86; height:6; radius:3; color:Tint.line; visible:parent.value>=0
+            id: track
+            activeFocusOnTab:true
+            Accessible.role:Accessible.Slider
+            Accessible.name:parent.title+' '+parent.value+'%'
+            Keys.onLeftPressed:parent.change(Math.max(0,parent.value-5))
+            Keys.onRightPressed:parent.change(Math.min(100,parent.value+5))
+            border.width:activeFocus?2:0; border.color:Tint.text
+            x:67; y:43; width:parent.width-86; height:6; radius:3; color:Tint.line; visible:parent.value>=0
             Rectangle { width:parent.width*Math.min(100,Math.max(0,parent.parent.value))/100; height:6; radius:3; color:Tint.accent
                 Rectangle { x:parent.width-6; y:-4; width:14; height:14; radius:7; color:Tint.text }
             }
             MouseArea {
                 anchors.fill:parent; anchors.topMargin:-11; anchors.bottomMargin:-11
                 cursorShape:Qt.PointingHandCursor
-                onPressed: track.parent.change(Math.round(100*mouseX/width))
-                onPositionChanged: if (pressed) track.parent.change(Math.round(100*mouseX/width))
+                onPressed: track.parent.change(Math.min(100,Math.max(0,Math.round(100*mouseX/width))))
+                onPositionChanged: if (pressed) track.parent.change(Math.min(100,Math.max(0,Math.round(100*mouseX/width))))
             }
         }
     }
-    Label { x:22; y:22; text: center.page==="main"?"Control center":center.page==="wifi"?"Network":"Bluetooth"; font.pixelSize:23; font.weight:Font.DemiBold }
+    Label { x:22; y:22; text: center.page==="main"?"Quick settings":center.page==="wifi"?"Network":"Bluetooth"; font.pixelSize:23; font.weight:Font.DemiBold }
     Chip { Accessible.name:center.page==="main"?"Close controls":"Back"; x:parent.width-57; y:18; icon:center.page==="main"?"\uf00d":"\uf060"; onHit:if (center.page==="main") center.visible=false; else center.page="main" }
     Flickable {
         visible:center.page==="main"
         x:18; y:70; width:parent.width-36; height:parent.height-y-14; clip:true; contentHeight:stack.height
         Column {
-            id:stack; width:parent.width; spacing:11
+            id:stack; width:parent.width; spacing:9
             Row {
                 width:parent.width; spacing:10
                 DeviceTile {
-                    width:(parent.width-10)/2; title:"Wi-Fi"; symbol:"\uf1eb"
+                    width:(parent.width-10)/2; title:center.wifi?"Wi-Fi":"Network"; symbol:center.wifi?"\uf1eb":"\uf0ac"
                     available:!!center.wifi && Networking.wifiHardwareEnabled
                     active:available && Networking.wifiEnabled
-                    stateText:!center.wifi?center.link+" · No radio":!available?"Hardware blocked":active?(center.wifi.networks.values.find(n=>n.connected)?.name || "On"):"Off"
+                    stateText:!center.wifi?center.link:!available?"Hardware blocked":active?(center.wifi.networks.values.find(n=>n.connected)?.name || "On"):"Off"
                     onTurn: Networking.wifiEnabled=!Networking.wifiEnabled
                     onDetails:center.page="wifi"
                 }
@@ -129,6 +139,11 @@ Sheet {
                     onTurn:center.bt.enabled=!center.bt.enabled
                     onDetails:center.page="bt"
                 }
+            }
+            Row {
+                width:parent.width; spacing:10
+                Chip { width:(parent.width-10)/2; height:41; size:14; icon:"\uf186"; label:center.notifications.quiet?"Quiet mode on":"Do not disturb"; filled:center.notifications.quiet; onHit:center.notifications.silence() }
+                Chip { width:(parent.width-10)/2; height:41; size:14; icon:"\uf042"; label:Tint.light?"Use dark mode":"Use light mode"; onHit:center.app(["drift-theme","mode","toggle"]) }
             }
             Meter {
                 title:levels.muted?"Muted":"Volume"; symbol:levels.muted?"\uf026":"\uf028"; value:levels.volume; subtitle:"No sound output"

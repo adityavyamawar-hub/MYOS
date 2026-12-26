@@ -11,16 +11,15 @@ Scope {
         recent?.name === "NetworkManager Applet" && recent.title === "Disconnected") recent = null
     property var log: []
     property bool quiet: false
-    property int unread: 0
+    readonly property int unread: log.filter(item => item.unread).length
     property var recent: null
     property alias visible: inbox.visible
     function received(n) {
         n.tracked = true
-        const data = {key:n.id, name:n.appName.slice(0,90) || "Notification", title:n.summary.slice(0,250),
+        const data = {key:n.id, unread:!inbox.visible, urgent:n.urgency === NotificationUrgency.Critical, name:n.appName.slice(0,90) || "Notification", title:n.summary.slice(0,250),
                       body:n.body.slice(0,1200), time:Qt.formatTime(new Date(),"hh:mm")}
         let keep = log.filter(item => item.key !== n.id)
         if (!n.transient) {
-            if (keep.length === log.length && !inbox.visible) unread = Math.min(50,unread+1)
             keep.unshift(data)
         }
         while (keep.length > 50) dismiss(keep.pop().key)
@@ -38,10 +37,10 @@ Scope {
         if (recent && recent.key === key) recent = null
     }
     function clearAll() {
-        recent=null; log=[]; unread=0
+        recent=null; log=[]
         for (const n of server.trackedNotifications.values.slice()) n.dismiss()
     }
-    function silence() { quiet = !quiet; if (quiet) recent=null }
+    function silence() { quiet = !quiet; if (quiet && !recent?.urgent) recent=null }
     NotificationServer {
         id: server
         bodySupported: true
@@ -66,24 +65,28 @@ Scope {
         anchors { right: true; top: true }
         margins { top: 67; right: 16 }
         exclusionMode: ExclusionMode.Ignore
-        color: "transparent"; implicitWidth: 366; implicitHeight: 106
+        color: "transparent"; implicitWidth: 382; implicitHeight: alerts.recent?.body ? 120 : 86
         Glass {
             anchors.fill: parent; radius: 21
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: inbox.visible = true }
-            Glyph { x:20; y:17; text: "\uf0f3" }
-            Text { font.family:Tint.face; x:53; y:16; width:252; text:alerts.recent?.name || ""; font.pixelSize:13; color:Tint.accent; textFormat:Text.PlainText; elide:Text.ElideRight }
-            Text { font.family:Tint.face; x:20; y:41; width:320; text:alerts.recent?.title || ""; font.pixelSize:16; font.bold:true; color:Tint.text; textFormat:Text.PlainText; elide:Text.ElideRight }
-            Text { font.family:Tint.face; x:20; y:69; width:320; text:alerts.recent?.body || ""; font.pixelSize:14; color:Tint.secondary; textFormat:Text.PlainText; elide:Text.ElideRight }
-            Chip { x:317; y:10; height:30; icon:"\uf00d"; onHit: alerts.recent=null }
+            Rectangle { x:9; y:21; width:3; radius:2; height:parent.height-42; color:alerts.recent?.urgent?Tint.danger:Tint.accent }
+            Text { font.family:Tint.face; x:25; y:15; width:234; text:alerts.recent?.name || ""; font.pixelSize:13; color:alerts.recent?.urgent?Tint.danger:Tint.accent; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Text { font.family:Tint.face; x:278; y:15; text:alerts.recent?.time || ""; font.pixelSize:13; color:Tint.secondary }
+            Text { font.family:Tint.face; x:25; y:41; width:332; text:alerts.recent?.title || ""; font.pixelSize:16; font.weight:Font.DemiBold; color:Tint.text; textFormat:Text.PlainText; elide:Text.ElideRight }
+            Text { font.family:Tint.face; x:25; y:68; width:332; text:alerts.recent?.body || ""; font.pixelSize:14; color:Tint.secondary; textFormat:Text.PlainText; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight }
+            Chip { Accessible.name:"Hide notification"; x:334; y:9; height:30; icon:"\uf00d"; onHit:alerts.recent=null }
         }
     }
     Sheet {
         id: inbox
+        boxWidth:416; boxHeight:534
+        Shortcut { sequence:"Ctrl+D"; enabled:inbox.visible; onActivated:alerts.silence() }
+        Shortcut { sequence:"Ctrl+Delete"; enabled:inbox.visible; onActivated:alerts.clearAll() }
         WlrLayershell.namespace: "drift-history"
-        onOpened: { alerts.unread=0; alerts.recent=null }
+        onOpened: { alerts.log=alerts.log.map(item=>Object.assign({},item,{unread:false})); alerts.recent=null }
         Text { font.family:Tint.face; x:23; y:21; text:"Notifications"; font.pixelSize:23; font.weight:Font.DemiBold; color:Tint.text }
         Chip { x:parent.width-width-18; y:18; label:"Clear all"; enabled:alerts.log.length>0; onHit:alerts.clearAll() }
-        Chip { x:20; y:65; width:parent.width-40; filled:alerts.quiet; icon:"\uf186"; label:alerts.quiet?"Do not disturb is on":"Do not disturb"; onHit:alerts.silence() }
+        Chip { x:20; y:65; width:parent.width-40; filled:alerts.quiet; icon:"\uf186"; label:alerts.quiet?"Do not disturb   ·   On":"Do not disturb   ·   Off"; onHit:alerts.silence() }
         Text { font.family:Tint.face; anchors.centerIn: parent; visible:!alerts.log.length; text:"You're all caught up"; color:Tint.secondary; font.pixelSize:16 }
         ListView {
             x:18; y:117; width:parent.width-36; height:parent.height-y-18
@@ -92,10 +95,10 @@ Scope {
                 id: note
                 required property var modelData
                 property var live: alerts.active(modelData.key)
-                width:ListView.view.width; color:Tint.line; radius:Tint.cardRadius; height:message.height+32
+                width:ListView.view.width; color:Tint.panel; border.color:note.modelData.urgent?Tint.danger:Tint.line; radius:Tint.cardRadius; height:message.height+32
                 Column {
                     id:message; x:16; y:14; width:parent.width-32; spacing:5
-                    Text { font.family:Tint.face; text:note.modelData.name+"   ·   "+note.modelData.time; width:parent.width-37; elide:Text.ElideRight; font.pixelSize:12; color:Tint.accent; textFormat:Text.PlainText }
+                    Text { font.family:Tint.face; text:(note.modelData.urgent?"Urgent   ·   ":"")+note.modelData.name+"   ·   "+note.modelData.time; width:parent.width-37; elide:Text.ElideRight; font.pixelSize:12; color:note.modelData.urgent?Tint.danger:Tint.accent; textFormat:Text.PlainText }
                     Text { font.family:Tint.face; text:note.modelData.title; font.pixelSize:16; font.weight:Font.DemiBold; color:Tint.text; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
                     Text { font.family:Tint.face; visible:!!text; text:note.modelData.body; color:Tint.secondary; font.pixelSize:14; width:parent.width; wrapMode:Text.Wrap; textFormat:Text.PlainText }
                     Flow {

@@ -98,7 +98,7 @@ ShellRoot {
         function settings(): void { root.openPanel(controls) }
         function network(): void { if (!controls.visible) root.openPanel(controls); controls.page="wifi" }
         function status(): string {
-            return JSON.stringify({ panel:prefs.visible?prefs.page:'', recording:root.recording, settings:controls.visible, protectedLogin:root.protectedLogin, volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
+            return JSON.stringify({ panel:prefs.visible?prefs.page:'', recording:root.recording, settings:controls.visible, protectedLogin:root.protectedLogin, volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, quiet:alerts.quiet, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
                 launcher:launcher.visible, results:launcher.count, tray:SystemTray.items.values.length, time:Qt.formatDateTime(clock.date,"hh:mm") })
         }
     }
@@ -120,6 +120,7 @@ ShellRoot {
         onRecording:value=>root.recording=value
     }
     Controls {
+        notifications:alerts
         onAllSettings:{root.openPanel(null);Quickshell.execDetached(["drift-settings"])}
         id:controls
         levels:levels
