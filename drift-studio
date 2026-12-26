@@ -75,7 +75,7 @@ def show(i):
     status.set_text("Step %s of 4"%(i+1))
 def choose(path):
     global chosen
-    pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(path,480,148,False)
+    pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(path,480,148,True)
     preview.set_from_pixbuf(pix)
     chosen=path
 def browse():
@@ -98,6 +98,10 @@ def save():
         current=read(layout)
         if preset_used or d["swap"]!=state.get("swap",False):
             current.update(side="",auto=False)
+        if not preset_used:
+            for k in ("swap","compact","dock","labels"):
+                if k in current and d[k]==state.get(k,k in ("dock","labels")):
+                    d[k]=current[k]
         d={**current,**d}
         tmp=home/"layout.tmp"
         tmp.write_text(json.dumps(d))
@@ -130,7 +134,7 @@ def activate(app):
     win.set_name("studio")
     box=G.Box(orientation=1,spacing=16,margin=22)
     win.add(box)
-    label(row(box),"M Y O S     /     D R I F T                                   S T U D I O     •     0.11")
+    label(row(box),"M Y O S     /     D R I F T                                   S T U D I O     •     0.12")
     stack=G.Stack()
     box.pack_start(stack,True,True,0)
     p=page("Make this space yours","Start with a layout or keep your current choices.")

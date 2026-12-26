@@ -16,8 +16,13 @@ def report():
             "x11_display":bool(os.getenv("DISPLAY")),
             "wallpaper":"myos-drift-wallpaper" in surfaces,
             "bar":"myos-drift-bar" in surfaces,"dock":"drift-dock" in surfaces}
+    try:
+        prefs=json.loads((Path.home()/".config/drift/layout.json").read_text())
+        if not isinstance(prefs,dict):prefs={}
+    except (OSError,ValueError):prefs={}
+    result["missing_panels"]=[k for k in ("bar","dock") if prefs.get(k) is not False and not result[k]]
     print(json.dumps(result,indent=2))
-    return result["wayland"] and result["wallpaper"] and bool(mapped) and bool(workspaces)
+    return result["wayland"] and result["wallpaper"] and bool(mapped) and bool(workspaces) and not result["missing_panels"]
 try:
     sys.exit(0 if report() else 1)
 except (OSError,subprocess.SubprocessError,ValueError,KeyError) as exc:
