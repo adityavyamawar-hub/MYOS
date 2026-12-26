@@ -22,6 +22,10 @@ ShellRoot {
             const win = e.WindowOpenedOrChanged.window
             windows = windows.filter(w => w.id !== win.id).concat([win])
         }
+        if (e.WindowFocusChanged) {
+            const id=e.WindowFocusChanged.id
+            windows=windows.map(w=>Object.assign({},w,{is_focused:w.id===id}))
+        }
         if (e.WindowClosed) windows = windows.filter(w => w.id !== e.WindowClosed.id)
         if (e.WorkspacesChanged) {
             const all = e.WorkspacesChanged.workspaces.slice().sort((a,b) => a.idx - b.idx)

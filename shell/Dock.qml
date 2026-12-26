@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
 
@@ -31,7 +32,31 @@ PanelWindow {
     signal center()
     signal power()
     readonly property var installed: DesktopEntries.applications.values
+    readonly property var suiteIcons: ({"drift-notes":"Notes","drift-tasks":"Tasks","drift-pulse":"Pulse"})
+    function canonical(id) {
+        const key=(id||"").toLowerCase().replace(/\.desktop$/, "")
+        const aliases={"settings":"drift-settings","drift-editor":"featherpad",
+            "org.gnome.software":"gnome-software","org.mozilla.firefox":"firefox"}
+        return aliases[key] || key.replace(/^org\.myos\.drift/,"drift-")
+    }
+    function idFor(item) { return canonical(item[4]?.id || item[3]) }
     readonly property var items: {
+        const result=pins.slice()
+        const seen=result.map(item=>idFor(item))
+        for (const win of windows) {
+            const id=canonical(win.app_id)
+            if (!id || seen.includes(id)) continue
+            const app=installed.find(a=>!a.noDisplay && canonical(a.id)===id)
+            const built=catalog.find(b=>idFor(b)===id)
+            if (built || app) {
+                result.splice(result.findIndex(b=>b[3]==="power")<0?result.length:result.findIndex(b=>b[3]==="power"),
+                    0,built || [app.name,"",Tint.accent,null,app])
+                seen.push(id)
+            }
+        }
+        return result
+    }
+    readonly property var pins: {
         if (!Array.isArray(cfg.order)) return catalog.filter(a=>cfg[a[0]]!==false)
         const result=[]
         for (const key of cfg.order) {
@@ -64,6 +89,7 @@ PanelWindow {
     }
     Glass {
         visible:!dock.folded
+        radius:Math.min(Tint.panelRadius,21)
         x:dock.vertical && dock.startEdge?10:0
         y:!dock.vertical && dock.startEdge?10:0
         width:dock.vertical?dock.breadth:dock.span
@@ -89,15 +115,30 @@ PanelWindow {
                 required property var modelData
                 width:dock.vertical?list.width:dock.stride
                 height:dock.vertical?dock.stride:list.height
-                color:hot.containsMouse?Tint.hover:"transparent"
+                color:hot.containsMouse?Tint.hover:focusedIndex>=0?Tint.wash:"transparent"
                 radius:Tint.cardRadius
-                readonly property string appId: modelData[4]?.id || modelData[3]
-                readonly property var running: dock.windows.filter(w => appId && w.app_id &&
-                    [appId.toLowerCase().replace(/\.desktop$/, ""), appId.toLowerCase().replace(/^drift-/,"org.myos.drift")].includes(w.app_id.toLowerCase()))
-                Rectangle {
-                    visible: cell.running.length > 0
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: parent.height - 2; width: 12; height: 2; radius: 1; color: Tint.accent
+                readonly property string appId: dock.idFor(modelData)
+                readonly property var running: dock.windows.filter(w=>appId && dock.canonical(w.app_id)===appId).sort((a,b)=>a.id-b.id)
+                readonly property int focusedIndex:running.findIndex(w=>w.is_focused)
+                Row {
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    y:parent.height-2; spacing:3
+                    Repeater {
+                        model:Math.min(cell.running.length,4)
+                        Rectangle {
+                            required property int index
+                            width:cell.focusedIndex===index?11:4; height:3; radius:1.5
+                            color:cell.focusedIndex===index?Tint.accent:Tint.secondary
+                        }
+                    }
+                }
+                Controls.ToolTip {
+                    id:hint
+                    visible:hot.containsMouse && !dock.folded
+                    delay:420
+                    text:cell.modelData[0]+(cell.running.length>1?"  ·  "+cell.running.length+" windows":"")
+                    contentItem:Text { text:hint.text; textFormat:Text.PlainText; font.family:Tint.face; font.pixelSize:13; color:Tint.text }
+                    background:Rectangle { color:Tint.top; radius:8; border.color:Tint.rim }
                 }
                 Accessible.name:modelData[0]
                 Accessible.role:Accessible.Button
@@ -111,7 +152,8 @@ PanelWindow {
                     Image {
                         id:art
                         anchors.fill:parent
-                        source:cell.modelData[4] ? Quickshell.iconPath(cell.modelData[4].icon || "application-x-executable")
+                        source:dock.suiteIcons[cell.appId] ? Qt.resolvedUrl("dock-"+dock.suiteIcons[cell.appId]+".svg")
+                            : cell.modelData[4] ? Quickshell.iconPath(cell.modelData[4].icon || "application-x-executable")
                             : cell.modelData[0] === "Firefox" ? Quickshell.iconPath("firefox")
                             : Qt.resolvedUrl("dock-" + cell.modelData[0] + ".svg")
                         sourceSize:Qt.size(64,64)
@@ -129,7 +171,7 @@ PanelWindow {
                     visible:dock.labels
                     width:parent.width-2
                     anchors.horizontalCenter:parent.horizontalCenter
-                    anchors.bottom:parent.bottom
+                    anchors.bottom:parent.bottom;anchors.bottomMargin:2
                     horizontalAlignment:Text.AlignHCenter
                     elide:Text.ElideRight
                     text:cell.modelData[0];color:Tint.text
@@ -137,12 +179,12 @@ PanelWindow {
                 }
                 MouseArea {
                     id:hot; anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor
-                    acceptedButtons:Qt.LeftButton|Qt.RightButton
-                    onClicked:mouse=>{if(mouse.button===Qt.RightButton) Quickshell.execDetached(["drift-dock"]); else cell.activate(!!(mouse.modifiers & Qt.ShiftModifier))}
+                    acceptedButtons:Qt.LeftButton|Qt.RightButton|Qt.MiddleButton
+                    onClicked:mouse=>{if(mouse.button===Qt.RightButton) Quickshell.execDetached(["drift-dock"]); else cell.activate(mouse.button===Qt.MiddleButton || !!(mouse.modifiers & Qt.ShiftModifier))}
                 }
                 function activate(newWindow) {
                     if (!newWindow && running.length) {
-                        Quickshell.execDetached(["niri","msg","action","focus-window","--id",String(running[0].id)])
+                        Quickshell.execDetached(["niri","msg","action","focus-window","--id",String(running[(focusedIndex+1)%running.length].id)])
                         return
                     }
                     if (modelData[4]) {modelData[4].execute();return}

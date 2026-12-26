@@ -176,6 +176,7 @@ def activate(app):
 
 os.umask(0o077)
 kind={"notes":Notes,"tasks":Tasks,"pulse":Pulse}[sys.argv[1]]
+GLib.set_prgname("drift-"+sys.argv[1])
 app=G.Application(application_id="org.myos.Drift"+kind.__name__)
 app.connect("activate",activate)
 sys.exit(app.run(sys.argv[:1]))
