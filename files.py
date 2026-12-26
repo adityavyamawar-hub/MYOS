@@ -1,5 +1,5 @@
 from gi.repository import GObject
-import time,os,subprocess,threading
+import shutil,time,os,subprocess,threading
 from pathlib import Path
 from glass import G,Glass,GLib,Gdk,Gio,Pango,row,label,action,card,scroll,tool,section
 from drift_tools import child,transfer,options
@@ -40,8 +40,13 @@ class Files(Glass):
             dest=Path.home() if name=="Home" else Path.home()/name
             self.places[dest]=section(side,icon+"-symbolic",name,lambda d=dest:self.visit(d))
         side.pack_start(G.Box(),True,True,0)
+        self.space=label(side,"","muted")
+        self.usage=G.ProgressBar()
+        side.add(self.usage)
         section(side,"folder-open-symbolic","Thunar",lambda:subprocess.Popen(["thunar",str(self.folder)]))
         pane=card(body,True)
+        self.trail=row(pane,3)
+        self.trail.set_homogeneous(False)
         self.search.connect("search-changed",lambda *_:self.populate())
         self.model=G.ListStore(str,str,str,str,GObject.TYPE_INT64,float)
         self.tree=G.TreeView(model=self.model,headers_visible=True)
@@ -122,7 +127,7 @@ class Files(Glass):
                         directory=item.is_dir()
                         info=item.stat(follow_symlinks=False)
                         size="" if directory else GLib.format_size(info.st_size)
-                        icon="folder" if directory else "text-x-generic"
+                        icon="folder" if directory else Gio.content_type_get_generic_icon_name(Gio.content_type_guess(item.name,None)[0]) or "text-x-generic"
                         if item.is_symlink():icon="emblem-symbolic-link"
                         modified=time.strftime("%d %b %Y",time.localtime(info.st_mtime))
                         rows.append((not directory,item.name,icon,size,modified,-1 if directory else info.st_size,info.st_mtime))
@@ -137,6 +142,26 @@ class Files(Glass):
         self.entries=rows
         self.folder=dest
         self.location.set_text(str(dest))
+        self.heading.set_text("Files   /   "+("Home" if dest==Path.home() else dest.name or "/"))
+        for button in self.trail.get_children():button.destroy()
+        chain=list(reversed(dest.parents))+[dest]
+        if Path.home() in chain:chain=chain[chain.index(Path.home()):]
+        if len(chain)>3:chain=[chain[0],*chain[-2:]]
+        for path in chain:
+            if path!=chain[0]:label(self.trail,"…" if path.parent not in chain else "›","muted")
+            btn=action(self.trail,"Home" if path==Path.home() else path.name or "/",lambda p=path:self.visit(p))
+            btn.set_name("active" if path==dest else "nav")
+            btn.get_child().set_ellipsize(Pango.EllipsizeMode.END)
+            btn.get_child().set_max_width_chars(12)
+            btn.set_tooltip_text(str(path))
+        self.trail.show_all()
+        try:
+            stat=shutil.disk_usage(dest)
+            self.space.set_text(GLib.format_size(stat.free)+" free")
+            self.usage.set_fraction(stat.used/max(stat.total,1))
+        except OSError:
+            self.space.set_text("Space unknown")
+            self.usage.set_fraction(0)
         self.update_nav()
         self.populate()
         self.tree.grab_focus()

@@ -79,8 +79,8 @@ class Glass(G.ApplicationWindow):
         self.top=row(self.box)
         name=G.Box(orientation=1,spacing=4)
         self.top.pack_start(name,True,True,0)
-        label(name,title,"title")
-        if title not in ("Files","Settings"):
+        self.heading=label(name,title,"title")
+        if title not in ("Files","Settings","Terminal","App Store"):
             label(name,subtitle,"muted")
         close_button=G.Button.new_from_icon_name("window-close-symbolic",G.IconSize.MENU)
         close_button.set_name("tool")
@@ -114,6 +114,11 @@ class Glass(G.ApplicationWindow):
         self.css.load_from_data(f"""
         window#drift {{background-color:transparent;background-image:linear-gradient(145deg,alpha({top},{opacity}),alpha({base},{opacity}));}}
         #drift label,#drift entry,#drift textview text,#drift checkbutton {{color:{ink};}}
+        #drift notebook,#drift notebook header,#drift notebook stack {{background:transparent;border:none;box-shadow:none;}}
+        #drift notebook tab {{padding:7px 13px;margin:0 4px 5px 0;background:alpha({ink},.055);border-radius:{radius}px;box-shadow:none;}}
+        #drift notebook tab:checked {{background:alpha({accent},.18);}}
+        #drift notebook tab:checked label,#drift #accent {{color:{accent};font-weight:600;}}
+        #drift vte-terminal {{padding:12px;}}
         #drift #title {{font-weight:700;font-size:1.28em;}}
         #drift #heading {{color:{ink};font-weight:600;font-size:1.06em;}}
         #drift #rail {{background:alpha({ink},.04);border-radius:{min(radius,13)}px;padding:8px;}}

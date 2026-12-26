@@ -1,4 +1,4 @@
-import os,pwd
+import os,pwd,re
 import gi
 gi.require_version("Vte","2.91")
 from gi.repository import Vte
@@ -18,7 +18,18 @@ class Terminal(Glass):
         self.tabs=G.Notebook(scrollable=True)
         self.tabs.set_show_border(False)
         self.box.pack_start(self.tabs,True,True,0)
+        action(self.top,"Find",self.find_text).set_tooltip_text("Search scrollback  ·  Ctrl + Shift + F")
         action(self.top,"+ Tab",self.add_tab,True)
+        self.searchbar=row(self.box)
+        self.searchbar.set_no_show_all(True)
+        self.query=G.SearchEntry(placeholder_text="Find in this tab")
+        self.searchbar.pack_start(self.query,True,True,0)
+        self.query.connect("activate",lambda *_:self.search(False))
+        self.query.connect("stop-search",lambda *_:self.hide_search())
+        action(self.searchbar,"Previous",lambda:self.search(True))
+        action(self.searchbar,"Next",lambda:self.search(False))
+        action(self.searchbar,"Done",self.hide_search)
+        for widget in self.searchbar.get_children():widget.show_all()
         bar=row(self.box)
         self.status=label(bar,"Local shell","muted",True)
         for name,fn in [("−",lambda:self.zoom(-.1)),("+",lambda:self.zoom(.1)),("Copy",self.copy),("Paste",self.paste),("Close tab",self.drop)]:
@@ -26,19 +37,49 @@ class Terminal(Glass):
         self.connect("delete-event",self.guard)
         self.tabs.connect("switch-page",lambda _,t,i:GLib.idle_add(self.focus_term,t))
         self.add_tab()
+    def find_text(self):
+        self.searchbar.show()
+        self.query.grab_focus()
+        self.query.select_region(0,-1)
+    def hide_search(self):
+        self.searchbar.hide()
+        if self.active():
+            self.active().search_set_regex(None,0)
+            self.focus_term(self.active())
+    def search(self,previous):
+        term=self.active()
+        value=self.query.get_text()
+        if not term or not value:return
+        if getattr(term,"last_search",None)!=value or term.search_get_regex() is None:
+            # VTE checks PCRE2_MULTILINE in the compile flags, even with inline modes.
+            multiline=0x00000400
+            try:
+                pattern=Vte.Regex.new_for_search("(?i)"+re.escape(value),-1,Vte.REGEX_FLAGS_DEFAULT | multiline)
+            except GLib.Error:
+                self.status.set_text("Try a shorter search")
+                return False
+            term.search_set_regex(pattern,0)
+            term.search_set_wrap_around(True)
+            term.last_search=value
+        ok=term.search_find_previous() if previous else term.search_find_next()
+        self.status.set_text("Match found" if ok else "No match in this tab")
+        return ok
     def focus_term(self,t):
-        t.grab_focus()
+        if self.active()==t:
+            t.grab_focus()
+            self.status.set_text("Tab %d of %d   ·   %d%%"%(self.tabs.get_current_page()+1,self.tabs.get_n_pages(),round(t.get_font_scale()*100)))
         return False
     def active(self):return self.tabs.get_nth_page(self.tabs.get_current_page())
     def zoom(self,n):
         t=self.active()
         t.set_font_scale(max(.6,min(2,t.get_font_scale()+n)))
+        self.focus_term(t)
     def copy(self):self.active().copy_clipboard_format(Vte.Format.TEXT)
     def paste(self):self.active().paste_clipboard()
     def key(self,_,event):
         mask=Gdk.ModifierType.CONTROL_MASK|Gdk.ModifierType.SHIFT_MASK
         if event.state & mask==mask:
-            fn={"t":self.add_tab,"c":self.copy,"v":self.paste,"w":self.drop}.get((Gdk.keyval_name(event.keyval) or "").lower())
+            fn={"f":self.find_text,"t":self.add_tab,"c":self.copy,"v":self.paste,"w":self.drop}.get((Gdk.keyval_name(event.keyval) or "").lower())
             if fn:fn();return True
         return False
     def update_style(self):
@@ -59,7 +100,7 @@ class Terminal(Glass):
         t.set_scrollback_lines(10000)
         t.set_scroll_on_keystroke(True)
         self.paint(t)
-        name=G.Label(label="Shell",ellipsize=Pango.EllipsizeMode.END,max_width_chars=22)
+        name=G.Label(label="Shell",width_chars=14,ellipsize=Pango.EllipsizeMode.END,max_width_chars=22)
         t.connect("window-title-changed",lambda term:name.set_text(term.get_window_title() or "Shell"))
         t.connect("child-exited",self.exited)
         t.live=True
