@@ -1,17 +1,21 @@
-## MyOS Drift Live 0.9
+## MyOS Drift Live 0.10
 
 ### First boot
 
 Start with Safe start. For a lock screen choose Graphical login. RAM login and sleep are experimental. Suspend failed during direct DVD testing, although two virtual Ventoy cycles passed.
 
-1. Keep your working 0.8 ISO as a fallback. Copy the 0.9 ISO to the data partition on your existing Ventoy drive. Eject safely.
+1. Keep your working 0.9 ISO as a fallback. Copy the 0.10 ISO to the data partition on your existing Ventoy drive. Eject safely.
 2. Start the new ISO, choose **Boot in normal mode** and then **Safe start**. This is a temporary password-free desktop. The software renderer can reduce resolution or performance. Use **Software graphics** to try the normal kernel display driver without GPU acceleration.
 3. For screen lock and sign-in, choose **Graphical login** at boot. Choose a new temporary password at the console. Type it twice even though no characters appear, then use it to sign in as `drift`. It expires at shutdown. The screen locks after five minutes of inactivity. The root account remains locked. Use a different password from any of your real accounts.
 4. This is a live session. Save files to another drive before powering off. Installed apps, downloads, credentials and settings in the live overlay do not persist.
 
+### Drift Studio
+
+Use **Super + P**. Choose Balanced, Focus or Studio. Change the picture, accent, tint and corner shape. Use Next for panel placement, seconds and dock choices. Apply on the last page. Turning both panels off leaves Super + P, Super + A and Super + Space available. The welcome card opens Studio. Administrator access and disk installation are separate from the wizard. See [the VM guide](README.md).
+
 ### Access & languages
 
-The Super key is usually the Windows key. Press **Super + U** on the desktop to open Access & languages. You can also open it from the welcome card, Apps or Settings → Keyboard. Tab and Shift + Tab move focus. Space toggles a setting. Escape closes the window. Use these shortcuts while the window has focus.
+The Super key is usually the Windows key. Press **Super + U** on the desktop to open Access & languages. You can also open it from Apps or Settings → Keyboard. Tab and Shift + Tab move focus. Space toggles a setting. Escape closes the window. Use these shortcuts while the window has focus.
 
 | Control | Key |
 | --- | --- |
