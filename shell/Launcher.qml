@@ -5,7 +5,7 @@ import Quickshell.Wayland
 Sheet {
     id: overlay
     WlrLayershell.namespace:"myos-drift-launcher"
-    centered:true; boxWidth:704; boxHeight:558
+    centered:true; boxWidth:796; boxHeight:554
     readonly property int count: grid.count
     readonly property var art: ({
         "drift-files":["Drift Files","\uf07c",Tint.accent],
@@ -55,51 +55,120 @@ Sheet {
     }
     readonly property var apps: DesktopEntries.applications.values.filter(a=>!a.noDisplay && !["org.quickshell","footclient","foot-server"].includes(idOf(a)))
         .sort((a,b)=>rank(a)-rank(b) || a.name.localeCompare(b.name))
-    onOpened: { search.clear(); grid.currentIndex=0; search.forceActiveFocus() }
-    function open(app) { if (app) { visible=false; app.execute() } }
-    Glyph { x:27; y:30; text:"\uf002" }
-    TextInput {
-        id:search
-        Accessible.name:"Search applications"
-        Accessible.description:grid.currentItem?.modelData.name || "No results"
-        x:64; y:19; height:42; width:parent.width-165; color:Tint.text; font.pixelSize:20
-        clip:true; verticalAlignment:TextInput.AlignVCenter; selectByMouse:true
-        Text { visible:!search.text && !search.preeditText; anchors.verticalCenter:parent.verticalCenter; font:search.font; text:"Search apps"; color:Tint.secondary }
-        onTextChanged:grid.currentIndex=0
-        onAccepted:overlay.open(grid.currentItem?.modelData)
-        Keys.onEscapePressed:overlay.visible=false
-        Keys.onDownPressed:grid.moveCurrentIndexDown()
-        Keys.onUpPressed:grid.moveCurrentIndexUp()
-        Keys.onLeftPressed:event=>{ if (text.length) event.accepted=false; else grid.moveCurrentIndexLeft() }
-        Keys.onRightPressed:event=>{ if (text.length) event.accepted=false; else grid.moveCurrentIndexRight() }
+    property int section: 0
+    readonly property var groups: [
+        ["All apps","\uf00a",""],
+        ["Workspace","\uf108","drift-"],
+        ["Office","\uf15c","Office|libreoffice|drift-(notes|tasks)|featherpad"],
+        ["Media","\uf03e","AudioVideo|Graphics|Photography|mpv|ristretto"],
+        ["Internet","\uf0ac","Network|WebBrowser|firefox"],
+        ["System","\uf013","System|Settings|Utility|drift-(terminal|settings|pulse)"]
+    ]
+    readonly property var icons: ({"drift-files":"Files","drift-terminal":"Terminal",
+        "drift-notes":"Notes","drift-tasks":"Tasks","drift-pulse":"Pulse",
+        "drift-settings":"Settings","featherpad":"Editor","org.gnome.Software":"Software"})
+    function sourceFor(a) {
+        const icon=icons[idOf(a)]
+        if (icon) return Qt.resolvedUrl("dock-"+icon+".svg")
+        return a.icon ? Quickshell.iconPath(a.icon,true) : ""
     }
-    Chip { x:parent.width-width-22; y:22; label:"Esc"; onHit:overlay.visible=false }
-    Rectangle { x:20; y:75; width:parent.width-40; height:1; color:Tint.line }
+    function pick(i) {
+        section=i
+        search.clear()
+        grid.currentIndex=0
+        grid.positionViewAtBeginning()
+        search.forceActiveFocus()
+    }
+    onOpened: pick(0)
+    function open(app) { if (app) { visible=false; app.execute() } }
+    Rectangle {
+        x:16; y:16; height:48; width:parent.width-32; radius:13
+        color:Tint.chip; border.color:search.activeFocus?Tint.accent:Tint.line
+        Glyph { x:16; anchors.verticalCenter:parent.verticalCenter; text:"\uf002"; color:Tint.secondary }
+        TextInput {
+            id:search
+            Accessible.name:"Search applications"
+            Accessible.description:grid.currentItem?.modelData.name || "No results"
+            x:48; height:parent.height; width:parent.width-128
+            color:Tint.text; font.family:Tint.face; font.pixelSize:18
+            clip:true; verticalAlignment:TextInput.AlignVCenter; selectByMouse:true
+            Text { visible:!search.text && !search.preeditText; anchors.verticalCenter:parent.verticalCenter; font:search.font; text:"Search all applications"; color:Tint.secondary }
+            onTextChanged: { if (text.length) overlay.section=0; grid.currentIndex=0; grid.positionViewAtBeginning() }
+            onAccepted:overlay.open(grid.currentItem?.modelData)
+            Keys.onEscapePressed:overlay.visible=false
+            Keys.onDownPressed:grid.moveCurrentIndexDown()
+            Keys.onUpPressed:grid.moveCurrentIndexUp()
+            Keys.onLeftPressed:event=>{ if (text.length) event.accepted=false; else grid.moveCurrentIndexLeft() }
+            Keys.onRightPressed:event=>{ if (text.length) event.accepted=false; else grid.moveCurrentIndexRight() }
+            Keys.onPressed:event=>{
+                if (event.key===Qt.Key_Tab && (event.modifiers & Qt.ControlModifier)) {
+                    overlay.pick((overlay.section+1)%overlay.groups.length)
+                    event.accepted=true
+                }
+            }
+        }
+        Chip { x:parent.width-width-8; y:8; height:32; label:search.text?"Clear":"Esc"; onHit:{ if(search.text) overlay.pick(0); else overlay.visible=false } }
+    }
+    Column {
+        id:rail
+        x:14; y:86; spacing:4; width:parent.width<620?48:156
+        Repeater {
+            model:overlay.groups
+            delegate: Rectangle {
+                required property var modelData
+                required property int index
+                readonly property bool chosen:overlay.section===index
+                width:rail.width; height:Math.min(43,(grid.height-24)/6); radius:10
+                color:chosen?Tint.wash:hit.containsMouse?Tint.hover:"transparent"
+                Accessible.role:Accessible.Button
+                Accessible.name:modelData[0]
+                Accessible.onPressAction:overlay.pick(index)
+                Glyph { x:15; anchors.verticalCenter:parent.verticalCenter; text:parent.modelData[1]; color:parent.chosen?Tint.accent:Tint.secondary; font.pixelSize:16 }
+                Text { visible:rail.width>50; x:45; anchors.verticalCenter:parent.verticalCenter; text:parent.modelData[0]; color:parent.chosen?Tint.accent:Tint.text; font.family:Tint.face; font.pixelSize:Tint.large?16:14; font.weight:Font.Medium }
+                MouseArea { id:hit; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:overlay.pick(parent.index) }
+            }
+        }
+    }
+    Rectangle { x:rail.x+rail.width+12; y:82; width:1; height:grid.height; color:Tint.line }
     GridView {
         id:grid
-        x:18; y:86; width:parent.width-36; height:parent.height-y-43; clip:true
-        cellWidth:width/Math.max(3,Math.floor(width/124)); cellHeight:Math.max(92,Math.floor(height/4))
-        model:overlay.apps.filter(a=>[overlay.artOf(a)[0],a.name,a.genericName,a.comment,a.id,...(a.keywords||[])].join(" ").toLowerCase().includes(search.text.toLowerCase()))
+        x:rail.width+40; y:82; width:parent.width-x-15; height:parent.height-y-55; clip:true
+        cellWidth:width/Math.max(1,Math.floor(width/(Tint.large?138:116)))
+        cellHeight:Math.max(Tint.large?116:100,Math.floor(height/4))
+        model:{
+            const words=search.text.trim().toLowerCase().split(/\s+/)
+            const category=new RegExp(overlay.groups[overlay.section][2],"i")
+            return overlay.apps.filter(a=>{
+                if (!category.test(overlay.idOf(a)+" "+(a.categories||[]))) return false
+                const haystack=[overlay.artOf(a)[0],a.name,a.genericName,a.comment,a.id,...(a.keywords||[])].join(" ").toLowerCase()
+                return words.every(word=>haystack.includes(word))
+            })
+        }
         delegate: Rectangle {
             id:app
             Accessible.role: Accessible.Button
             Accessible.name: overlay.artOf(modelData)[0]
             Accessible.onPressAction: overlay.open(modelData)
             required property var modelData
-            width:grid.cellWidth-4; height:grid.cellHeight-3; radius:Tint.cardRadius
+            width:grid.cellWidth-5; height:grid.cellHeight-4; radius:13
             color:hot.containsMouse?Tint.hover:GridView.isCurrentItem?Tint.wash:"transparent"
-            border.width:GridView.isCurrentItem?2:0
-            border.color:GridView.isCurrentItem?Tint.accent:"transparent"
-            Rectangle {
-                anchors.horizontalCenter:parent.horizontalCenter; y:10
-                width:50; height:48; radius:15
-                color:Qt.alpha(overlay.artOf(app.modelData)[2],0.13)
-                Glyph { anchors.centerIn:parent; font.pixelSize:28; text:overlay.artOf(app.modelData)[1]; color:overlay.artOf(app.modelData)[2] }
+            border.width:GridView.isCurrentItem?1:0
+            border.color:Tint.accent
+            Image {
+                id:artwork; anchors.horizontalCenter:parent.horizontalCenter; y:9
+                source:overlay.sourceFor(app.modelData); sourceSize:Qt.size(64,64)
+                width:46; height:46; fillMode:Image.PreserveAspectFit
             }
-            Text { font.family:Tint.face; x:3; y:63; width:parent.width-6; horizontalAlignment:Text.AlignHCenter; font.pixelSize:Tint.large?16:13; font.weight:Font.Medium; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight; textFormat:Text.PlainText; text:overlay.artOf(app.modelData)[0]; color:Tint.text }
+            Glyph { anchors.centerIn:artwork; visible:artwork.status!==Image.Ready; font.pixelSize:32; text:overlay.artOf(app.modelData)[1]; color:overlay.artOf(app.modelData)[2] }
+            Text { font.family:Tint.face; x:3; y:60; width:parent.width-6; horizontalAlignment:Text.AlignHCenter; font.pixelSize:Tint.large?16:13; font.weight:Font.Medium; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight; textFormat:Text.PlainText; text:overlay.artOf(app.modelData)[0]; color:Tint.text }
             MouseArea { id:hot; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:overlay.open(app.modelData) }
         }
-        Text { font.family:Tint.face; visible:grid.count===0; text:"No matching apps"; color:Tint.secondary; anchors.centerIn:parent; font.pixelSize:17 }
+        Text { visible:grid.count===0; text:"No matching apps"; color:Tint.secondary; anchors.centerIn:parent; font.pixelSize:17 }
     }
-    Text { font.family:Tint.face; anchors.bottom:parent.bottom; anchors.bottomMargin:16; x:27; text:grid.count+(grid.count===1?" app":" apps")+"    ·    Scroll for more    ·    Enter to open"; font.pixelSize:13; color:Tint.secondary }
+    Rectangle { x:18; y:parent.height-48; width:parent.width-36; height:1; color:Tint.line }
+    Text { x:24; y:parent.height-33; width:parent.width-212; elide:Text.ElideRight; textFormat:Text.PlainText
+        text:grid.currentItem?.modelData.comment || grid.currentItem?.modelData.name || "Try a different search"
+        color:Tint.secondary; font.family:Tint.face; font.pixelSize:13 }
+    Text { anchors.right:parent.right; anchors.rightMargin:22; y:parent.height-33
+        text:grid.count+(grid.count===1?" app":" apps")+"    ·    Enter to open"; color:Tint.text; font.family:Tint.face; font.pixelSize:13 }
 }
