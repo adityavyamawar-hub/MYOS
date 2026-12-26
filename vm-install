@@ -50,7 +50,10 @@ cp usr/lib/modules/*/vmlinuz boot/vmlinuz-linux
 mkdir -p boot/EFI/BOOT boot/loader/entries
 cp usr/lib/systemd/boot/efi/systemd-bootx64.efi boot/EFI/BOOT/BOOTX64.EFI
 printf 'default myos.conf\ntimeout 2\neditor no\n' >boot/loader/loader.conf
-printf 'title MyOS Drift\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=UUID=%s rw myos.graphics=software myos.login=1 quiet\n' "$idroot" >boot/loader/entries/myos.conf
+printf 'title MyOS Drift\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=UUID=%s rw myos.graphics=auto myos.login=1 quiet\n' "$idroot" >boot/loader/entries/myos.conf
+sed -e 's/^title MyOS Drift$/title MyOS Drift (software recovery)/' \
+    -e 's/myos.graphics=auto/myos.graphics=software/' \
+    boot/loader/entries/myos.conf >boot/loader/entries/myos-software.conf
 mount --bind /dev dev
 mount -t proc proc proc
 mount -t sysfs sysfs sys

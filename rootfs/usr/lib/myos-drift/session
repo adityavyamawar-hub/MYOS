@@ -7,7 +7,9 @@ test -n "${XDG_SEAT:-}"
 test -n "${XDG_RUNTIME_DIR:-}"
 test -z "${SSH_CONNECTION:-}"
 test -z "${WAYLAND_DISPLAY:-}"
-unset DISPLAY
+# SDDM's Qt backend applies to the greeter only. A previous fallback may
+# also have published software settings in the persistent user manager.
+unset DISPLAY QT_QUICK_BACKEND LIBGL_ALWAYS_SOFTWARE WLR_RENDERER MYOS_GRAPHICS
 config=/usr/share/myos-drift/base.kdl
 /usr/bin/niri validate -c "$config"
 if systemctl --user --quiet is-active niri.service; then
@@ -27,5 +29,6 @@ clear_config() {
         systemctl --user unset-environment NIRI_CONFIG
     fi
 }
+systemctl --user unset-environment QT_QUICK_BACKEND LIBGL_ALWAYS_SOFTWARE WLR_RENDERER MYOS_GRAPHICS MYOS_LIVE_MODE
 trap clear_config EXIT
 /usr/bin/niri-session

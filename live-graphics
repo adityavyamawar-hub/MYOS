@@ -1,5 +1,5 @@
 #!/usr/bin/python
-"""Start the live session only after Niri has mapped an output."""
+"""Start the Drift session only after Niri has mapped an output."""
 import json
 import os
 from pathlib import Path
@@ -24,7 +24,7 @@ def notify(text):
 
 
 def log(text):
-    print("MyOS live:", text, flush=True)
+    print("MyOS Drift:", text, flush=True)
     try:
         with (runtime / "drift-display.log").open("a") as stream:
             print(time.strftime("%H:%M:%S"), text, file=stream)
@@ -60,6 +60,15 @@ def outputs(ipc):
 ACCESS_ENV = {"QT_LINUX_ACCESSIBILITY_ALWAYS_ON":"1", "XMODIFIERS":"@im=fcitx"}
 
 
+def requested_mode(args, live_choice):
+    # Only the live tty menu has an interactive override. SDDM bypasses it.
+    if "myos.login=1" not in args and live_choice in ("auto", "software"):
+        return live_choice
+    if "myos.graphics=software" in args or "nomodeset" in args:
+        return "software"
+    return "auto" if "myos.graphics=auto" in args else "software"
+
+
 def start(software):
     global session
     mode = "software" if software else "native"
@@ -68,6 +77,9 @@ def start(software):
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "NIRI_SOCKET"):
         env.pop(key, None)
     env["MYOS_PROTECTED"] = "1" if "myos.login=1" in Path("/proc/cmdline").read_text().split() else "0"
+    env["MYOS_GRAPHICS"] = mode
+    for key in ("QT_QUICK_BACKEND", "WLR_RENDERER", "LIBGL_ALWAYS_SOFTWARE"):
+        env.pop(key, None)
     env.update(ACCESS_ENV)
     env.update(SAL_USE_VCLPLUGIN="gtk3",QT_QPA_PLATFORMTHEME="qt6ct", XCURSOR_THEME="Adwaita", XCURSOR_SIZE="24")
     cmd = ["/usr/bin/niri", "--session"]
@@ -79,9 +91,18 @@ def start(software):
                    QT_QUICK_BACKEND="software")
         cmd = ["/usr/bin/cage", "-d", "-s", "--", "/usr/bin/niri"]
 
-    previous = {s: s.stat().st_ino for s in runtime.glob("niri.wayland-*.sock") if s.is_socket()}
-    session = subprocess.Popen(cmd, env=env)
-    limit = time.monotonic() + (45 if software else 25)
+    previous = {}
+    for path in runtime.glob("niri.wayland-*.sock"):
+        try:
+            previous[path] = path.stat().st_ino
+        except FileNotFoundError:
+            continue
+    try:
+        session = subprocess.Popen(cmd, env=env)
+    except OSError as exc:
+        log(f"{mode} launch failed: {exc}")
+        return False
+    limit = time.monotonic() + (40 if software else 20)
     first_socket = None
     while session.poll() is None and time.monotonic() < limit:
         for sock in runtime.glob("niri.wayland-*.sock"):
@@ -103,6 +124,8 @@ def start(software):
             display = match[1]
             if not (runtime / display).is_socket():
                 continue
+            if session.poll() is not None:
+                break
             # The nested compositor has a different Wayland socket from Cage.
             values = {**ACCESS_ENV, "WAYLAND_DISPLAY": display, "NIRI_SOCKET": str(sock),
                       "MYOS_PROTECTED": env["MYOS_PROTECTED"], "MYOS_GRAPHICS": mode, "XDG_CURRENT_DESKTOP": "niri",
@@ -118,7 +141,8 @@ def start(software):
         if not software and first_socket and time.monotonic() - first_socket > 8:
             break
         time.sleep(0.2)
-    log(mode + " graphics did not supply a usable display")
+    reason = "display timeout" if session.poll() is None else f"exit {session.returncode}"
+    log(f"{mode} graphics did not supply a usable display ({reason})")
     stop()
     return False
 
@@ -133,8 +157,9 @@ def main():
             log("Style preference unavailable, using built-in colors")
     except (subprocess.TimeoutExpired, OSError):
         log("Theme startup timed out, using built-in colors")
-    force = os.environ.get("MYOS_LIVE_MODE", "software") != "auto"
-    if (not force and start(False)) or start(True):
+    mode = requested_mode(Path("/proc/cmdline").read_text().split(),
+                          os.environ.get("MYOS_LIVE_MODE"))
+    if (mode == "auto" and start(False)) or start(True):
         code = session.wait()
         log("Display session ended (status %d)" % code)
         return code
