@@ -80,7 +80,14 @@ class Glass(G.ApplicationWindow):
         name=G.Box(orientation=1,spacing=4)
         self.top.pack_start(name,True,True,0)
         label(name,title,"title")
-        label(name,subtitle,"muted")
+        if title not in ("Files","Settings"):
+            label(name,subtitle,"muted")
+        close_button=G.Button.new_from_icon_name("window-close-symbolic",G.IconSize.MENU)
+        close_button.set_name("tool")
+        close_button.set_tooltip_text("Close window")
+        close_button.get_accessible().set_name("Close window")
+        close_button.connect("clicked",lambda *_:self.close())
+        self.top.pack_end(close_button,False,False,0)
         self.keys={}
         self.connect("key-press-event",self.key)
     def key(self,_,event):
@@ -102,12 +109,12 @@ class Glass(G.ApplicationWindow):
         accent=color("accent","#8ae4da")
         contrast=color("on","#132330")
         muted=ink if p.get("high") else color("muted","#afc8dd")
-        radius={"Square":3,"Soft":10}.get(str(layout.get("curve")),18)
+        radius={"Square":3,"Soft":10}.get(str(layout.get("curve")),11)
         opacity=1 if p.get("high") or layout.get("glass")=="Solid" else .87 if layout.get("glass")=="Clear" else .955
         self.css.load_from_data(f"""
         window#drift {{background-color:transparent;background-image:linear-gradient(145deg,alpha({top},{opacity}),alpha({base},{opacity}));}}
         #drift label,#drift entry,#drift textview text,#drift checkbutton {{color:{ink};}}
-        #drift #title {{font-weight:700;font-size:1.45em;}}
+        #drift #title {{font-weight:700;font-size:1.28em;}}
         #drift #heading {{color:{ink};font-weight:600;font-size:1.06em;}}
         #drift #rail {{background:alpha({ink},.04);border-radius:{min(radius,13)}px;padding:8px;}}
         #drift button#nav,#drift button#active,#drift button#tool {{border:1px solid transparent;background:transparent;padding:5px 8px;color:{ink};}}
@@ -128,8 +135,8 @@ class Glass(G.ApplicationWindow):
         #drift switch:checked slider {{background:{contrast};}}
         #drift #muted {{color:{muted};font-size:.93em;}}
         #drift #metric {{font-size:1.65em;font-weight:600;}}
-        #drift #card {{background:alpha({ink},.046);border:1px solid alpha({ink},.12);border-radius:{min(radius,14)}px;padding:12px;}}
-        #drift button,#drift entry {{background:alpha({ink},.08);border:1px solid alpha({ink},.22);border-radius:{min(radius,8)}px;padding:5px 10px;}}
+        #drift #card {{background:alpha({ink},.034);border:1px solid alpha({ink},.09);border-radius:{min(radius,12)}px;padding:12px;}}
+        #drift button,#drift entry {{background:alpha({ink},.08);border:1px solid alpha({ink},.13);border-radius:{min(radius,7)}px;padding:5px 10px;}}
         #drift button:hover,#drift row:hover {{background:alpha({accent},.2);}}
         #drift button:focus,#drift entry:focus {{border-color:{accent};}}
         #drift #primary,#drift progress {{background:{accent};}}

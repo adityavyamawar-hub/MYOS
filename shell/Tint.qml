@@ -9,7 +9,7 @@ Singleton {
     property var layout: ({})
     readonly property bool solid: high || layout.glass==="Solid"
     readonly property bool clearGlass: layout.glass==="Clear"
-    readonly property int rounding: layout.curve==="Square"?3:layout.curve==="Soft"?10:26
+    readonly property int rounding: layout.curve==="Square"?3:layout.curve==="Soft"?9:16
     FileView {
         path: Quickshell.env("HOME") + "/.config/drift/layout.json"
         watchChanges:true
@@ -29,11 +29,11 @@ Singleton {
     readonly property color base: values.base || "#152939"
     readonly property color raised: values.raised || "#213b4c"
     readonly property color field: values.field || "#10222f"
-    readonly property color top: solid ? raised : Qt.alpha(raised, clearGlass ? 0.74 : 0.956)
+    readonly property color top: solid ? raised : Qt.alpha(raised, clearGlass ? 0.74 : 0.938)
     readonly property color bottom: solid ? base : Qt.alpha(base, clearGlass ? 0.78 : 0.946)
     readonly property color fog: solid ? raised : Qt.alpha(raised, clearGlass ? 0.74 : light ? 0.90 : 0.82)
     readonly property color quiet: solid ? base : Qt.alpha(base, clearGlass ? 0.78 : light ? 0.93 : 0.88)
-    readonly property color rim: high ? text : light ? "#d6ffffff" : "#619bb7c9"
+    readonly property color rim: high ? text : light ? "#d6ffffff" : "#4ac4dcde"
     readonly property color line: high ? text : Qt.alpha(text,light ? 0.16 : 0.20)
     readonly property color wash: Qt.alpha(accent,light ? 0.11 : 0.16)
     readonly property color panel: high ? base : light ? "#b4ffffff" : "#13d8eaff"
@@ -46,9 +46,9 @@ Singleton {
     readonly property color shade: dim ? "#66041623" : "transparent"
     readonly property int gap: 12
     readonly property int step: 8
-    readonly property int cardRadius: Math.min(rounding,18)
+    readonly property int cardRadius: Math.min(rounding,11)
     readonly property int panelRadius: rounding
-    readonly property int buttonRadius: Math.min(rounding,14)
+    readonly property int buttonRadius: Math.min(rounding,8)
     readonly property int motion: values.still ? 0 : 145
     readonly property bool rtl: !!values.rtl
     readonly property bool large: !!values.large

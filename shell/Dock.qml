@@ -11,8 +11,8 @@ PanelWindow {
     readonly property bool vertical: cfg.side==="Left" || cfg.side==="Right"
     readonly property bool startEdge: vertical ? cfg.side==="Left" : !!cfg.swap
     readonly property bool labels: cfg.labels===true
-    readonly property int iconSize: cfg.scale==="Large"?48:cfg.scale==="Small"?30:40
-    readonly property int stride: iconSize+(labels?(cfg.compact?22:38):(cfg.compact?10:20))
+    readonly property int iconSize: cfg.scale==="Large"?46:cfg.scale==="Small"?30:38
+    readonly property int stride: iconSize+(labels?(cfg.compact?22:38):(cfg.compact?10:17))
     readonly property int breadth: Math.max(vertical && labels?82:0,iconSize+(labels?44:23))
     readonly property int room: vertical?(screen?.height||768)-148:(screen?.width||1024)-26
     readonly property int span: Math.min(Math.max(80,room),Math.max(1,items.length)*stride+18)
@@ -89,7 +89,7 @@ PanelWindow {
     }
     Glass {
         visible:!dock.folded
-        radius:Math.min(Tint.panelRadius,21)
+        radius:Math.min(Tint.panelRadius,16)
         x:dock.vertical && dock.startEdge?10:0
         y:!dock.vertical && dock.startEdge?10:0
         width:dock.vertical?dock.breadth:dock.span
@@ -115,7 +115,7 @@ PanelWindow {
                 required property var modelData
                 width:dock.vertical?list.width:dock.stride
                 height:dock.vertical?dock.stride:list.height
-                color:hot.containsMouse?Tint.hover:focusedIndex>=0?Tint.wash:"transparent"
+                color:hot.containsMouse?Tint.hover:"transparent"
                 radius:Tint.cardRadius
                 readonly property string appId: dock.idFor(modelData)
                 readonly property var running: dock.windows.filter(w=>appId && dock.canonical(w.app_id)===appId).sort((a,b)=>a.id-b.id)
@@ -140,6 +140,14 @@ PanelWindow {
                     contentItem:Text { text:hint.text; textFormat:Text.PlainText; font.family:Tint.face; font.pixelSize:13; color:Tint.text }
                     background:Rectangle { color:Tint.top; radius:8; border.color:Tint.rim }
                 }
+                Rectangle {
+                    visible:cell.modelData[3]==="power" || cell.modelData[3]==="drift-files"
+                    width:dock.vertical?parent.width*.62:1
+                    height:dock.vertical?1:parent.height*.62
+                    x:dock.vertical?(parent.width-width)/2:0
+                    y:dock.vertical?0:(parent.height-height)/2
+                    color:Tint.line
+                }
                 Accessible.name:modelData[0]
                 Accessible.role:Accessible.Button
                 Accessible.onPressAction:activate()
@@ -155,7 +163,7 @@ PanelWindow {
                         source:dock.suiteIcons[cell.appId] ? Qt.resolvedUrl("dock-"+dock.suiteIcons[cell.appId]+".svg")
                             : cell.modelData[4] ? Quickshell.iconPath(cell.modelData[4].icon || "application-x-executable")
                             : cell.modelData[0] === "Firefox" ? Quickshell.iconPath("firefox")
-                            : Qt.resolvedUrl("dock-" + cell.modelData[0] + ".svg")
+                            : Qt.resolvedUrl("dock-" + cell.modelData[0] + (Tint.light && ["Apps","Overview","Editor"].includes(cell.modelData[0]) ? "-day" : "") + ".svg")
                         sourceSize:Qt.size(64,64)
                         fillMode:Image.PreserveAspectFit
                     }

@@ -69,7 +69,7 @@ Sheet {
         "drift-settings":"Settings","featherpad":"Editor","org.gnome.Software":"Software"})
     function sourceFor(a) {
         const icon=icons[idOf(a)]
-        if (icon) return Qt.resolvedUrl("dock-"+icon+".svg")
+        if (icon) return Qt.resolvedUrl("dock-"+icon+(Tint.light && icon==="Editor"?"-day":"")+".svg")
         return a.icon ? Quickshell.iconPath(a.icon,true) : ""
     }
     function pick(i) {
