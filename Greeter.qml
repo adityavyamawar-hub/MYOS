@@ -10,9 +10,11 @@ Rectangle {
     color: "#0f161e"
     property bool demo: Qt.application.arguments.indexOf("--test-mode") >= 0
     property bool waiting: false
-    property color highlight: "#e0c56d"
-    property color surface: "#162d3e"
-    property color ink: "#e2eff7"
+    property color highlight: "#ffb39d"
+    property color surface: "#16252c"
+    property color ink: "#f6f4ea"
+    property date now: new Date()
+    Timer { interval:10000; running:true; repeat:true; onTriggered:root.now=new Date() }
     function submit() {
         if (demo || waiting || !account.text || !secret.text || choose.currentIndex < 0) return
         waiting = true
@@ -23,47 +25,66 @@ Rectangle {
         target: sddm
         function onLoginFailed() {
             root.waiting = false
-            detail.text = "Sign-in failed. Please try again."
+            detail.text = "Incorrect sign-in. Try again."
+            detail.color = "#ffb39d"
             secret.forceActiveFocus()
         }
     }
-    Image { anchors.fill: parent; source: "wall.jpg"; fillMode: Image.PreserveAspectCrop }
-    Rectangle { anchors.fill: parent; color: "#47020a11" }
+    Image {
+        anchors.fill: parent
+        source:"file:///usr/share/myos-drift/north-point.png"
+        fillMode: Image.PreserveAspectCrop
+    }
+    Rectangle { anchors.fill:parent; color:"#2210252e" }
     Rectangle {
-        anchors.centerIn: parent; width: 414; height: 504; radius: 32
-        color: Qt.rgba(root.surface.r,root.surface.g,root.surface.b,0.93)
-        border.color: Qt.rgba(root.highlight.r,root.highlight.g,root.highlight.b,0.65)
+        id:card
+        width:Math.min(374,root.width-32); height:Math.min(486,root.height-20)
+        x:root.width>=760 ? Math.round(root.width*0.085) : (root.width-width)/2
+        anchors.verticalCenter:parent.verticalCenter
+        radius:18; border.color:"#60fff6e8"
+        gradient:Gradient {
+            GradientStop { position:0; color:"#e52a393f" }
+            GradientStop { position:1; color:"#f0112028" }
+        }
         ColumnLayout {
-            anchors.fill: parent; anchors.margins: 37; spacing: 10
-            Text { text: "M Y O S     /     D R I F T"; font.pixelSize: 14; font.bold: true; color: root.highlight }
-            Text { text: "Welcome back"; font.pixelSize: 32; font.weight: Font.DemiBold; color: root.ink }
-            Text { id: detail; text: root.demo ? "Preview only   ·   Sign-in disabled" : "Enter your Drift password"; font.pixelSize: 15; color: root.ink }
+            anchors.fill:parent; anchors.margins:root.height<520?16:28; spacing:8
+            RowLayout {
+                Layout.fillWidth:true
+                Text { text:"MyOS Drift"; font.pixelSize:17; font.weight:Font.DemiBold; color:root.highlight }
+                Item { Layout.fillWidth:true }
+                Text { text:Qt.formatDateTime(root.now,"ddd, d MMM"); color:"#cfdbd7"; font.pixelSize:14 }
+            }
+            Text { text:Qt.formatDateTime(root.now,"hh:mm"); font.pixelSize:root.height<520?36:54; font.weight:Font.Medium; color:root.ink }
+            Rectangle { Layout.fillWidth:true; implicitHeight:1; color:"#40ffffff" }
+            Text { text:"Sign in"; font.pixelSize:23; font.weight:Font.DemiBold; color:root.ink }
+            Text { id:detail; text:root.demo?"Preview only":"Use your Drift account password"; color:"#cedad9"; font.pixelSize:14 }
             TextField {
-                id: account; Layout.fillWidth: true; Layout.preferredHeight: 49; leftPadding: 14
+                id: account; Accessible.name:"Username"; Layout.fillWidth: true; Layout.preferredHeight: 49; leftPadding: 14
                 placeholderText: "Username"; text: root.demo ? "Preview" : "drift"
                 enabled: !root.demo && !root.waiting; color: root.ink; font.pixelSize: 16
-                placeholderTextColor: "#aaeff3ef"; background: Rectangle { radius: 13; color: "#44000612"; border.color: account.activeFocus ? root.highlight : "#44ffffff" }
+                placeholderTextColor: "#aaeff3ef"; background: Rectangle { radius: 9; color: "#44000612"; border.color: account.activeFocus ? root.highlight : "#44ffffff" }
                 onAccepted: secret.forceActiveFocus()
             }
             TextField {
-                id: secret; Layout.fillWidth: true; Layout.preferredHeight: 49; leftPadding: 14
+                id: secret; Accessible.name:"Password"; passwordMaskDelay:0; Layout.fillWidth: true; Layout.preferredHeight: 49; leftPadding: 14
                 placeholderText: root.demo ? "Password entry disabled" : "Password"
                 enabled: !root.demo && !root.waiting; echoMode: TextInput.Password
                 color: root.ink; placeholderTextColor: "#aaeff3ef"; font.pixelSize: 16
-                background: Rectangle { radius: 13; color: "#44000612"; border.color: secret.activeFocus ? root.highlight : "#44ffffff" }
+                background: Rectangle { radius: 9; color: "#44000612"; border.color: secret.activeFocus ? root.highlight : "#44ffffff" }
                 onAccepted: root.submit()
             }
             ComboBox {
-                id: choose; Layout.fillWidth: true; Layout.preferredHeight: 46
+                id: choose; Accessible.name:"Session"; Layout.fillWidth: true; Layout.preferredHeight: 46
                 enabled: !root.demo && !root.waiting
                 model: sessionModel; textRole: "name"; currentIndex: Math.max(0,sessionModel.lastIndex)
-                contentItem: Text { leftPadding: 12; text: root.demo ? "MyOS Drift" : choose.currentText; color: root.ink; verticalAlignment: Text.AlignVCenter; font.pixelSize: 15 }
-                background: Rectangle { radius: 13; color: "#25ffffff" }
+                contentItem: Text { leftPadding: 12; rightPadding:32; elide:Text.ElideRight; textFormat:Text.PlainText; text: root.demo ? "MyOS Drift" : choose.currentText; color: root.ink; verticalAlignment: Text.AlignVCenter; font.pixelSize: 15 }
+                background: Rectangle { radius: 9; color: "#25ffffff" }
             }
             Button {
+                Accessible.name:"Sign in"
                 Layout.fillWidth: true; Layout.preferredHeight: 49
                 enabled: root.demo || (!root.waiting && account.text.length && secret.text.length && choose.currentIndex>=0)
-                background: Rectangle { color: root.highlight; radius: 16 }
+                background: Rectangle { color: root.highlight; radius: 9 }
                 contentItem: Text { text: root.demo ? "Close preview" : root.waiting ? "Signing in…" : "Sign in"; color: "#12191c"; font.pixelSize: 16; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 onClicked: { if(root.demo) root.Window.window.close();else root.submit() }
             }

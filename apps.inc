@@ -1,4 +1,4 @@
-rsvg-convert "$source_dir/locked.svg" > usr/share/myos-drift/locked.png
+python "$source_dir/north-point.py" locked.svg | rsvg-convert > usr/share/myos-drift/locked.png
 mkdir -p usr/share/glib-2.0/schemas
 cat >usr/share/glib-2.0/schemas/90_drift.gschema.override <<'END'
 [org.gnome.desktop.interface]

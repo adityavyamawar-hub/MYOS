@@ -11,7 +11,7 @@ Restart=on-failure
 RestartSec=3
 END
 ln -s ../drift-theme.service etc/systemd/user/niri.service.wants/
-rsvg-convert "$source_dir/locked-day.svg" >usr/share/myos-drift/locked-day.png
+python "$source_dir/north-point.py" locked-day.svg | rsvg-convert >usr/share/myos-drift/locked-day.png
 
 docs=usr/share/doc/myos-drift
 for f in start.html guide.html guide.js main.js drift.css; do

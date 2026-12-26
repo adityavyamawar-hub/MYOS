@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Render the shapes for Drift's North Point wallpaper. No runtime process."""
+import sys
+from pathlib import Path
 from random import Random
 from math import cos, sin
 r=Random(249)
@@ -131,4 +133,6 @@ for i in range(110):
     x=u(1150,1600)
     pine(x,960-(x-1150)*.47,u(20,115),'#102a31')
 path('M0 0H1600V900H0Z','url(#grain)',.57)
+if sys.argv[1:] in (["locked.svg"], ["locked-day.svg"]):
+    print(Path(__file__).with_name(sys.argv[1]).read_text())
 print('</svg>')
