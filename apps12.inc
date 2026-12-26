@@ -19,10 +19,10 @@ Categories=Utility;
 StartupNotify=true
 EOF
 done
-for file in drift_tools.py tools_main.py files.py settings.py terminal.py;do
+for file in drift_tools.py tools_main.py files.py settings.py store.py test-tools.py terminal.py;do
     install -Dm644 "$source_dir/$file" "usr/lib/myos-drift/apps/$file"
 done
-for tool in files terminal settings;do
+for tool in files terminal settings store;do
     printf '#!/bin/sh\nexec /usr/bin/python -B /usr/lib/myos-drift/apps/tools_main.py %s "$@"\n' "$tool" >usr/bin/drift-$tool
     chmod 755 usr/bin/drift-$tool
 done
@@ -39,3 +39,13 @@ Categories=System;
 StartupNotify=true
 EOF
 done
+cat >usr/share/applications/drift-store.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Drift App Store
+Exec=drift-store
+Icon=system-software-install
+Categories=System;PackageManager;
+Keywords=Software;Apps;Updates;
+StartupNotify=true
+EOF

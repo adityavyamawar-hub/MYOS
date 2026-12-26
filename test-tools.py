@@ -6,6 +6,7 @@ import drift_tools as data
 from files import Files
 from terminal import Terminal
 from settings import Settings
+from store import Store
 
 def test(app):
     root=Path(folder)
@@ -50,6 +51,15 @@ def test(app):
     f.toggle_hidden()
     assert not f.hidden
     print("Files and preferences passed",flush=True)
+    assert f.trail.get_children() and f.space.get_text()
+    store=Store(app,root)
+    store.show_all()
+    store.select("Drift")
+    store.find.set_text("drift-files")
+    assert store.listing.get_selected_row().info.get_id()=="drift-files.desktop"
+    store.find.set_text("nonexistent-test-9876")
+    assert store.listing.get_selected_row() is None
+    print("Store category, matching and empty results passed",flush=True)
     s=Settings(app,root)
     s.show_all()
     for query,expected in [("battery","Devices"),("missing-query","empty"),("contrast","Appearance")]:
@@ -69,13 +79,19 @@ def test(app):
     def check():
         assert (root/"test-output").read_text().strip()==str(root)
         assert (root/"marker").read_text()=="OK"
+        t.find_text()
+        t.query.set_text("printf OK")
+        assert t.search(True)
+        t.hide_search()
+        print("Terminal scrollback search passed",flush=True)
         t.zoom(.1)
         assert t.active().get_font_scale()>1
         print("Settings, tab creation, PTY input, shell output, working directory and zoom passed",flush=True)
+        checked.append(True)
         for tab in t.tabs.get_children():tab.feed_child(b"exit\n")
         return False
     def finish():
-        assert t.tabs.get_n_pages()==0
+        assert t.tabs.get_n_pages()==0 and checked
         print("Shell exit passed",flush=True)
         success.append(True)
         app.quit()
@@ -83,6 +99,7 @@ def test(app):
     GLib.timeout_add(800,send)
     GLib.timeout_add(1600,check)
     GLib.timeout_add(2500,finish)
+checked=[]
 success=[]
 with tempfile.TemporaryDirectory() as folder:
     app=G.Application(application_id="org.myos.TestTools")

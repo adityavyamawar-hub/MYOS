@@ -19,6 +19,7 @@ Sheet {
         "featherpad":["Text Editor","\uf044",Tint.icon("#96e6d2","#147465")],
         "foot":["Foot","\uf120",Tint.icon("#d0d9fd","#655095")],
         "org.gnome.Software":["Software","\uf290",Tint.icon("#f1afd3","#a64061")],
+        "drift-store":["App Store","\uf290",Tint.icon("#f1afd3","#a64061")],
         "drift-settings":["Drift Settings","\uf013",Tint.icon("#c8b7fc","#655095")],
         "libreoffice-writer":["Writer","\uf1c2",Tint.icon("#93c9ff","#166e9f")],
         "libreoffice-calc":["Spreadsheets","\uf1c3",Tint.icon("#91ddba","#15674b")],
@@ -66,7 +67,7 @@ Sheet {
     ]
     readonly property var icons: ({"drift-files":"Files","drift-terminal":"Terminal",
         "drift-notes":"Notes","drift-tasks":"Tasks","drift-pulse":"Pulse",
-        "drift-settings":"Settings","featherpad":"Editor","org.gnome.Software":"Software"})
+        "drift-store":"App Store","drift-settings":"Settings","featherpad":"Editor","org.gnome.Software":"Software"})
     function sourceFor(a) {
         const icon=icons[idOf(a)]
         if (icon) return Qt.resolvedUrl("dock-"+icon+(Tint.light && icon==="Editor"?"-day":"")+".svg")

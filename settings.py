@@ -1,11 +1,12 @@
-import subprocess
+import subprocess,re
+from gi.repository import GdkPixbuf
 from glass import G,Glass,action,row,label,card,scroll,read,GLib,section
 from drift_tools import options,configure
 
 class Settings(Glass):
     def __init__(self,app,start):
         super().__init__(app,"Settings","Customize your workspace")
-        self.set_default_size(740,540)
+        self.set_default_size(816,568)
         action(self.top,"Studio",lambda:self.launch("drift-studio"))
         action(self.top,"Dock",lambda:self.launch("drift-dock"))
         frame=G.Box(spacing=12)
@@ -30,7 +31,7 @@ class Settings(Glass):
             self.pages[title]=(button,(title+" "+terms).casefold())
             return container
         personal=page("Appearance","preferences-desktop-theme","color accent light dark wallpaper dim contrast larger text motion theme iris rose tide")
-        tools=page("Apps","view-app-grid","default applications files hidden terminal font size accessibility language")
+        tools=page("Apps","view-app-grid","store software default applications files hidden terminal font size accessibility language")
         devices=page("Devices","audio-speakers","wi-fi wifi network bluetooth sound audio volume media displays monitor keyboard power battery")
         privacy=page("Session","system-lock-screen","clipboard privacy screenshot capture pulse check quick settings")
         stack.add_named(G.Label(label="No matching settings"),"empty")
@@ -41,6 +42,17 @@ class Settings(Glass):
         self.switches={}
         self.syncing=False
         look=card(personal)
+        preview=row(look)
+        sample=G.Image()
+        try:
+            sample.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale("/usr/share/myos-drift/north-point.png",114,64,True))
+        except GLib.Error:pass
+        preview.add(sample)
+        info=G.Box(orientation=1,spacing=4,valign=G.Align.CENTER)
+        preview.pack_start(info,True,True,0)
+        label(info,"North Point","heading")
+        self.sample=label(info,"","accent")
+        action(preview,"Wallpaper",lambda:self.launch("drift-studio"))
         label(look,"Color scheme","heading")
         r=row(look,6)
         r.set_homogeneous(True)
@@ -48,8 +60,10 @@ class Settings(Glass):
             self.modes[title]=section(r,icon+"-symbolic",title,lambda x=value:self.theme("mode",x))
         label(look,"Accent color","heading")
         r=row(look,4)
+        r.set_homogeneous(True)
         for a in ("Wallpaper","Tide","Iris","Rose"):
             self.swatches[a]=action(r,a,lambda x=a:self.theme("accent",x))
+            self.swatches[a].set_always_show_image(True)
         access=card(personal)
         label(access,"Readability","heading")
         for name,key in [("High contrast","high"),("Larger text","large"),("Reduce motion","still"),("Dim wallpaper","dim")]:
@@ -72,6 +86,7 @@ class Settings(Glass):
         spin.set_value(size if type(size)==int else 12)
         spin.connect("value-changed",lambda b:self.preference(font=b.get_value_as_int()))
         c.add(spin)
+        action(c,"App Store",lambda:self.launch("drift-store"))
         action(c,"Default applications",lambda:self.panel("defaults"))
         action(c,"Accessibility and languages",lambda:self.launch("drift-access"))
         c=card(devices)
@@ -90,6 +105,7 @@ class Settings(Glass):
         self.monitor.connect("changed",lambda *_:self.show_state())
         self.show_state()
     def select(self,title):
+        self.heading.set_text("Settings" if title=="empty" else "Settings   /   "+title)
         self.stack.set_visible_child_name(title)
         for key,(button,_) in self.pages.items():
             button.set_name("active" if key==title else "nav")
@@ -114,9 +130,16 @@ class Settings(Glass):
             for title,b in self.modes.items():
                 b.set_name("active" if (title=="Light")==bool(p.get("light")) else "nav")
             for title,b in self.swatches.items():
+                colors=p.get("swatches",{})
+                value=colors.get(title) if isinstance(colors,dict) else None
+                if isinstance(value,str) and re.fullmatch("#[0-9a-fA-F]{6}",value):
+                    chip=GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,True,8,12,12)
+                    chip.fill(int(value[1:]+"ff",16))
+                    b.set_image(G.Image.new_from_pixbuf(chip))
                 b.set_name("active" if title==p.get("choice","Wallpaper") else "nav")
         finally:self.syncing=False
         self.summary.set_text(("Light" if p.get("light") else "Dark")+"  ·  "+str(p.get("choice","Wallpaper")))
+        self.sample.set_text(self.summary.get_text())
     def preference(self,**values):
         try:
             configure(**values)
