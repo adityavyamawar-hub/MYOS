@@ -94,7 +94,7 @@ ShellRoot {
         function volume(delta: int): void { levels.setVolume(levels.volume + delta) }
         function mute(): void { levels.mute() }
         function brightness(delta: int): void { levels.setLight((levels.pending<0?levels.light:levels.pending)+delta) }
-        function home(): void { root.openPanel(null); root.showWelcome=!root.showWelcome }
+        function home(): void { root.openPanel(welcome) }
         function settings(): void { root.openPanel(controls) }
         function network(): void { if (!controls.visible) root.openPanel(controls); controls.page="wifi" }
         function status(): string {
@@ -105,7 +105,8 @@ ShellRoot {
     readonly property bool protectedLogin: Quickshell.env("MYOS_PROTECTED") === "1"
     function openPanel(which) {
         if (logout.visible) return
-        const panels=[launcher,alerts,controls,prefs]
+        if (which===welcome && Tint.layout.welcome===false) return
+        const panels=[launcher,alerts,controls,prefs,welcome]
         for (const panel of panels) if (panel!==which) panel.visible=false
         if (which) which.visible=!which.visible
     }
@@ -135,10 +136,8 @@ ShellRoot {
     Alerts { id: alerts; link:root.link }
     Logout { id: logout }
     Wallpaper {}
-    property bool showWelcome: true
     Welcome {
-        visible: Tint.layout.welcome!==false && root.showWelcome && !(root.workspaces.find(w=>w.id===root.current)?.active_window_id) && !launcher.visible && !prefs.visible
-        id:welcome; onDismiss:root.showWelcome=false; stamp:clock.date; protectedLogin:root.protectedLogin
+        id:welcome; visible:false; onDismiss:visible=false; stamp:clock.date; protectedLogin:root.protectedLogin
         onApps:root.openPanel(launcher)
         onCenter:root.openPanel(controls)
     }
@@ -155,7 +154,7 @@ ShellRoot {
         recording:root.recording
         onStopRecording: Quickshell.execDetached(["systemctl","--user","stop","drift-record"])
         unread: alerts.unread
-        onHome: root.showWelcome=!root.showWelcome
+        onHome: root.openPanel(welcome)
         onHistory: root.openPanel(alerts)
         onSettings: root.openPanel(controls)
         onOpenLauncher: root.openPanel(launcher)
