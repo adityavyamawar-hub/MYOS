@@ -32,6 +32,9 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+Shift+N { spawn "drift-notes"; }
+    Mod+Shift+T { spawn "drift-tasks"; }
+    Mod+Shift+M { spawn "drift-pulse"; }
     Mod+D { spawn "drift-dock"; }
     Mod+P { spawn "drift-studio"; }
     Mod+U { spawn "drift-access"; }

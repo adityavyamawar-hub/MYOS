@@ -11,7 +11,7 @@ for option in $(cat /proc/cmdline); do
         myos.graphics=console) mode=console ;;
     esac
 done
-printf '\n\033[1;36mMyOS Drift 0.11   /   Live USB\033[0m\n'
+printf '\n\033[1;36mMyOS Drift 0.12   /   Live USB\033[0m\n'
 while :; do
     if [[ $mode != console ]]; then
         export MYOS_LIVE_MODE="$mode"

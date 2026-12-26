@@ -46,3 +46,4 @@ Icon=preferences-desktop
 Categories=Settings;
 EOF
 install -Dm755 "$source_dir/drift-display-check" usr/bin/drift-display-check
+source "$source_dir/apps12.inc"
