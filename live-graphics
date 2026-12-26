@@ -74,7 +74,8 @@ def start(software):
     if software:
         # Cage drives KMS with Pixman. Niri runs full screen on that Wayland
         # display and owns the inner session, shortcuts, IPC and Drift layers.
-        env.update(WLR_RENDERER="pixman", LIBGL_ALWAYS_SOFTWARE="1",
+        env.update(XCURSOR_PATH="/usr/share/myos-drift/seat:/usr/share/icons",
+                   XCURSOR_THEME="default", WLR_RENDERER="pixman", LIBGL_ALWAYS_SOFTWARE="1",
                    QT_QUICK_BACKEND="software")
         cmd = ["/usr/bin/cage", "-d", "-s", "--", "/usr/bin/niri"]
 

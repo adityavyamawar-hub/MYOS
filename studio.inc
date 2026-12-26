@@ -47,3 +47,19 @@ Categories=Settings;
 EOF
 install -Dm755 "$source_dir/drift-display-check" usr/bin/drift-display-check
 source "$source_dir/apps12.inc"
+
+# Cage hosts a second compositor in software mode. Give only its outer
+# pointer a transparent one-pixel Xcursor. Niri explicitly uses Adwaita.
+python - <<'PY'
+from pathlib import Path
+import struct
+folder = Path("usr/share/myos-drift/seat/default/cursors")
+folder.mkdir(parents=True, exist_ok=True)
+image = 0xfffd0002
+cursor = (struct.pack("<4sIII", b"Xcur", 16, 0x10000, 1)
+          + struct.pack("<III", image, 24, 28)
+          + struct.pack("<9I", 36, image, 24, 1, 1, 1, 0, 0, 50)
+          + bytes(4))
+for name in ("left_ptr", "default", "arrow", "top_left_arrow"):
+    (folder / name).write_bytes(cursor)
+PY
