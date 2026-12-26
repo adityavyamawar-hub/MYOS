@@ -1,56 +1,85 @@
-import os,subprocess,threading
+from gi.repository import GObject
+import time,os,subprocess,threading
 from pathlib import Path
-from glass import G,Glass,GLib,Gdk,Gio,Pango,row,label,action,card,scroll
+from glass import G,Glass,GLib,Gdk,Gio,Pango,row,label,action,card,scroll,tool,section
 from drift_tools import child,transfer,options
 
 class Files(Glass):
     def __init__(self,app,start):
-        super().__init__(app,"Files","Local folders    /    Ctrl + L   Location    ·    Ctrl + H   Hidden")
+        super().__init__(app,"Files","Browse local files")
         self.set_default_size(770,525)
         self.folder=Path.home()
         self.history=[]
+        self.future=[]
+        self.places={}
         self.clip=None
         self.busy=False
         self.hidden=options().get("hidden",False) is True
-        action(self.top,"Terminal",lambda:subprocess.Popen(["drift-terminal",str(self.folder)]))
-        action(self.top,"+ Folder",self.mkdir,True)
-        nav=row(self.box)
-        action(nav,"Back",self.back)
-        action(nav,"Up",lambda:self.visit(self.folder.parent))
-        self.location=G.Entry()
+        tool(self.top,"utilities-terminal-symbolic","Open terminal here",lambda:subprocess.Popen(["drift-terminal",str(self.folder)]))
+        tool(self.top,"document-new-symbolic","New file",self.create)
+        action(self.top,"New folder",self.mkdir,True)
+        nav=row(self.box,4)
+        self.previous=tool(nav,"go-previous-symbolic","Back",self.back)
+        self.next_button=tool(nav,"go-next-symbolic","Forward",self.forward)
+        tool(nav,"go-up-symbolic","Parent folder",lambda:self.visit(self.folder.parent))
+        self.location=G.Entry(width_chars=10)
+        self.location.set_tooltip_text("Location  ·  Ctrl + L")
         nav.pack_start(self.location,True,True,0)
         self.location.connect("activate",lambda e:self.visit(self.folder/Path(e.get_text()).expanduser()))
-        action(nav,"Reload",self.refresh)
+        tool(nav,"view-refresh-symbolic","Reload  ·  F5",self.refresh)
+        self.search=G.SearchEntry(placeholder_text="Filter files",width_chars=13)
+        nav.pack_start(self.search,False,False,0)
+        self.eye=tool(nav,"view-reveal-symbolic","Hidden files  ·  Ctrl + H",self.toggle_hidden)
         body=G.Box(spacing=10)
         self.box.pack_start(body,True,True,0)
-        side=card(body)
-        label(side,"PLACES","heading")
-        for name in ("Home","Documents","Downloads","Pictures","Music","Videos"):
+        side=G.Box(orientation=1,spacing=4)
+        side.set_name("rail")
+        body.pack_start(side,False,False,0)
+        label(side,"Places","muted")
+        for name,icon in (("Home","user-home"),("Documents","folder-documents"),("Downloads","folder-download"),("Pictures","folder-pictures"),("Music","folder-music"),("Videos","folder-videos")):
             dest=Path.home() if name=="Home" else Path.home()/name
-            action(side,name,lambda d=dest:self.visit(d))
-        action(side,"Thunar",lambda:subprocess.Popen(["thunar",str(self.folder)]))
+            self.places[dest]=section(side,icon+"-symbolic",name,lambda d=dest:self.visit(d))
+        side.pack_start(G.Box(),True,True,0)
+        section(side,"folder-open-symbolic","Thunar",lambda:subprocess.Popen(["thunar",str(self.folder)]))
         pane=card(body,True)
-        self.search=G.SearchEntry(placeholder_text="Filter this folder")
-        pane.add(self.search)
         self.search.connect("search-changed",lambda *_:self.populate())
-        self.model=G.ListStore(str,str,str)
-        self.tree=G.TreeView(model=self.model,headers_visible=False)
-        self.tree.append_column(G.TreeViewColumn("Type",G.CellRendererPixbuf(),icon_name=0))
-        col=G.TreeViewColumn("Name",G.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE,height=32),text=1)
-        col.set_expand(True)
-        self.tree.append_column(col)
-        self.tree.append_column(G.TreeViewColumn("Size",G.CellRendererText(),text=2))
+        self.model=G.ListStore(str,str,str,str,GObject.TYPE_INT64,float)
+        self.tree=G.TreeView(model=self.model,headers_visible=True)
+        self.tree.set_search_column(1)
+        self.tree.append_column(G.TreeViewColumn("",G.CellRendererPixbuf(),icon_name=0))
+        for title,column,sort in (("Name",1,1),("Size",2,4),("Modified",3,5)):
+            renderer=G.CellRendererText(height=33)
+            if column==1:renderer.set_property("ellipsize",Pango.EllipsizeMode.MIDDLE)
+            col=G.TreeViewColumn(title,renderer,text=column)
+            col.set_expand(column==1)
+            col.set_sort_column_id(sort)
+            self.tree.append_column(col)
         scroll(pane,self.tree)
         self.tree.connect("row-activated",lambda *_:self.open_item())
         self.tree.connect("key-press-event",self.shortcuts)
-        bar=row(self.box,6)
-        for title,fn in [("New file",self.create),("Rename",self.rename),("Copy",lambda:self.mark(False)),("Cut",lambda:self.mark(True)),("Paste",self.paste),("Trash",self.trash)]:
-            action(bar,title,fn)
-        self.status=label(self.box,"","muted")
+        self.tree.connect("button-press-event",self.context)
+        bar=row(self.box,5)
+        self.actions=[("Rename",self.rename),("Copy",lambda:self.mark(False)),("Cut",lambda:self.mark(True)),("Paste",self.paste),("Trash",self.trash)]
+        self.status=label(bar,"","muted",True)
+        for title,fn in self.actions:action(bar,title,fn)
         self.keys={"l":self.focus_path,"f":self.search.grab_focus,"h":self.toggle_hidden,"n":self.mkdir}
         self.entries=[]
         self.visit(start,False)
         self.tree.grab_focus()
+    def context(self,view,event):
+        if event.button!=3:return False
+        hit=view.get_path_at_pos(int(event.x),int(event.y))
+        if hit:view.set_cursor(hit[0])
+        menu=G.Menu()
+        items=[("Open",self.open_item),*self.actions] if hit else [("New folder",self.mkdir),("New file",self.create),("Paste",self.paste)]
+        for title,fn in items:
+            item=G.MenuItem(label=title)
+            item.connect("activate",lambda _,call=fn:call())
+            menu.append(item)
+        self.menu=menu
+        menu.show_all()
+        menu.popup_at_pointer(event)
+        return True
     def focus_path(self):
         self.location.grab_focus()
         self.location.select_region(0,-1)
@@ -62,7 +91,21 @@ class Files(Glass):
         if fn:fn();return True
         return False
     def back(self):
-        if self.history:self.visit(self.history.pop(),False)
+        self.navigate(self.history,self.future)
+    def forward(self):
+        self.navigate(self.future,self.history)
+    def navigate(self,source,target):
+        if not source:return
+        current=self.folder
+        if self.visit(source[-1],False):
+            source.pop()
+            target.append(current)
+            self.update_nav()
+    def update_nav(self):
+        self.previous.set_sensitive(bool(self.history))
+        self.next_button.set_sensitive(bool(self.future))
+        for dest,button in self.places.items():button.set_name("active" if dest==self.folder else "nav")
+        self.eye.set_name("active" if self.hidden else "tool")
     def toggle_hidden(self):
         self.hidden=not self.hidden
         self.refresh()
@@ -77,28 +120,34 @@ class Files(Glass):
                     try:
                         item.name.encode("utf8")
                         directory=item.is_dir()
-                        size="" if directory else GLib.format_size(item.stat(follow_symlinks=False).st_size)
+                        info=item.stat(follow_symlinks=False)
+                        size="" if directory else GLib.format_size(info.st_size)
                         icon="folder" if directory else "text-x-generic"
                         if item.is_symlink():icon="emblem-symbolic-link"
-                        rows.append((not directory,item.name,icon,size))
-                    except (OSError,UnicodeError):continue
+                        modified=time.strftime("%d %b %Y",time.localtime(info.st_mtime))
+                        rows.append((not directory,item.name,icon,size,modified,-1 if directory else info.st_size,info.st_mtime))
+                    except (OSError,UnicodeError,OverflowError):continue
             rows.sort(key=lambda x:(x[0],x[1].casefold()))
         except (OSError,ValueError,RuntimeError) as exc:
             self.status.set_text(str(exc));return
-        if remember and self.folder!=dest:self.history.append(self.folder)
+        if remember and self.folder!=dest:
+            self.history.append(self.folder)
+            self.future.clear()
         if dest!=self.folder:self.search.set_text("")
         self.entries=rows
         self.folder=dest
         self.location.set_text(str(dest))
+        self.update_nav()
         self.populate()
         self.tree.grab_focus()
+        return True
     def populate(self):
         term=self.search.get_text().casefold()
         self.model.clear()
-        for _,name,icon,size in self.entries:
-            if term in name.casefold():self.model.append([icon,name,size])
+        for _,name,icon,*details in self.entries:
+            if term in name.casefold():self.model.append([icon,name,*details])
         if len(self.model):self.tree.set_cursor(G.TreePath.new_first())
-        self.status.set_text(f"{len(self.model)} items   ·   "+("Including hidden" if self.hidden else "Hidden files off"))
+        self.status.set_text(("No matches" if term else "Empty folder") if not len(self.model) else f"{len(self.model)} items"+("  ·  Hidden shown" if self.hidden else ""))
     def selected(self):
         model,it=self.tree.get_selection().get_selected()
         if it is None:

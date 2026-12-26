@@ -42,6 +42,23 @@ def read(path):
     except (ValueError,OSError):pass
     return {}
 
+def tool(parent,icon,title,cb):
+    b=G.Button.new_from_icon_name(icon,G.IconSize.MENU)
+    b.set_tooltip_text(title)
+    b.get_accessible().set_name(title)
+    b.set_name("tool")
+    b.connect("clicked",lambda *_:cb())
+    parent.pack_start(b,False,False,0)
+    return b
+
+def section(parent,icon,title,cb):
+    b=action(parent,title,cb)
+    b.set_image(G.Image.new_from_icon_name(icon,G.IconSize.MENU))
+    b.set_always_show_image(True)
+    b.set_alignment(0,0.5)
+    b.set_name("nav")
+    return b
+
 class Glass(G.ApplicationWindow):
     def __init__(self,app,title,subtitle):
         super().__init__(application=app,title="Drift "+title)
@@ -57,12 +74,12 @@ class Glass(G.ApplicationWindow):
         self.monitor=Gio.File.new_for_path(str(self.path)).monitor_directory(Gio.FileMonitorFlags.NONE,None)
         self.monitor.connect("changed",lambda *_:self.update_style())
         self.connect("destroy",lambda *_:self.monitor.cancel())
-        self.box=G.Box(orientation=1,spacing=13,margin=19)
+        self.box=G.Box(orientation=1,spacing=10,margin=15)
         self.add(self.box)
         self.top=row(self.box)
         name=G.Box(orientation=1,spacing=4)
         self.top.pack_start(name,True,True,0)
-        label(name,title,"heading")
+        label(name,title,"title")
         label(name,subtitle,"muted")
         self.keys={}
         self.connect("key-press-event",self.key)
@@ -90,11 +107,29 @@ class Glass(G.ApplicationWindow):
         self.css.load_from_data(f"""
         window#drift {{background-color:transparent;background-image:linear-gradient(145deg,alpha({top},{opacity}),alpha({base},{opacity}));}}
         #drift label,#drift entry,#drift textview text,#drift checkbutton {{color:{ink};}}
-        #drift #heading {{color:{accent};font-weight:800;font-size:1.1em;letter-spacing:1px;}}
+        #drift #title {{font-weight:700;font-size:1.45em;}}
+        #drift #heading {{color:{ink};font-weight:600;font-size:1.06em;}}
+        #drift #rail {{background:alpha({ink},.04);border-radius:{min(radius,13)}px;padding:8px;}}
+        #drift button#nav,#drift button#active,#drift button#tool {{border:1px solid transparent;background:transparent;padding:5px 8px;color:{ink};}}
+        #drift button#nav:hover,#drift button#tool:hover {{background:alpha({ink},.11);}}
+        #drift button#active {{background:alpha({accent},.18);}}
+        #drift button#active label,#drift button#active image {{color:{accent};font-weight:600;}}
+        #drift button#nav:focus,#drift button#tool:focus,#drift button#active:focus {{border-color:{accent};}}
+        #drift button:disabled {{opacity:.46;}}
+        #drift button image,#drift entry image {{color:{ink};}}
+        #drift treeview.view {{background:transparent;color:{ink};border:none;}}
+        #drift treeview.view:selected {{background:alpha({accent},.25);color:{ink};}}
+        #drift treeview.view:hover {{background:alpha({ink},.1);}}
+        #drift treeview header button {{background:{top};border:0;border-radius:0;padding:4px;}}
+        #drift treeview header button label {{color:{muted};}}
+        #drift switch {{background:alpha({ink},.18);border:1px solid alpha({ink},.20);}}
+        #drift switch slider {{background:{muted};border:none;}}
+        #drift switch:checked {{background:{accent};}}
+        #drift switch:checked slider {{background:{contrast};}}
         #drift #muted {{color:{muted};font-size:.93em;}}
         #drift #metric {{font-size:1.65em;font-weight:600;}}
-        #drift #card {{background:alpha({ink},.055);border:1px solid alpha({ink},.19);border-radius:{radius}px;padding:15px;}}
-        #drift button,#drift entry {{background:alpha({ink},.08);border:1px solid alpha({ink},.22);border-radius:{min(radius,8)}px;padding:6px 12px;}}
+        #drift #card {{background:alpha({ink},.046);border:1px solid alpha({ink},.12);border-radius:{min(radius,14)}px;padding:12px;}}
+        #drift button,#drift entry {{background:alpha({ink},.08);border:1px solid alpha({ink},.22);border-radius:{min(radius,8)}px;padding:5px 10px;}}
         #drift button:hover,#drift row:hover {{background:alpha({accent},.2);}}
         #drift button:focus,#drift entry:focus {{border-color:{accent};}}
         #drift #primary,#drift progress {{background:{accent};}}
