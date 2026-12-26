@@ -18,7 +18,7 @@ iso_name="myos-drift-live"
 iso_label="MYOS_DRIFT"
 iso_application="MyOS Drift Live Desktop"
 iso_publisher="MyOS"
-iso_version="0.13"
+iso_version="0.14"
 install_dir="myos"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 pacman_conf="pacman.conf"
@@ -60,7 +60,7 @@ sed -i 's/^TIMEOUT .*/TIMEOUT 80/' syslinux/syslinux.cfg
 entry=efiboot/loader/entries/01-archiso-linux.conf
 for num in 02 03 04 05 06 07 01; do
     case "$num" in
-        01) title="Safe start (default)" ; flags="myos.graphics=software nomodeset" ;;
+        01) title="Safe start (keep USB connected)" ; flags="myos.graphics=software nomodeset" ;;
         02) title="Software graphics" ; flags="myos.graphics=software" ;;
         03) title="Automatic graphics" ; flags="myos.graphics=auto" ;;
         05) title="Graphical login"; flags="myos.graphics=software myos.login=1 systemd.unit=graphical.target quiet" ;;
@@ -68,6 +68,8 @@ for num in 02 03 04 05 06 07 01; do
         06) title="RAM login + sleep (6 GiB or more)"; flags="myos.graphics=software myos.login=1 myos.ram=1 copytoram=y systemd.unit=graphical.target quiet" ;;
         04) title="Recovery console" ; flags="myos.graphics=console" ;;
     esac
+    # Avoid pinning the live root in tmpfs on USB. Only the sleep entry needs it.
+    if [[ $num != 06 ]]; then flags="$flags copytoram=n"; fi
     flags="$flags cow_spacesize=1024M"
     title="MyOS Drift - $title"
     if [[ $num == 01 ]]; then
