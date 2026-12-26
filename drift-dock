@@ -56,7 +56,7 @@ def activate(app):
         b=G.Button(label=name);b.connect("clicked",lambda *_:fn());r.add(b);return b
     title=row()
     label(title,"Drift Dock").set_name("heading")
-    title.add(G.Label(label="M Y O S     /     0.16"))
+    title.add(G.Label(label="M Y O S     /     0.17"))
     label(row(),"Drag to reorder or use the arrows. Right-click a dock icon to return.")
     names={k:k for k in defaults}
     installed=sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id()),key=lambda a:a.get_display_name().casefold())

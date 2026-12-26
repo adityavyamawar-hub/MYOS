@@ -2,7 +2,7 @@
 # Read-only desktop diagnostics. Never access clipboard text or credentials.
 set -u
 test "$(id -un)" = drift && test -n "${NIRI_SOCKET:-}" || exit 1
-echo 'Drift 0.16   /   Session check'
+echo 'Drift 0.17   /   Session check'
 systemctl is-system-running
 systemctl --user is-system-running
 for name in niri myos-drift-shell drift-polkit drift-network drift-theme pipewire wireplumber; do

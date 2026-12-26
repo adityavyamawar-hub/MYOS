@@ -111,3 +111,9 @@ Live USB changes are temporary. Keep the drive connected and copy any work you w
 The desktop opens without an onboarding window. Press **Super + P** to launch Studio. North Point is the new default. Glacier, Afterglow and your own images remain available in the wallpaper step. The accent follows the wallpaper when **Wallpaper** is selected.
 
 Click the clock to view a month above open applications. Use the arrow keys to change months and Escape to close. If the clock calendar is disabled in Studio, enable it under Panels & time. Drift app windows have a close button in the toolbar. Closing a busy terminal can prompt for confirmation.
+
+## North Point controls
+
+- Super + A opens Quick settings. Tab moves through controls. Use Left and Right on a volume or brightness slider for five-point steps when the device supports it.
+- Super + N opens Notifications. Press Ctrl + D in either main panel to toggle Do not disturb. Ordinary messages stay in history, urgent messages can still interrupt, and transient messages are never saved. Ctrl + Delete clears the inbox. Escape closes a panel.
+- For protected live use choose Graphical login, set a temporary password twice and sign in as drift. Super + L locks that session. Type the password and press Enter to return. Safe start deliberately skips the password and lock.
