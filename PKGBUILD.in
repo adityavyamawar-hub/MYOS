@@ -1,5 +1,5 @@
 pkgname=@NAME@
-pkgver=0.15
+pkgver=0.16
 pkgrel=1
 pkgdesc='MyOS Drift desktop components'
 arch=(x86_64)

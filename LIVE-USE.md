@@ -95,7 +95,7 @@ Press **Super + D** or right-click an icon. Search by app name, choose a matchin
 
 Choose Bottom, Top, Left or Right, then Start, Center or End. The bar moves to the opposite edge with a top dock. Auto-hide leaves a narrow handle at the screen edge. Move the pointer there to open it. Scroll to reach extra pins. Super + Space opens the launcher even with both panels hidden. Use Studio for glass, colors and panel presets. Close one editor before using the other. Save changes using Apply. A live USB forgets these choices on shutdown.
 
-The Balanced layout uses an icon dock. Right-click an icon to change labels or pins. Click a recognized running app to focus it. Shift-click to request a new window. Click the panel clock on an empty workspace to toggle the calendar. Keep the live USB connected until shutdown.
+The Balanced layout uses an icon dock. Right-click an icon to change labels or pins. Click a recognized running app to focus it. Shift-click to request a new window. Click the panel clock to toggle the calendar. Escape closes it. Keep the live USB connected until shutdown.
 
 ## Desktop changes in 0.15
 
@@ -105,3 +105,9 @@ The Balanced layout uses an icon dock. Right-click an icon to change labels or p
 - **Settings** — Use Ctrl + F to find a section by topic, such as battery or font. The active appearance, accent and readability switches reflect the saved theme. Device and session tools still open in the shell.
 
 Live USB changes are temporary. Keep the drive connected and copy any work you want to keep to separate storage.
+
+## North Point in 0.16
+
+The desktop opens without an onboarding window. Press **Super + P** to launch Studio. North Point is the new default. Glacier, Afterglow and your own images remain available in the wallpaper step. The accent follows the wallpaper when **Wallpaper** is selected.
+
+Click the clock to view a month above open applications. Use the arrow keys to change months and Escape to close. If the clock calendar is disabled in Studio, enable it under Panels & time. Drift app windows have a close button in the toolbar. Closing a busy terminal can prompt for confirmation.

@@ -1,8 +1,8 @@
-# MyOS Drift 0.15 • desktop preview
+# MyOS Drift 0.16 • desktop preview
 
-A Niri desktop for Arch Linux. Drift Studio opens on first use. Press **Super + P** to bring it back. The Windows key is Super.
+A Niri desktop for Arch Linux. Drift opens directly on North Point. Press **Super + P** to choose a layout or wallpaper. The Windows key is Super.
 
-[Website source](docs/index.html) · [Compositor decision](D10.md) · [0.15 checks](TEST-015.md) · [Glass and apps](D11.md)
+[Website source](docs/index.html) · [Compositor decision](D10.md) · [0.16 checks](TEST-016.md) · [Glass and apps](D11.md)
 
 **Super + D** opens [Drift Dock](LIVE-USE.md#drift-dock). Search installed apps, add pins, drag to reorder, choose an edge and apply. Press Super + D again if you hide it.
 
@@ -12,7 +12,7 @@ A Niri desktop for Arch Linux. Drift Studio opens on first use. Press **Super + 
 
 ## Try the live desktop
 
-Use the 0.15 x86_64 ISO supplied with this build. Verify its SHA-256 against [SHA256SUMS](SHA256SUMS). Copy the ISO as a file to an existing Ventoy USB. From the UEFI boot menu select USB, MyOS 0.15, normal mode and **Safe start**. Leave your USB attached throughout the session. The separate RAM login option intentionally reserves space for the whole live image. Do not select Install on your laptop. Safe start signs in automatically and forgets changes at power off. To try locking in a live session choose Graphical login instead and set a temporary password.
+Use the 0.16 x86_64 ISO supplied with this build. Verify its SHA-256 against [SHA256SUMS](SHA256SUMS). Copy the ISO as a file to an existing Ventoy USB. From the UEFI boot menu select USB, MyOS 0.16, normal mode and **Safe start**. Leave your USB attached throughout the session. The separate RAM login option intentionally reserves space for the whole live image. Do not select Install on your laptop. Safe start signs in automatically and forgets changes at power off. To try locking in a live session choose Graphical login instead and set a temporary password.
 
 ## Install in a disposable VM
 
@@ -24,6 +24,6 @@ Use the 0.15 x86_64 ISO supplied with this build. Verify its SHA-256 against [SH
 
 ## Lab build
 
-Use the isolated MyOS-D2-lab environment described in [the previous build notes](BUILD-09.md). Use the pinned 0.14 source at c1f7a39 and its verified ISO. Cache the signed fakeroot package inside the lab. Run `bash repack-015 /path/to/0.14-source /path/to/0.14.iso /path/to/new-workdir`. It reuses the existing kernel and live initramfs. Do not use the older build-live script for this release.
+Use the isolated MyOS-D2-lab environment described in [the previous build notes](BUILD-09.md). Use the pinned 0.15 source at 9eca736 and its verified ISO. Cache the signed fakeroot package inside the lab. Run `bash repack-016 /path/to/0.15-source /path/to/0.15.iso /path/to/new-workdir`. It reuses the existing kernel and live initramfs. Do not use the older build-live script for this release.
 
 [build-repo](build-repo) turns the staged desktop, apps and settings into separate packages using [PKGBUILD.in](PKGBUILD.in), then installs them into the image. The offline repo and generated recipes are in /opt/myos/repo. The packages are local and unsigned. Verify the ISO first. No unsigned network repository is enabled. These are image components, not a standalone installer for a generic Arch system. The lab runtime and artwork are prerequisites. The static site opens from docs/index.html in a checkout with shore.svg in its parent folder.
