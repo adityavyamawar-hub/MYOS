@@ -12,7 +12,7 @@ PanelWindow {
     mask: Region {}
     Image {
         anchors.fill: parent
-        source: "file:///usr/share/sddm/themes/myos-drift/wall.jpg"
+        source: Tint.layout.uri || "file:///usr/share/sddm/themes/myos-drift/wall.jpg"
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
         cache: false

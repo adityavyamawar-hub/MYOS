@@ -5,15 +5,17 @@ import Quickshell.Wayland
 PanelWindow {
     id: dock
     WlrLayershell.namespace:"drift-dock"
-    anchors.bottom:true
-    implicitHeight:88
-    exclusiveZone:83
-    implicitWidth:Math.min((screen?.width || 1024)-16,720)
+    anchors.bottom:!Tint.layout.swap
+    anchors.top:!!Tint.layout.swap
+    implicitHeight:Tint.layout.labels===false?68:88
+    exclusiveZone:implicitHeight-5
+    implicitWidth:Math.min((screen?.width || 1024)-16,items.length*(Tint.layout.compact?62:80))
     color:"transparent"
     signal apps()
     signal center()
     signal power()
-    property var items:[
+    property var items: catalog.filter(a => Tint.layout[a[0]]!==false)
+    property var catalog:[
         ["Apps","\uf00a",Tint.accent,""],
         ["Files","\uf07c",Tint.icon("#81ccff","#146997"),"thunar"],
         ["Firefox","\uf269",Tint.icon("#ffae77","#9e4b1b"),"firefox"],
@@ -24,20 +26,20 @@ PanelWindow {
         ["Settings","\uf013",Tint.icon("#c8b7fc","#655095"),"settings"],
         ["Power","\uf011",Tint.icon("#ffbfac","#a03837"),"power"]]
     Glass {
-        height:73; width:parent.width; radius:Tint.panelRadius
+        y:Tint.layout.swap?12:0; height:dock.implicitHeight-15; width:parent.width; radius:Tint.panelRadius
         Row {
-            x:10; y:5; height:62
+            x:10; y:5; height:dock.implicitHeight-26
             Repeater {
                 model:dock.items
                 delegate: Rectangle {
                     id:cell
                     required property var modelData
-                    width:(dock.width-20)/dock.items.length; height:62
+                    width:(dock.width-20)/dock.items.length; height:dock.implicitHeight-26
                     color:hot.containsMouse?Tint.hover:"transparent"; radius:Tint.cardRadius
                     Accessible.name:modelData[0]; Accessible.role:Accessible.Button
                     Accessible.onPressAction: cell.activate()
                     Glyph { anchors.horizontalCenter:parent.horizontalCenter; y:hot.containsMouse?1:5; font.pixelSize:30; color:cell.modelData[2]; text:cell.modelData[1]; Behavior on y { NumberAnimation { duration:Tint.motion } } }
-                    Text { font.family:Tint.face; anchors.horizontalCenter:parent.horizontalCenter; y:41; text:cell.modelData[0]; color:Tint.text; font.pixelSize:dock.width<630?10:12; font.weight:Font.Medium }
+                    Text { visible:Tint.layout.labels!==false; font.family:Tint.face; anchors.horizontalCenter:parent.horizontalCenter; y:41; text:cell.modelData[0]; color:Tint.text; font.pixelSize:dock.width<630?10:12; font.weight:Font.Medium }
                     MouseArea {
                         id:hot; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor
                         onClicked:cell.activate()

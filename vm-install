@@ -1,0 +1,69 @@
+#!/usr/bin/bash
+# Only run on the dedicated live boot path, never as a desktop action.
+set -euo pipefail
+export PATH=/usr/bin LC_ALL=C
+fail(){ echo "Stopped: $*" >&2; exit 1; }
+grep -qw 'myos.install=1' /proc/cmdline && [[ -d /sys/firmware/efi ]] &&
+  [[ $(cat /sys/class/dmi/id/product_name) == VirtualBox ]] || fail 'Requires VirtualBox with EFI.'
+base=/run/archiso/airootfs
+[[ $(findmnt -n -o FSTYPE -M "$base") == squashfs ]] || fail 'Missing read-only live root.'
+d=/dev/sda
+guard(){
+    [[ $(lsblk -dn -o MODEL "$d") == "VBOX HARDDISK" && $(lsblk -dn -o TRAN "$d") == sata &&
+        $(lsblk -nr -o NAME "$d") == sda && $(lsblk -dn -o RM "$d") == 0 &&
+        -z $(lsblk -n -o MOUNTPOINTS "$d") && -z $(blkid -p "$d" || true) ]] || fail 'Requires a blank SATA VDI as sda.'
+    bytes=$(blockdev --getsize64 "$d")
+    ((bytes>=17179869184 && bytes<=34359738368)) || fail 'Choose a 16 to 32 GiB virtual disk.'
+}
+guard
+echo 'MyOS Drift   /   VirtualBox installation'
+lsblk -d -o NAME,SIZE,MODEL,SERIAL
+echo 'Only /dev/sda will be partitioned. Do not attach any real disks.'
+read -r -p 'Type INSTALL to continue or press Enter to cancel: ' reply
+[[ $reply == INSTALL ]] || fail 'Cancelled.'
+guard
+echo 'Checking every byte of the virtual drive...'
+cmp -n "$bytes" "$d" /dev/zero || fail 'The disk is not empty.'
+guard
+printf 'label: gpt\nsize=1GiB,type=U\ntype=L\n' | sfdisk "$d"
+udevadm settle
+mkfs.fat -F 32 /dev/sda1
+mkfs.ext4 -q /dev/sda2
+t=$(mktemp -d /run/drift-target.XXXXX)
+mount /dev/sda2 "$t"
+trap 'sync; umount -R "$t"' EXIT
+echo 'Copying the clean system. This can take a few minutes.'
+cp -a "$base/." "$t/"
+mount -o umask=0077 /dev/sda1 "$t/boot"
+idroot=$(blkid -s UUID -o value /dev/sda2)
+idesp=$(blkid -s UUID -o value /dev/sda1)
+test -n "$idroot" && test -n "$idesp" || fail UUID
+printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot vfat umask=0077 0 2\n' "$idroot" "$idesp" >"$t/etc/fstab"
+cd "$t"
+rm -f etc/mkinitcpio.conf.d/archiso.conf etc/profile.d/90-myos-live.sh etc/systemd/system/{getty@tty1.service.d/90-myos-live.conf,sddm.service.d/90-live.conf,default.target,drift-password.service,drift-ram-sleep.service,multi-user.target.wants/drift-ram-sleep.service,drift-install.service,multi-user.target.wants/drift-install.service} etc/systemd/sleep.conf.d/90-drift-live.conf etc/systemd/system-generators/systemd-gpt-auto-generator usr/lib/myos-drift/{set-live-password,vm-install,live-login,ram-sleep}
+ln -s /usr/lib/systemd/system/graphical.target etc/systemd/system/default.target
+printf '[Service]\nEnvironment=QT_QUICK_BACKEND=software\n' >etc/systemd/system/sddm.service.d/95-installed.conf
+echo myos >etc/hostname
+: >etc/machine-id
+sed -i 's/:MyOS Live:/:Drift:/' etc/passwd
+cp usr/lib/modules/*/vmlinuz boot/vmlinuz-linux
+mkdir -p boot/EFI/BOOT boot/loader/entries
+cp usr/lib/systemd/boot/efi/systemd-bootx64.efi boot/EFI/BOOT/BOOTX64.EFI
+printf 'default myos.conf\ntimeout 2\neditor no\n' >boot/loader/loader.conf
+printf 'title MyOS Drift\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=UUID=%s rw myos.graphics=software myos.login=1 quiet\n' "$idroot" >boot/loader/entries/myos.conf
+mount --bind /dev dev
+mount -t proc proc proc
+mount -t sysfs sysfs sys
+mount -t tmpfs tmpfs run
+echo 'Choose a new password for drift. Typing is hidden.'
+chroot "$t" passwd drift
+echo 'Building the boot image...'
+echo 'HOOKS=(base systemd autodetect microcode modconf keyboard block filesystems fsck)' >etc/mkinitcpio.conf.d/90-vm.conf
+chroot "$t" mkinitcpio -P
+test -s boot/initramfs-linux.img
+cd /
+sync
+umount -R "$t"
+trap - EXIT
+echo 'Installed. Remove the live media after power off. Log in as drift.'
+systemctl poweroff

@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+src=$(cd "$(dirname "$0")" && pwd)
+test "$(cat /etc/hostname)" = myos-d2 && mountpoint -q root || exit 1
+tmp=$(mktemp -d /var/tmp/myos-build.XXXXXXXX)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp"/{tools,home}
+bsdtar xf /var/cache/pacman/pkg/fakeroot-*.pkg.tar.zst -C "$tmp/tools"
+sed -i "s|/usr|$tmp/tools/usr|g;1c#!/usr/bin/sh" "$tmp/tools/usr/bin/fakeroot"
+chmod 755 "$tmp"
+chown nobody "$tmp/home"
+mkdir -p root/opt/myos/repo
+repo=$PWD/root/opt/myos/repo
+python - "$src" "$tmp" <<'PY'
+import sys,tarfile,hashlib,pathlib
+P=pathlib.Path
+src,tmp=map(P,sys.argv[1:])
+profile=P('profile1/airootfs')
+groups={'myos-drift':[],'myos-drift-settings':[]}
+for p in profile.rglob('*'):
+    if not (p.is_symlink() or p.is_file()): continue
+    rel=str(p.relative_to(profile))
+    if rel.startswith(('etc/systemd/user/','etc/skel/','etc/xdg/','etc/sddm.conf.d/','usr/share/myos-drift/','usr/lib/firefox/','usr/share/glib-2.0/')):
+        group='myos-drift-settings'
+    elif rel.startswith(('opt/drift/','usr/bin/drift-','usr/share/','usr/lib/myos-drift/')) and p.name not in ('live-login','vm-install','set-live-password','ram-sleep'):
+        group='myos-drift'
+    else: continue
+    groups[group].append(rel)
+owned={l for f in P('root/var/lib/pacman/local').glob('*/files') for l in f.read_text().splitlines() if not l.endswith('/')}
+for name,files in groups.items():
+    dest=tmp/name
+    dest.mkdir()
+    with tarfile.open(dest/'tree.tar','w') as t:
+        for rel in sorted(files):
+            if rel in owned: raise Exception('already owned '+rel)
+            t.add(profile/rel,arcname=rel,recursive=False)
+    deps='myos-drift' if name.endswith('settings') else 'niri sddm python-gobject gtk3 matugen cage foot'
+    (dest/'PKGBUILD').write_text((src/'PKGBUILD.in').read_text().replace('@NAME@',name).replace('@DEPS@',deps).replace('@HASH@',hashlib.sha256((dest/'tree.tar').read_bytes()).hexdigest()))
+    (dest/'paths').write_text('\n'.join(files)+'\n')
+PY
+for name in myos-drift myos-drift-settings;do
+    dest=$tmp/$name
+    chown nobody "$dest"
+    (cd "$dest";runuser -u nobody -- env HOME="$tmp/home" PATH="$tmp/tools/usr/bin:/usr/bin" makepkg --nodeps)
+    cp "$dest"/*.pkg.tar.zst "$repo/"
+    install -Dm644 "$dest/PKGBUILD" "$repo/$name/PKGBUILD"
+    while IFS= read -r file;do rm -f -- "root/$file"; done <"$dest/paths"
+done
+(cd "$repo";repo-add myos.db.tar.zst *.pkg.tar.zst;sha256sum *.pkg.tar.zst myos.db.tar.zst >SHA256SUMS;sha256sum -c SHA256SUMS)
+pacman -U --root "$PWD/root" --noconfirm /var/cache/pacman/pkg/dosfstools-4.2-5-x86_64.pkg.tar.zst "$repo"/*.pkg.tar.zst
+pacman -Qk --root "$PWD/root" myos-drift myos-drift-settings dosfstools

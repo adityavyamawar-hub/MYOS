@@ -37,7 +37,7 @@ Rectangle {
             anchors.fill: parent; anchors.margins: 37; spacing: 10
             Text { text: "M Y O S     /     D R I F T"; font.pixelSize: 14; font.bold: true; color: root.highlight }
             Text { text: "Welcome back"; font.pixelSize: 32; font.weight: Font.DemiBold; color: root.ink }
-            Text { id: detail; text: root.demo ? "Preview only   ·   Sign-in disabled" : "Use your temporary live password"; font.pixelSize: 15; color: root.ink }
+            Text { id: detail; text: root.demo ? "Preview only   ·   Sign-in disabled" : "Enter your Drift password"; font.pixelSize: 15; color: root.ink }
             TextField {
                 id: account; Layout.fillWidth: true; Layout.preferredHeight: 49; leftPadding: 14
                 placeholderText: "Username"; text: root.demo ? "Preview" : "drift"

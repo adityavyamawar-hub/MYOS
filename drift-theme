@@ -77,6 +77,12 @@ def terminals(light):
 
 
 def colors():
+    global wall
+    try:
+        choice=Path(json.loads((folder/"layout.json").read_text())["picture"])
+        if choice in (folder/"picture.png",Path("/usr/share/myos-drift/shore.png"),Path("/usr/share/sddm/themes/myos-drift/wall.jpg")) and choice.is_file():
+            wall=choice
+    except (OSError,ValueError,TypeError,KeyError): pass
     cache = folder / "palette.json"
     if cache.is_file() and cache.stat().st_mtime >= wall.stat().st_mtime:
         return json.loads(cache.read_text())

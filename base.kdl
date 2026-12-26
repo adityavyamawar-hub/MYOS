@@ -32,6 +32,7 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+P { spawn "drift-studio"; }
     Mod+U { spawn "drift-access"; }
     Mod+Alt+S { spawn "drift-access" "reader"; }
     Mod+Shift+D { spawn "drift-theme" "mode" "toggle"; }

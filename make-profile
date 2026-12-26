@@ -18,7 +18,7 @@ iso_name="myos-drift-live"
 iso_label="MYOS_DRIFT"
 iso_application="MyOS Drift Live Desktop"
 iso_publisher="MyOS"
-iso_version="0.9"
+iso_version="0.10"
 install_dir="myos"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
 pacman_conf="pacman.conf"
@@ -58,12 +58,13 @@ echo 'editor no' >> efiboot/loader/loader.conf
 sed -i 's/^timeout .*/timeout 8/' efiboot/loader/loader.conf
 sed -i 's/^TIMEOUT .*/TIMEOUT 80/' syslinux/syslinux.cfg
 entry=efiboot/loader/entries/01-archiso-linux.conf
-for num in 02 03 04 05 06 01; do
+for num in 02 03 04 05 06 07 01; do
     case "$num" in
         01) title="Safe start (default)" ; flags="myos.graphics=software nomodeset" ;;
         02) title="Software graphics" ; flags="myos.graphics=software" ;;
         03) title="Automatic graphics" ; flags="myos.graphics=auto" ;;
         05) title="Graphical login"; flags="myos.graphics=software myos.login=1 systemd.unit=graphical.target quiet" ;;
+        07) title="Install in VirtualBox (blank disk only)"; flags="myos.install=1 systemd.show_status=no quiet" ;;
         06) title="RAM login + sleep (6 GiB or more)"; flags="myos.graphics=software myos.login=1 myos.ram=1 copytoram=y systemd.unit=graphical.target quiet" ;;
         04) title="Recovery console" ; flags="myos.graphics=console" ;;
     esac
@@ -239,6 +240,7 @@ ln -s ../drift-idle.service etc/systemd/user/niri.service.wants/drift-idle.servi
 source "$source_dir/apps.inc"
 source "$source_dir/integration.inc"
 source "$source_dir/theme.inc"
+source "$source_dir/studio.inc"
 desktop-file-validate usr/share/applications/*.desktop usr/share/wayland-sessions/myos-drift.desktop
 niri validate -c usr/share/myos-drift/base.kdl
 find . -type f | wc -l

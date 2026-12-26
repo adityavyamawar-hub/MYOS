@@ -12,7 +12,7 @@ ShellRoot {
     readonly property var battery: UPower.displayDevice
     readonly property string power: battery && battery.ready && battery.isPresent && battery.isLaptopBattery
         ? Math.round(battery.percentage * 100) + "%" : (UPower.onBattery ? "Battery" : "AC power")
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    SystemClock { id: clock; precision: Tint.layout.seconds?SystemClock.Seconds:SystemClock.Minutes }
     function update(line) {
         if (!line) return
         const e = JSON.parse(line)
@@ -126,18 +126,20 @@ ShellRoot {
     Wallpaper {}
     property bool showWelcome: true
     Welcome {
-        visible: root.showWelcome && !(root.workspaces.find(w=>w.id===root.current)?.active_window_id) && !launcher.visible && !prefs.visible
+        visible: Tint.layout.welcome!==false && root.showWelcome && !(root.workspaces.find(w=>w.id===root.current)?.active_window_id) && !launcher.visible && !prefs.visible
         id:welcome; onDismiss:root.showWelcome=false; stamp:clock.date; protectedLogin:root.protectedLogin
         onApps:root.openPanel(launcher)
         onCenter:root.openPanel(controls)
     }
     Dock {
+        visible: Tint.layout.dock!==false
         onApps:root.openPanel(launcher)
         onCenter:root.showPrefs("devices")
         onPower: { root.openPanel(null); logout.mode="power"; logout.visible=true }
     }
     Launcher { id: launcher }
     Bar {
+        visible: Tint.layout.bar!==false
         recording:root.recording
         onStopRecording: Quickshell.execDetached(["systemctl","--user","stop","drift-record"])
         unread: alerts.unread

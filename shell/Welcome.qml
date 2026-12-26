@@ -27,9 +27,9 @@ PanelWindow {
         Chip { x:299; y:15; height:30; icon:"\uf00d"; Accessible.name:"Hide welcome"; onHit:welcome.dismiss() }
         Text { font.family:Tint.face; x:23; y:49; text:Qt.formatDateTime(welcome.stamp,"hh:mm"); color:Tint.text; font.pixelSize:62; font.weight:Font.Medium; font.letterSpacing:-2 }
         Text { font.family:Tint.face; x:27; y:130; text:Qt.formatDateTime(welcome.stamp,"dddd, d MMMM"); color:Tint.text; font.pixelSize:18 }
-        Text { font.family:Tint.face; x:27; y:164; width:297; wrapMode:Text.Wrap; text:welcome.protectedLogin?"Super + L locks this session. Save files to another drive before shutting down.":"Live session  ·  Save files to another drive before you shut down."; font.pixelSize:14; color:Tint.secondary }
+        Text { font.family:Tint.face; x:27; y:164; width:297; wrapMode:Text.Wrap; text:welcome.protectedLogin?"Super + L locks your session. Super + U opens accessibility settings.":"Live session  ·  Save files to another drive before you shut down."; font.pixelSize:14; color:Tint.secondary }
         Chip { x:24; y:220; width:144; height:39; filled:true; icon:"\uf00a"; label:"All apps"; onHit:welcome.apps() }
         Chip { x:179; y:220; width:145; height:39; icon:"\uf1de"; label:"Controls"; onHit:welcome.center() }
-        Chip { x:24; y:266; height:34; width:300; label:"Access & languages    ·    Super + U"; onHit:{ welcome.dismiss(); Quickshell.execDetached(["drift-access"]) } }
+        Chip { x:24; y:266; height:34; width:300; label:"Personalize    ·    Super + P"; onHit:{ welcome.dismiss(); Quickshell.execDetached(["drift-studio"]) } }
     }
 }

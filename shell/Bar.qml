@@ -20,7 +20,7 @@ PanelWindow {
     readonly property color accent: Tint.accent
     readonly property bool narrow: width < 1020
     WlrLayershell.namespace: "myos-drift-bar"
-    anchors { left: true; top: true; right: true }
+    anchors { left: true; top: !Tint.layout.swap; bottom: !!Tint.layout.swap; right: true }
     implicitHeight: 62
     exclusiveZone: 58
     color: "transparent"
@@ -95,9 +95,9 @@ PanelWindow {
         visible: bar.width >= 700 && x > spaces.x + spaces.width + 8 && x+width+8 < status.x
         Row {
             id: dates; anchors.centerIn: parent; spacing: 14; height: parent.height
-            Label { visible: !bar.narrow; color: Tint.secondary; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
+            Label { visible: !bar.narrow && Tint.layout.date!==false; color: Tint.secondary; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
             Hairline { visible: !bar.narrow }
-            Label { text: Qt.formatDateTime(bar.stamp,"hh:mm"); font.pixelSize: 16; font.weight: Font.Bold }
+            Label { text: Qt.formatDateTime(bar.stamp,Tint.layout.seconds?"hh:mm:ss":"hh:mm"); font.pixelSize: 16; font.weight: Font.Bold }
         }
     }
     Glass {
@@ -152,7 +152,7 @@ PanelWindow {
                 Label { text: bar.power }
             }
             Glyph { text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }
-            Label { visible: bar.width < 700; text: Qt.formatDateTime(bar.stamp,"hh:mm"); font.weight: Font.Bold }
+            Label { visible: bar.width < 700; text: Qt.formatDateTime(bar.stamp,Tint.layout.seconds?"hh:mm:ss":"hh:mm"); font.weight: Font.Bold }
         }
     }
 }

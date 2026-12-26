@@ -1,0 +1,13 @@
+pkgname=@NAME@
+pkgver=0.10
+pkgrel=1
+pkgdesc='MyOS Drift desktop components'
+arch=(x86_64)
+url='https://github.com/adityavyamawar-hub/MYOS'
+depends=(@DEPS@)
+options=(!strip !debug !lto !purge)
+source=(tree.tar)
+sha256sums=('@HASH@')
+package() {
+    bsdtar -xf "$srcdir/tree.tar" -C "$pkgdir"
+}
