@@ -9,7 +9,7 @@ bsdtar xf /var/cache/pacman/pkg/fakeroot-*.pkg.tar.zst -C "$tmp/tools"
 sed -i "s|/usr|$tmp/tools/usr|g;1c#!/usr/bin/sh" "$tmp/tools/usr/bin/fakeroot"
 chmod 755 "$tmp"
 chown nobody "$tmp/home"
-test -d root/var/lib/pacman/local/myos-drift-0.16-1
+test -d root/var/lib/pacman/local/myos-drift-0.17-1
 rm -rf -- root/opt/myos/repo
 mkdir -p root/opt/myos/repo
 repo=$PWD/root/opt/myos/repo
@@ -22,7 +22,7 @@ groups={'myos-drift':[],'myos-drift-settings':[],'myos-drift-apps':[]}
 for p in profile.rglob('*'):
     if not (p.is_symlink() or p.is_file()): continue
     rel=str(p.relative_to(profile))
-    if rel.startswith('usr/lib/myos-drift/apps/') or p.name.removesuffix('.desktop') in ('drift-notes','drift-tasks','drift-pulse','drift-files','drift-terminal') or rel=='usr/bin/drift-settings':
+    if rel.startswith('usr/lib/myos-drift/apps/') or p.name.removesuffix('.desktop') in ('drift-notes','drift-tasks','drift-pulse','drift-files','drift-store','drift-terminal') or rel=='usr/bin/drift-settings':
         group='myos-drift-apps'
     elif rel.startswith(('etc/systemd/user/','etc/skel/','etc/xdg/','etc/sddm.conf.d/','usr/share/myos-drift/','usr/lib/firefox/','usr/share/glib-2.0/')):
         group='myos-drift-settings'
@@ -30,7 +30,7 @@ for p in profile.rglob('*'):
         group='myos-drift'
     else: continue
     groups[group].append(rel)
-owned={l for f in P('root/var/lib/pacman/local').glob('*/files') for l in f.read_text().splitlines() if not f.parent.name.startswith(('myos-drift-0.16-', 'myos-drift-settings-0.16-', 'myos-drift-apps-0.16-')) and not l.endswith('/')}
+owned={l for f in P('root/var/lib/pacman/local').glob('*/files') for l in f.read_text().splitlines() if not f.parent.name.startswith(('myos-drift-0.17-', 'myos-drift-settings-0.17-', 'myos-drift-apps-0.17-')) and not l.endswith('/')}
 for name,files in groups.items():
     dest=tmp/name
     dest.mkdir()

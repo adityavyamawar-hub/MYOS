@@ -55,7 +55,7 @@ cmp "$src/drift-defaults" "$root/usr/bin/drift-defaults"
 chroot --userspec=1000:1000 "$root" /usr/bin/env -i HOME=/home/drift PATH=/usr/bin LANG=C.UTF-8 XDG_CURRENT_DESKTOP=niri drift-defaults check
 echo "All live MIME associations have a desktop entry"
 cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
-sha256sum "$2"/myos-drift-live-0.17-x86_64.iso
+sha256sum "$2"/myos-drift-live-0.18-x86_64.iso
 # Guard against the logout regression on display managers using tty1.
 for s in drift-network drift-idle drift-bluetooth drift-polkit; do
     test -L "$root/etc/systemd/user/niri.service.wants/$s.service"
@@ -119,11 +119,11 @@ for app in notes tasks pulse; do
     desktop-file-validate "$root/usr/share/applications/drift-$app.desktop"
 done
 for name in glass.py drift_data.py suite.py;do cmp "$src/$name" "$root/usr/lib/myos-drift/apps/$name";done
-for tool in files terminal settings;do
+for tool in files terminal settings store;do
     test -x "$root/usr/bin/drift-$tool"
     desktop-file-validate "$root/usr/share/applications/drift-$tool.desktop"
 done
-for f in files.py settings.py terminal.py tools_main.py drift_tools.py;do
+for f in files.py settings.py store.py test-tools.py terminal.py tools_main.py drift_tools.py;do
     cmp "$src/$f" "$root/usr/lib/myos-drift/apps/$f"
 done
 chroot "$root" python -B -c 'import gi;gi.require_version("Vte","2.91");from gi.repository import Vte;assert Vte.Terminal'

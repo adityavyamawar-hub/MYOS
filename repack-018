@@ -1,0 +1,63 @@
+#!/usr/bin/bash
+# Repackage only the pinned, already-tested 0.17 live filesystem in the lab.
+# Requires an unchanged package list and the 0.17 Git checkout for profile comparison.
+set -euo pipefail
+test "$#" = 3 && test "$(id -u)" = 0
+test "$(cat /etc/hostname)" = myos-d2
+src=$(cd "$(dirname "$0")" && pwd)
+old=$(realpath "$1")
+dvd=$(realpath "$2")
+test ! -e "$3"
+echo "c78fc61c475fe57b36f4a4c96c03f9a212741c54e198504b0c188b59c819b950  $dvd" | sha256sum -c -
+mkdir -- "$3"
+cd -- "$3"
+mkdir -p iso lower upper ovwork root work/x86_64/{airootfs,boot} out
+bash "$old/make-profile" "$PWD/profile0"
+bash "$src/make-profile" "$PWD/profile1"
+cmp profile0/packages.x86_64 profile1/packages.x86_64
+prof=profile1
+trap 'for d in work/x86_64/airootfs root lower iso;do if mountpoint -q "$d";then umount "$d";fi;done' EXIT
+mount -o ro "$dvd" iso;mount -o ro,loop iso/myos/x86_64/airootfs.sfs lower;mount -t overlay overlay -o lowerdir=$PWD/lower,upperdir=$PWD/upper,workdir=$PWD/ovwork root;mount --bind root work/x86_64/airootfs
+mountpoint -q root
+python - "$prof" <<'PY'
+import sys,os,shutil,pathlib
+P=pathlib.Path
+new=P(sys.argv[1])/'airootfs'
+for p in new.rglob('*'):
+    rel=p.relative_to(new)
+    old=P('profile0/airootfs')/rel
+    dest=P('root')/rel
+    if p.is_symlink():
+        if old.is_symlink() and old.readlink()==p.readlink(): continue
+        assert not dest.exists() or dest.is_symlink()
+        dest.unlink(missing_ok=True)
+        dest.symlink_to(p.readlink())
+        continue
+    if not p.is_file() or (old.is_file() and old.read_bytes()==p.read_bytes()): continue
+    assert not dest.is_symlink()
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(p,dest)
+    if str(rel).startswith('etc/skel/'):
+        home=P('root/home/drift')/rel.relative_to('etc/skel')
+        home.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(p,home)
+        os.chown(home,1000,1000)
+        os.chown(home.parent,1000,1000)
+PY
+bash "$src/build-repo"
+test -x root/usr/lib/myos-drift/session && test -x root/usr/lib/myos-drift/request-logout || exit 1
+chroot root glib-compile-schemas /usr/share/glib-2.0/schemas
+chroot root update-desktop-database /usr/share/applications
+chroot root /usr/bin/test -x /usr/bin/drift-access
+chroot root /usr/bin/python -c 'import gi,ast;gi.require_version("Gtk","3.0");from gi.repository import Gtk;ast.parse(open("/usr/bin/drift-access").read())'
+chroot root /usr/bin/env HOME=/home/drift PATH=/usr/bin LANG=C.UTF-8 XDG_CURRENT_DESKTOP=niri drift-defaults check
+test -f root/etc/xdg/autostart/org.fcitx.Fcitx5.desktop
+
+cp iso/myos/boot/x86_64/* work/x86_64/boot/
+touch work/base._{make_custom_airootfs,make_packages,make_customize_airootfs,copy_boot_out_of_pacstrap_dir,cleanup_pacstrap_dir}
+date +%s >work/build_date
+mkarchiso -v -w "$PWD/work" -o "$PWD/out" "$PWD/profile1"
+cp work/iso/myos/pkglist.x86_64.txt out/
+grep -Fx "myos-drift-settings 0.18-1" out/pkglist.x86_64.txt
+bash "$src/check-image" work out profile1
+(cd out && sha256sum *.iso >SHA256SUMS && sha256sum -c SHA256SUMS)

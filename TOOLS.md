@@ -23,3 +23,12 @@ Preferences are local. In a live session, changes expire on shutdown. Install on
 ## Implementation and testing
 
 The three applications use Glass on GTK 3. The terminal uses Arch's VTE 2.91 GTK 3 library for terminal emulation. Neither a new compositor nor a replacement low-level toolkit is included. `test-tools.py` requires the app dependencies, a graphical session and a disposable test user. It checks new file and folder operations, overwrite refusal, preferences, tabs and real shell output in a temporary directory.
+
+## Drift 0.18
+
+- Files shows free space on the current filesystem and clickable parent folders. On a live USB the writable overlay may be smaller than the physical drive. Ctrl+L edits the full path and Ctrl+F filters the current directory.
+- Terminal searches the current tab with Ctrl+Shift+F. Enter moves forward, Previous moves back and Escape returns to the shell. Queries are literal and case insensitive.
+- Settings shows North Point artwork, active color choices and the selected section. Use Ctrl+F to find an option or go to Apps for font size, hidden files and the store.
+- The dock shopping bag opens Drift App Store. Browse installed launchers by category, type to filter and press Enter to open the selected result. Refresh reloads the library. Online search, downloads and update management open GNOME Software and depend on configured sources. Live changes are temporary.
+
+In a disposable graphical live session run `python -B /usr/lib/myos-drift/apps/test-tools.py` as the live user to exercise the apps. It uses a temporary folder and opens test shell tabs.

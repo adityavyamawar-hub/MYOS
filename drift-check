@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # Deliberately omit device serials, network names and machine identifiers.
-printf '\nMyOS Drift Live 0.17   /   display check\n'
+printf '\nMyOS Drift Live 0.18   /   display check\n'
 printf 'Boot flags   '
 tr ' ' '\n' </proc/cmdline | grep -E '^(myos.graphics=|nomodeset$)' | xargs
 printf 'Connected    '
