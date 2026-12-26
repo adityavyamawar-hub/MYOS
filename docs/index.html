@@ -2,14 +2,14 @@
 <title>Drift • MyOS</title>
 <style>
 *{box-sizing:border-box} body{margin:0;background:#11182f;color:#faf5ff;font:17px/1.6 system-ui}main{max-width:1080px;margin:auto;padding:4vw}header{min-height:480px;background:#302444 url(../shore.svg) center/cover;border-radius:38px;padding:5%;display:flex;align-items:flex-start}article,section{background:#121b34d9;border:1px solid #fff4;backdrop-filter:blur(20px);padding:clamp(22px,4vw,45px);border-radius:28px}article{max-width:490px}h1{font-size:clamp(50px,9vw,100px);line-height:1;margin:20px 0;letter-spacing:-.06em}a{color:#abeadd}a:focus{outline:3px solid #fff}small{letter-spacing:.22em;color:#f7c5ac}nav{display:flex;flex-wrap:wrap;gap:24px}section{margin:24px 0}li{padding:6px}kbd{color:#ffc8bc}h2{margin-top:0}
-</style><main><header><article><small>MYOS &nbsp; / &nbsp; 0.10 PREVIEW</small><h1>Drift</h1>
+</style><main><header><article><small>MYOS &nbsp; / &nbsp; 0.11 PREVIEW</small><h1>Drift</h1>
 <p>A scrollable Linux desktop. Keep your tools close, or clear the screen for one thing at a time.</p>
-<nav><a href="#try">Try it live</a><a href="#install">Install in a VM</a><a href="https://github.com/adityavyamawar-hub/MYOS/tree/codex/drift-d9-live-010">Source ↗</a></nav></article></header>
-<section id="try"><h2>Start without installing</h2><p>Copy the verified ISO to your existing Ventoy drive. Boot the USB in UEFI mode, select MyOS Drift 0.10, choose normal mode and select Safe start. This session needs no password. Save files elsewhere before shutting down.</p>
+<nav><a href="#try">Try it live</a><a href="#install">Install in a VM</a><a href="https://github.com/adityavyamawar-hub/MYOS/tree/codex/drift-d10-live-011">Source ↗</a></nav></article></header>
+<section id="try"><h2>Start without installing</h2><p>Copy the verified ISO to your existing Ventoy drive. Boot the USB in UEFI mode, select MyOS Drift 0.11, choose normal mode and select Safe start. This session needs no password. Save files elsewhere before shutting down.</p>
 <p>Press <kbd>Super + P</kbd> for Studio, <kbd>Super + Space</kbd> to find an app and <kbd>Super + U</kbd> for accessibility. Super is the Windows key.</p></section>
-<section id="install"><h2>A fresh home for Drift</h2><ol>
+<section><h2>Your dock, your way</h2><p>Press <kbd>Super + D</kbd>. Search for an app, press Enter to pin it and drag its row into place. Select an edge, alignment, size and visibility. Apply to save. Right-click any icon to edit again.</p></section><section id="install"><h2>A fresh home for Drift</h2><ol>
 <li>Create a new VirtualBox Linux VM with EFI, 2 CPUs, 3 GiB memory and VMSVGA with 128 MB video memory. Leave 3D off.</li>
-<li>Attach only one new blank 20 GiB SATA virtual disk and the 0.10 ISO in the optical drive. Never attach your real disk. Boot the VM.</li>
+<li>Attach only one new blank 20 GiB SATA virtual disk and the 0.11 ISO in the optical drive. Never attach your real disk. Boot the VM.</li>
 <li>Pick <b>Install in VirtualBox</b>. Check the disk size and model. Type <kbd>INSTALL</kbd> only for your new disk. Set a password twice when asked. No characters appear as you type.</li>
 <li>After automatic power off, detach the ISO. Boot from disk. Sign in as <b>drift</b> with your new password. Finish Studio and choose Apply &amp; close.</li>
 </ol><p>This preview does not install to physical disks. If installation stops, record the message and power off. Use a new empty VM disk for a retry. Keep your old disk intact.</p></section></main></html>

@@ -1,10 +1,10 @@
-## MyOS Drift Live 0.10
+## MyOS Drift Live 0.11
 
 ### First boot
 
 Start with Safe start. For a lock screen choose Graphical login. RAM login and sleep are experimental. Suspend failed during direct DVD testing, although two virtual Ventoy cycles passed.
 
-1. Keep your working 0.9 ISO as a fallback. Copy the 0.10 ISO to the data partition on your existing Ventoy drive. Eject safely.
+1. Keep your working 0.10 ISO as a fallback. Copy the 0.11 ISO to the data partition on your existing Ventoy drive. Eject safely.
 2. Start the new ISO, choose **Boot in normal mode** and then **Safe start**. This is a temporary password-free desktop. The software renderer can reduce resolution or performance. Use **Software graphics** to try the normal kernel display driver without GPU acceleration.
 3. For screen lock and sign-in, choose **Graphical login** at boot. Choose a new temporary password at the console. Type it twice even though no characters appear, then use it to sign in as `drift`. It expires at shutdown. The screen locks after five minutes of inactivity. The root account remains locked. Use a different password from any of your real accounts.
 4. This is a live session. Save files to another drive before powering off. Installed apps, downloads, credentials and settings in the live overlay do not persist.
@@ -86,3 +86,9 @@ The roadmap requires a full week of basic use. Count actual days of use, not VM 
 | 5 | | | | | |
 | 6 | | | | | |
 | 7 | | | | | |
+
+### Drift Dock
+
+Press **Super + D** or right-click an icon. Search by app name, choose a matching entry, then press **+ Pin**. Drag rows or select one and choose Earlier or Later. Remove deletes the pin only. Clear empties the list. Use Hidden for an empty dock. Reset and Apply restore the default order, size and visibility.
+
+Choose Bottom, Top, Left or Right, then Start, Center or End. The bar moves to the opposite edge with a top dock. Auto-hide leaves a narrow handle at the screen edge. Move the pointer there to open it. Scroll to reach extra pins. Super + Space opens the launcher even with both panels hidden. Use Studio for glass, colors and panel presets. Close one editor before using the other. Save changes using Apply. A live USB forgets these choices on shutdown.
