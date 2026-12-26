@@ -5,6 +5,7 @@ test "$#" = 2 || test "$#" = 3
 root=$1/x86_64/airootfs
 src=$(cd "$(dirname "$0")" && pwd)
 test -d "$root"
+for f in usr/lib/myos-drift/{session,request-logout,vm-install} usr/bin/drift-studio opt/drift/qs/bin/quickshell;do test -x "$root/$f";done
 for path in "$src"/shell/*; do
     cmp "$path" "$root/opt/drift/shell/${path##*/}"
 done

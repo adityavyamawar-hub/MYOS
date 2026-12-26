@@ -45,6 +45,7 @@ for p in new.rglob('*'):
         os.chown(home.parent,1000,1000)
 PY
 bash "$src/build-repo"
+test -x root/usr/lib/myos-drift/session && test -x root/usr/lib/myos-drift/request-logout || exit 1
 chroot root glib-compile-schemas /usr/share/glib-2.0/schemas
 chroot root update-desktop-database /usr/share/applications
 chroot root /usr/bin/test -x /usr/bin/drift-access
