@@ -1,0 +1,20 @@
+[Unit]
+Description=MyOS Drift shell
+Requisite=niri.service
+After=niri.service
+PartOf=graphical-session.target niri.service
+ConditionEnvironment=NIRI_CONFIG=/usr/share/myos-drift/base.kdl
+ConditionEnvironment=WAYLAND_DISPLAY
+StartLimitIntervalSec=30
+StartLimitBurst=3
+
+[Service]
+Type=exec
+Slice=session.slice
+ExecStart=/opt/drift/qs/bin/quickshell --no-duplicate -p /opt/drift/shell
+Environment=QML_IMPORT_PATH=/opt/drift/qs/lib/qt6/qml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=niri.service

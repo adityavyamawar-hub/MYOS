@@ -1,0 +1,7 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+NoDisplay=true
+Name=MyOS Drift Shell
+Icon=org.quickshell
+Exec=/opt/drift/qs/bin/quickshell --no-duplicate -p /opt/drift/shell

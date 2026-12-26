@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=MyOS Drift
+Description=Drift graphical sign-in
+Type=sddm-theme
+Version=0.7
+MainScript=Main.qml
+Theme-Id=myos-drift
+Theme-API=2.0
+QtVersion=6

@@ -1,0 +1,41 @@
+#!/usr/bin/python
+"""Dismiss Drift's hints, then keep Niri's own logout confirmation."""
+import json
+import os
+import subprocess
+import time
+
+
+def read(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def dismiss_guide():
+    service = "myos-drift-welcome.service"
+    def main_pid():
+        return int(read("systemctl", "--user", "show", "-p", "MainPID", "--value", service))
+
+    pid = main_pid()
+    if not pid:
+        return
+    # Match the service PID as well as the application ID. Never close the
+    # focused window by default, even if the hints are on another workspace.
+    for attempt in range(20):
+        if main_pid() != pid:
+            return
+        for w in json.loads(read("niri", "msg", "-j", "windows")):
+            if w["pid"] == pid and w["app_id"] == "myos-drift-welcome":
+                subprocess.run(["niri", "msg", "action", "close-window",
+                                "--id", str(w["id"])], check=True)
+                return
+        time.sleep(0.05)
+
+
+if __name__ == "__main__":
+    env = read("systemctl", "--user", "show-environment").splitlines()
+    if "NIRI_SOCKET=" + os.environ["NIRI_SOCKET"] not in env:
+        raise SystemExit("Inactive Drift session")
+    try:
+        dismiss_guide()
+    finally:
+        os.execl("/usr/bin/niri", "niri", "msg", "action", "quit")

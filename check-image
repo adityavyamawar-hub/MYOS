@@ -128,3 +128,7 @@ for f in files.py settings.py store.py test-tools.py terminal.py tools_main.py d
 done
 chroot "$root" python -B -c 'import gi;gi.require_version("Vte","2.91");from gi.repository import Vte;assert Vte.Terminal'
 test -s "$root/usr/share/myos-drift/north-point.png"
+while IFS= read -r -d '' path;do
+    cmp "$path" "$root/${path#"$src/rootfs/"}"
+done < <(find "$src/rootfs" -type f -print0)
+(cd "$root/opt/drift/qs" && sha256sum --quiet -c "$src/quickshell-0.3.2.sha256")

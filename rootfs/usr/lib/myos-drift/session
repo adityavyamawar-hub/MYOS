@@ -1,0 +1,31 @@
+#!/bin/sh
+# Login manager entry point. Never invoke this to test a running desktop.
+set -eu
+test "$(id -u)" -ne 0
+test "${XDG_SESSION_TYPE:-}" = wayland
+test -n "${XDG_SEAT:-}"
+test -n "${XDG_RUNTIME_DIR:-}"
+test -z "${SSH_CONNECTION:-}"
+test -z "${WAYLAND_DISPLAY:-}"
+unset DISPLAY
+config=/usr/share/myos-drift/base.kdl
+/usr/bin/niri validate -c "$config"
+if systemctl --user --quiet is-active niri.service; then
+    echo "Niri is already running for this account." >&2
+    exit 1
+fi
+# The packaged niri-session imports the login environment. Avoid overwriting
+# another user's session preferences or leaving ours in the manager on exit.
+if systemctl --user show-environment | grep -E '^NIRI_CONFIG=' >/dev/null; then
+    echo "Existing NIRI_CONFIG in user manager. Resolve it before sign-in." >&2
+    exit 1
+fi
+export XDG_CURRENT_DESKTOP=niri
+export NIRI_CONFIG="$config"
+clear_config() {
+    if systemctl --user show-environment | grep -Fx "NIRI_CONFIG=$config" >/dev/null; then
+        systemctl --user unset-environment NIRI_CONFIG
+    fi
+}
+trap clear_config EXIT
+/usr/bin/niri-session

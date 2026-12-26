@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=MyOS Drift
+Comment=Start the MyOS Drift base session on Niri
+Exec=/usr/lib/myos-drift/session
+TryExec=/usr/lib/myos-drift/session
