@@ -8,14 +8,16 @@ Sheet {
     centered:true; boxWidth:704; boxHeight:558
     readonly property int count: grid.count
     readonly property var art: ({
+        "drift-files":["Drift Files","\uf07c",Tint.accent],
+        "drift-terminal":["Drift Terminal","\uf120",Tint.accent],
         "drift-notes":["Drift Notes","\uf044",Tint.accent],
         "drift-tasks":["Drift Tasks","\uf00c",Tint.accent],
         "drift-pulse":["Drift Pulse","\uf080",Tint.accent],
         "drift-access":["Access & languages","\uf29a",Tint.icon("#94e9df","#086456")],
-        "thunar":["Files","\uf07c",Tint.icon("#81ccff","#146997")],
+        "thunar":["Thunar","\uf07c",Tint.icon("#81ccff","#146997")],
         "firefox":["Firefox","\uf269",Tint.icon("#ffae77","#9e4b1b")],
         "featherpad":["Text Editor","\uf044",Tint.icon("#96e6d2","#147465")],
-        "foot":["Terminal","\uf120",Tint.icon("#d0d9fd","#655095")],
+        "foot":["Foot","\uf120",Tint.icon("#d0d9fd","#655095")],
         "org.gnome.Software":["Software","\uf290",Tint.icon("#f1afd3","#a64061")],
         "drift-settings":["Drift Settings","\uf013",Tint.icon("#c8b7fc","#655095")],
         "libreoffice-writer":["Writer","\uf1c2",Tint.icon("#93c9ff","#166e9f")],

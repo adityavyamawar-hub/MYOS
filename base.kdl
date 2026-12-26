@@ -46,10 +46,12 @@ binds {
     Mod+Tab { toggle-overview; }
     Mod+L { spawn "/usr/bin/drift-lock"; }
     Mod+A { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "settings"; }
-    Mod+E { spawn "thunar"; }
+    Mod+E { spawn "drift-files"; }
+    Mod+Alt+E { spawn "thunar"; }
     Mod+B { spawn "firefox"; }
     Print { screenshot; }
-    Mod+I { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "devices"; }
+    Mod+I { spawn "drift-settings"; }
+    Mod+Alt+I { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "devices"; }
     Mod+V { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "clipboard"; }
     Mod+Shift+R { spawn "drift-control" "record"; }
     Mod+Shift+Space allow-when-locked=true { spawn "niri" "msg" "action" "switch-layout" "next"; }
@@ -68,7 +70,8 @@ binds {
     XF86MonBrightnessDown { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "-5"; }
     Mod+N { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "history"; }
     Mod+Space { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "toggle"; }
-    Mod+Return { spawn "/usr/bin/foot"; }
+    Mod+Return { spawn "drift-terminal"; }
+    Mod+Alt+Return { spawn "/usr/bin/foot"; }
     Mod+Shift+Slash { show-hotkey-overlay; }
     Mod+1 { focus-workspace "Home"; }
     Mod+2 { focus-workspace "Studio"; }

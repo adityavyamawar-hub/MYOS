@@ -101,7 +101,7 @@ cat >usr/share/applications/drift-settings.desktop <<'END'
 Name=Drift Settings
 Comment=Displays, keyboard, sound, appearance, Wi-Fi, Bluetooth, privacy and power
 Icon=preferences-system
-Exec=/opt/drift/qs/bin/quickshell -p /opt/drift/shell ipc call drift preferences devices
+Exec=drift-settings
 Type=Application
 Categories=Settings;
 END
@@ -125,7 +125,7 @@ Categories=Settings;
 END
 cat >usr/share/doc/myos-drift/live-guide <<'END'
 #!/usr/bin/bash
-printf '\n  MYOS   /   DRIFT     ·     LIVE 0.12\n\n'
+printf '\n  MYOS   /   DRIFT     ·     LIVE 0.13\n\n'
 printf '  Super + Space   Search apps       Super + N      Notifications\n'
 printf '  Super + A       Controls          Super + Enter  Terminal\n'
 printf '  Super + E       Files             Super + B      Firefox\n'

@@ -108,7 +108,7 @@ ShellRoot {
         onRecording:value=>root.recording=value
     }
     Controls {
-        onAllSettings:root.showPrefs("devices")
+        onAllSettings:{root.openPanel(null);Quickshell.execDetached(["drift-settings"])}
         id:controls
         levels:levels
         power:root.power
@@ -134,7 +134,7 @@ ShellRoot {
     Dock {
         visible: Tint.layout.dock!==false
         onApps:root.openPanel(launcher)
-        onCenter:root.showPrefs("devices")
+        onCenter:Quickshell.execDetached(["drift-settings"])
         onPower: { root.openPanel(null); logout.mode="power"; logout.visible=true }
     }
     Launcher { id: launcher }

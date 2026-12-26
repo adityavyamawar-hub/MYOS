@@ -19,3 +19,23 @@ Categories=Utility;
 StartupNotify=true
 EOF
 done
+for file in drift_tools.py tools_main.py files.py settings.py terminal.py;do
+    install -Dm644 "$source_dir/$file" "usr/lib/myos-drift/apps/$file"
+done
+for tool in files terminal settings;do
+    printf '#!/bin/sh\nexec /usr/bin/python -B /usr/lib/myos-drift/apps/tools_main.py %s "$@"\n' "$tool" >usr/bin/drift-$tool
+    chmod 755 usr/bin/drift-$tool
+done
+for tool in files terminal;do
+    icon=folder
+    if [[ $tool == terminal ]];then icon=utilities-terminal;fi
+    cat >usr/share/applications/drift-$tool.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Drift ${tool^}
+Exec=drift-$tool
+Icon=$icon
+Categories=System;
+StartupNotify=true
+EOF
+done

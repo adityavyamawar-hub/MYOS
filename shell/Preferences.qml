@@ -150,7 +150,7 @@ Sheet {
                     }
                 }
             }
-            Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"MyOS Drift    •    0.12"; font.pixelSize:13 }
+            Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"MyOS Drift    •    0.13"; font.pixelSize:13 }
         }
         Item {
             x:Tint.rtl?24:prefs.side+24; y:21; width:parent.width-prefs.side-48; height:parent.height-38

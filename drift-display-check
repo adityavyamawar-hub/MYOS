@@ -10,6 +10,10 @@ def report():
     windows=query("windows")
     workspaces=query("workspaces")
     mapped=[k for k,v in outputs.items() if v.get("current_mode") is not None]
+    result_map={k:{"size":[v.get("logical",{}).get("width"),v.get("logical",{}).get("height")],
+                   "scale":v.get("logical",{}).get("scale"),
+                   "workspaces":sum(1 for w in workspaces if w.get("output")==k)}
+                for k,v in outputs.items() if isinstance(v.get("logical"),dict)}
     surfaces={a["namespace"] for a in layers}
     result={"active_outputs":mapped,"workspaces":len(workspaces),
             "windows":len(windows),"wayland":bool(os.getenv("WAYLAND_DISPLAY")),
@@ -21,6 +25,7 @@ def report():
         if not isinstance(prefs,dict):prefs={}
     except (OSError,ValueError):prefs={}
     result["missing_panels"]=[k for k in ("bar","dock") if prefs.get(k) is not False and not result[k]]
+    result["output_details"]=result_map
     print(json.dumps(result,indent=2))
     return result["wayland"] and result["wallpaper"] and bool(mapped) and bool(workspaces) and not result["missing_panels"]
 try:

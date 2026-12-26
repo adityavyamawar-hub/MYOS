@@ -134,7 +134,7 @@ def activate(app):
     win.set_name("studio")
     box=G.Box(orientation=1,spacing=16,margin=22)
     win.add(box)
-    label(row(box),"M Y O S     /     D R I F T                                   S T U D I O     •     0.12")
+    label(row(box),"M Y O S     /     D R I F T                                   S T U D I O     •     0.13")
     stack=G.Stack()
     box.pack_start(stack,True,True,0)
     p=page("Make this space yours","Start with a layout or keep your current choices.")

@@ -46,10 +46,10 @@ PanelWindow {
     }
     property var catalog:[
         ["Apps","\uf00a",Tint.accent,""],
-        ["Files","\uf07c",Tint.icon("#81ccff","#146997"),"thunar"],
+        ["Files","\uf07c",Tint.icon("#81ccff","#146997"),"drift-files"],
         ["Firefox","\uf269",Tint.icon("#ffae77","#9e4b1b"),"firefox"],
         ["Editor","\uf044",Tint.icon("#96e6d2","#147465"),"drift-editor"],
-        ["Terminal","\uf120",Tint.icon("#d0d9fd","#655095"),"foot"],
+        ["Terminal","\uf120",Tint.icon("#d0d9fd","#655095"),"drift-terminal"],
         ["Software","\uf290",Tint.icon("#f1afd3","#a64061"),"gnome-software"],
         ["Overview","\uf009",Tint.icon("#95d8ef","#146997"),"overview"],
         ["Settings","\uf013",Tint.icon("#c8b7fc","#655095"),"settings"],
