@@ -1,6 +1,7 @@
 chmod 755 usr/lib/myos-drift/{request-logout,session}
 install -Dm755 "$source_dir/drift-studio" usr/bin/drift-studio
 rsvg-convert "$source_dir/shore.svg" -o usr/share/myos-drift/shore.png
+python "$source_dir/north-point.py" | rsvg-convert -o usr/share/myos-drift/north-point.png
 cat >usr/share/applications/drift-studio.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
@@ -15,6 +16,7 @@ Description=Welcome to Drift
 After=niri.service myos-drift-shell.service
 PartOf=niri.service graphical-session.target
 ConditionPathExists=!%h/.config/drift/ready
+ConditionPathExists=%h/.config/drift/show-setup
 [Service]
 ExecStart=/usr/bin/drift-studio --first
 EOF

@@ -14,7 +14,7 @@ conf = Path.home() / ".config"
 folder = conf / "drift"
 folder.mkdir(mode=0o700, parents=True, exist_ok=True)
 state = folder / "style.json"
-wall = Path("/usr/share/sddm/themes/myos-drift/wall.jpg")
+wall = Path("/usr/share/myos-drift/north-point.png")
 interface = Gio.Settings.new("org.gnome.desktop.interface")
 seeds = {"Wallpaper": None, "Tide": "#088574", "Iris": "#7854bd", "Rose": "#b44464"}
 
@@ -80,7 +80,7 @@ def colors():
     global wall
     try:
         choice=Path(json.loads((folder/"layout.json").read_text())["picture"])
-        if choice in (folder/"picture.png",Path("/usr/share/myos-drift/shore.png"),Path("/usr/share/sddm/themes/myos-drift/wall.jpg")) and choice.is_file():
+        if choice in (wall,folder/"picture.png",Path("/usr/share/myos-drift/shore.png"),Path("/usr/share/sddm/themes/myos-drift/wall.jpg")) and choice.is_file():
             wall=choice
     except (OSError,ValueError,TypeError,KeyError): pass
     cache = folder / "palette.json"
@@ -155,8 +155,8 @@ def apply(cmd="sync", value=None):
         mode = "light" if light else "dark"
         accent = palettes[choice][mode]
         ink, muted, base, raised, field, edge, button = (
-            ("#142e40","#445f71","#e9f2f6","#f7fbfe","#ffffff","#c4d6df","#eff6fa") if light else
-            ("#f1f7fb","#bbd0de","#152939","#213b4c","#10222f","#3d5565","#294555"))
+            ("#17282b","#495b5c","#e9ede9","#fbfaf3","#ffffff","#c5d0cd","#f5f6f1") if light else
+            ("#f3f4ed","#b8c6c7","#182329","#29363c","#101c22","#425256","#304248"))
         on = "#ffffff" if light else "#122231"
         theme = "Drift-"+choice+"-"+mode
         if prefs["high"]:

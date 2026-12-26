@@ -17,14 +17,15 @@ def read(p):
     return {}
 state=read(layout)
 style=read(home/"style.json")
-default="/usr/share/sddm/themes/myos-drift/wall.jpg"
+default="/usr/share/myos-drift/north-point.png"
+glacier="/usr/share/sddm/themes/myos-drift/wall.jpg"
 shore="/usr/share/myos-drift/shore.png"
 preset_used=False
 widgets={}
 pages=[]
 index=0
 chosen=state.get("picture",default)
-if chosen not in [default,shore,str(home/"picture.png")] or not Path(chosen).is_file(): chosen=default
+if chosen not in [default,glacier,shore,str(home/"picture.png")] or not Path(chosen).is_file(): chosen=default
 def row(parent,gap=10):
     b=G.Box(spacing=gap)
     parent.add(b)
@@ -89,7 +90,7 @@ def save():
     try:
         d={k:(b.get_active_text() if isinstance(b,G.ComboBoxText) else b.get_active()) for k,b in widgets.items()}
         path=chosen
-        if path not in (default,shore,str(home/"picture.png")):
+        if path not in (default,glacier,shore,str(home/"picture.png")):
             img=GdkPixbuf.Pixbuf.new_from_file_at_scale(path,3840,2160,True)
             img.savev(str(home/"picture.tmp"),"png",[],[])
             (home/"picture.tmp").replace(home/"picture.png")
@@ -134,28 +135,29 @@ def activate(app):
     win.set_name("studio")
     box=G.Box(orientation=1,spacing=16,margin=22)
     win.add(box)
-    label(row(box),"Drift Studio   ·   0.15")
+    label(row(box),"Drift Studio   ·   0.16")
     stack=G.Stack()
     box.pack_start(stack,True,True,0)
-    p=page("Make this space yours","Start with a layout or keep your current choices.")
+    p=page("Desktop layout","Start with a layout or keep your current choices.")
     for i,n in enumerate(["Balanced    •    Top bar and icon dock","Focus    •    Just a slim bar","Studio    •    Top dock and bottom bar"]):
         button(p,n,lambda j=i:preset(j))
     label(p,"Super + P reopens Studio.   Super + Space finds apps.")
     label(p,"Live USB changes expire at shutdown." if Path("/run/archiso").exists() else "This layout is saved to your account.")
-    p=page("Light & glass","Choose a background and the accent for Drift controls.")
+    p=page("Wallpaper and color","Choose a background and the accent for Drift controls.")
     preview=G.Image()
     p.add(preview)
     try: choose(chosen)
     except Exception: choose(default)
     r=row(p)
-    button(r,"Glacier",lambda:choose(default))
+    button(r,"North Point",lambda:choose(default))
+    button(r,"Glacier",lambda:choose(glacier))
     button(r,"Afterglow",lambda:choose(shore))
     button(r,"Your picture…",browse)
     combo(p,"accent","Accent",["Wallpaper","Iris","Tide","Rose"],style.get("choice"))
     combo(p,"glass","Glass",["Frost","Solid","Clear"],state.get("glass"))
     combo(p,"curve","Corners",["Round","Soft","Square"],state.get("curve"))
     p=page("Panels & time","Super + A opens controls even with the panels hidden.")
-    for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Desktop calendar"),("labels","Dock labels",False)),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
+    for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Clock calendar"),("labels","Dock labels",False)),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
         r=row(p);r.set_homogeneous(True);toggle(r,*a);toggle(r,*b)
     p=page("Your dock","After applying, press Super + D to open the dock editor.")
     label(p,"Pin any installed app, drag to reorder or remove shortcuts.")
