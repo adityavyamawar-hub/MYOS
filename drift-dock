@@ -56,7 +56,7 @@ def activate(app):
         b=G.Button(label=name);b.connect("clicked",lambda *_:fn());r.add(b);return b
     title=row()
     label(title,"Drift Dock").set_name("heading")
-    title.add(G.Label(label="M Y O S     /     0.13"))
+    title.add(G.Label(label="M Y O S     /     0.14"))
     label(row(),"Drag to reorder or use the arrows. Right-click a dock icon to return.")
     names={k:k for k in defaults}
     installed=sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id()),key=lambda a:a.get_display_name().casefold())
@@ -129,13 +129,13 @@ def activate(app):
     flags=row()
     def flag(name,key,value):
         b=G.CheckButton(label=name);b.set_active(state.get(key,value) is True);flags.add(b);return b
-    labels=flag("Labels","labels",True)
+    labels=flag("Labels","labels",False)
     compact=flag("Compact","compact",False)
     zoom=flag("Hover zoom","zoom",True)
     def reset():
         fill(defaults)
         for c in [edge,align,size,mode]:c.set_active(0)
-        labels.set_active(True);compact.set_active(False);zoom.set_active(True)
+        labels.set_active(False);compact.set_active(False);zoom.set_active(True)
     bottom=row()
     status=label(bottom,"Super + D always reopens this editor.")
     def save():

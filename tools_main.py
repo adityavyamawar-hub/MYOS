@@ -3,6 +3,8 @@ from pathlib import Path
 from glass import G,Gio
 
 name=sys.argv[1]
+from gi.repository import GLib
+GLib.set_prgname("drift-"+name)
 if name=="files":from files import Files as Window
 elif name=="terminal":from terminal import Terminal as Window
 elif name=="settings":from settings import Settings as Window

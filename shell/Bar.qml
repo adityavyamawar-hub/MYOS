@@ -21,17 +21,15 @@ PanelWindow {
     readonly property bool narrow: width < 1020
     WlrLayershell.namespace: "myos-drift-bar"
     anchors { left: true; top: !Tint.layout.swap; bottom: !!Tint.layout.swap; right: true }
-    implicitHeight: 62
-    exclusiveZone: 58
+    implicitHeight: 40
+    exclusiveZone: 40
     color: "transparent"
-    component Glass: Rectangle {
-        height: 44; radius: 22; y: 12
-        border.color: Tint.rim
-        gradient: Gradient {
-            GradientStop { position: 0; color: Tint.fog }
-            GradientStop { position: 1; color: Tint.quiet }
-        }
+    Rectangle {
+        anchors.fill: parent
+        color: Tint.fog
+        Rectangle { width: parent.width; height: 1; y: Tint.layout.swap ? 0 : 39; color: Tint.line }
     }
+    component Glass: Item { height: 40 }
     component Label: Text { font.family:Tint.face;
         font.pixelSize: 14; font.weight: Font.Medium
         color: Tint.text; anchors.verticalCenter: parent.verticalCenter
@@ -41,7 +39,7 @@ PanelWindow {
     }
     Glass {
         id: spaces
-        x: 16
+        x: 2
         width: Math.min(tabs.width + 20, bar.width - status.width - 44)
         Flickable {
             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
@@ -49,7 +47,7 @@ PanelWindow {
             boundsBehavior: Flickable.StopAtBounds
             Row {
                 id: tabs
-                height: 44; spacing: 5
+                height: 40; spacing: 5
                 Item {
                     id: brand
                     MouseArea {
@@ -68,14 +66,20 @@ PanelWindow {
                         id: tab
                         required property var modelData
                         readonly property bool selected: modelData.id === bar.active
-                        width: title.width + (bar.narrow ? 19 : 28); height: 31; radius: height/2
+                        width: title.width + (bar.narrow ? 19 : 28); height: 36; radius: 6
                         anchors.verticalCenter: parent.verticalCenter
-                        color: selected ? bar.accent : hit.containsMouse ? Tint.hover : "transparent"
+                        Rectangle {
+                            width: title.width; height: 2; radius: 1
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: Tint.layout.swap ? 0 : 34
+                            visible: tab.selected; color: bar.accent
+                        }
+                        color: hit.containsMouse ? Tint.hover : "transparent"
                         Behavior on color { ColorAnimation { duration:Tint.motion } }
                         Label {
                             id: title; anchors.horizontalCenter: parent.horizontalCenter
                             text: bar.narrow ? tab.modelData.idx : tab.modelData.name || tab.modelData.idx
-                            color: tab.selected ? Tint.contrast : Tint.text
+                            color: tab.selected ? Tint.accent : Tint.text
                             font.weight: tab.selected ? Font.Bold : Font.Medium
                         }
                         MouseArea {
@@ -101,7 +105,7 @@ PanelWindow {
         }
     }
     Glass {
-        id: status; anchors.right: parent.right; anchors.rightMargin: 16
+        id: status; anchors.right: parent.right; anchors.rightMargin: 2
         width: indicators.width + 32
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.settings() }
         Row {
@@ -138,7 +142,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "\uf0f3"
                 label: bar.unread ? String(bar.unread) : ""
-                height:31; filled:bar.unread>0; onHit:bar.history()
+                height:31; filled:false; onHit:bar.history()
             }
             Row {
                 height: parent.height; spacing:Tint.step

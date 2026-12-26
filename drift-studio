@@ -60,7 +60,7 @@ def combo(p,k,title,options,value):
     widgets[k]=c
 def preset(num):
     for key in ("dock","labels","bar","welcome","date","seconds","swap","compact"):
-        widgets[key].set_active(key in (("dock","labels","bar","welcome","date"),("bar","date","compact"),("dock","bar","swap","seconds","compact"))[num])
+        widgets[key].set_active(key in (("dock","bar","welcome","date"),("bar","date","compact"),("dock","bar","swap","seconds","compact"))[num])
     widgets["glass"].set_active(num)
     widgets["curve"].set_active(num)
     global preset_used
@@ -134,11 +134,11 @@ def activate(app):
     win.set_name("studio")
     box=G.Box(orientation=1,spacing=16,margin=22)
     win.add(box)
-    label(row(box),"M Y O S     /     D R I F T                                   S T U D I O     •     0.13")
+    label(row(box),"Drift Studio   ·   0.14")
     stack=G.Stack()
     box.pack_start(stack,True,True,0)
     p=page("Make this space yours","Start with a layout or keep your current choices.")
-    for i,n in enumerate(["Balanced    •    Top bar and labeled dock","Focus    •    Just a slim bar","Studio    •    Top dock and bottom bar"]):
+    for i,n in enumerate(["Balanced    •    Top bar and icon dock","Focus    •    Just a slim bar","Studio    •    Top dock and bottom bar"]):
         button(p,n,lambda j=i:preset(j))
     label(p,"Super + P reopens Studio.   Super + Space finds apps.")
     label(p,"Live USB changes expire at shutdown." if Path("/run/archiso").exists() else "This layout is saved to your account.")
@@ -155,7 +155,7 @@ def activate(app):
     combo(p,"glass","Glass",["Frost","Solid","Clear"],state.get("glass"))
     combo(p,"curve","Corners",["Round","Soft","Square"],state.get("curve"))
     p=page("Panels & time","Super + A opens controls even with the panels hidden.")
-    for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Welcome card"),("labels","Dock labels")),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
+    for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Desktop calendar"),("labels","Dock labels",False)),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
         r=row(p);r.set_homogeneous(True);toggle(r,*a);toggle(r,*b)
     p=page("Your dock","After applying, press Super + D to open the dock editor.")
     label(p,"Pin any installed app, drag to reorder or remove shortcuts.")

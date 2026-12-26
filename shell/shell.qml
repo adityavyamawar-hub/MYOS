@@ -6,6 +6,7 @@ import Quickshell.Services.SystemTray
 
 ShellRoot {
     id: root
+    property var windows: []
     property var workspaces: []
     property int current: -1
     property string link: "Checking"
@@ -16,6 +17,12 @@ ShellRoot {
     function update(line) {
         if (!line) return
         const e = JSON.parse(line)
+        if (e.WindowsChanged) windows = e.WindowsChanged.windows
+        if (e.WindowOpenedOrChanged) {
+            const win = e.WindowOpenedOrChanged.window
+            windows = windows.filter(w => w.id !== win.id).concat([win])
+        }
+        if (e.WindowClosed) windows = windows.filter(w => w.id !== e.WindowClosed.id)
         if (e.WorkspacesChanged) {
             const all = e.WorkspacesChanged.workspaces.slice().sort((a,b) => a.idx - b.idx)
             const here = all.find(w => w.is_focused)
@@ -132,6 +139,7 @@ ShellRoot {
         onCenter:root.openPanel(controls)
     }
     Dock {
+        windows: root.windows
         visible: Tint.layout.dock!==false
         onApps:root.openPanel(launcher)
         onCenter:Quickshell.execDetached(["drift-settings"])

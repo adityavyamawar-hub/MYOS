@@ -62,7 +62,7 @@ class Glass(G.ApplicationWindow):
         self.top=row(self.box)
         name=G.Box(orientation=1,spacing=4)
         self.top.pack_start(name,True,True,0)
-        label(name,"D R I F T     /     "+title.upper(),"heading")
+        label(name,title,"heading")
         label(name,subtitle,"muted")
         self.keys={}
         self.connect("key-press-event",self.key)
@@ -94,7 +94,7 @@ class Glass(G.ApplicationWindow):
         #drift #muted {{color:{muted};font-size:.93em;}}
         #drift #metric {{font-size:1.65em;font-weight:600;}}
         #drift #card {{background:alpha({ink},.055);border:1px solid alpha({ink},.19);border-radius:{radius}px;padding:15px;}}
-        #drift button,#drift entry {{background:alpha({ink},.08);border:1px solid alpha({ink},.22);border-radius:{min(radius,13)}px;padding:6px 12px;}}
+        #drift button,#drift entry {{background:alpha({ink},.08);border:1px solid alpha({ink},.22);border-radius:{min(radius,8)}px;padding:6px 12px;}}
         #drift button:hover,#drift row:hover {{background:alpha({accent},.2);}}
         #drift button:focus,#drift entry:focus {{border-color:{accent};}}
         #drift #primary,#drift progress {{background:{accent};}}

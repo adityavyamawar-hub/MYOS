@@ -13,23 +13,52 @@ PanelWindow {
     WlrLayershell.layer:WlrLayer.Bottom
     anchors { top:true; left:true }
     exclusionMode:ExclusionMode.Ignore
-    margins { top:Math.max(92,(screen?.height ?? 800)*0.18); left:Math.min(94,(screen?.width ?? 1024)*0.065) }
+    margins { top: Tint.layout.swap ? 108 : 64; left: Tint.layout.side==="Left" ? 124 : 22 }
     color:"transparent"
-    implicitWidth:356; implicitHeight:328
+    implicitWidth:292; implicitHeight:338
+    property int offset: 0
+    readonly property date month: new Date(stamp.getFullYear(),stamp.getMonth()+offset,1)
     Glass {
-        width:350; height:314; radius:29
-        gradient: Gradient {
-            GradientStop {position:0; color:Tint.fog}
-            GradientStop {position:1; color:Tint.quiet}
+        anchors.fill:parent; radius:17
+        Text {
+            x:18; y:16; text:Qt.formatDate(welcome.month,"MMMM yyyy")
+            font.family:Tint.face; font.pixelSize:18; font.weight:Font.DemiBold; color:Tint.text
         }
-        Image { x:23; y:20; width:26; height:26; source:Tint.light ? "drift-day.svg" : "drift.svg" }
-        Text { font.family:Tint.face; x:58; y:25; text:"MYOS   /   DRIFT"; font.letterSpacing:2; font.pixelSize:12; font.weight:Font.Bold; color:Tint.accent }
-        Chip { x:299; y:15; height:30; icon:"\uf00d"; Accessible.name:"Hide welcome"; onHit:welcome.dismiss() }
-        Text { font.family:Tint.face; x:23; y:49; text:Qt.formatDateTime(welcome.stamp,"hh:mm"); color:Tint.text; font.pixelSize:62; font.weight:Font.Medium; font.letterSpacing:-2 }
-        Text { font.family:Tint.face; x:27; y:130; text:Qt.formatDateTime(welcome.stamp,"dddd, d MMMM"); color:Tint.text; font.pixelSize:18 }
-        Text { font.family:Tint.face; x:27; y:164; width:297; wrapMode:Text.Wrap; text:welcome.protectedLogin?"Super + L locks your session. Super + U opens accessibility settings.":"Live session  ·  Save files to another drive before you shut down."; font.pixelSize:14; color:Tint.secondary }
-        Chip { x:24; y:220; width:144; height:39; filled:true; icon:"\uf00a"; label:"All apps"; onHit:welcome.apps() }
-        Chip { x:179; y:220; width:145; height:39; icon:"\uf1de"; label:"Controls"; onHit:welcome.center() }
-        Chip { x:24; y:266; height:34; width:300; label:"Personalize    ·    Super + P"; onHit:{ welcome.dismiss(); Quickshell.execDetached(["drift-studio"]) } }
+        Row {
+            x:182; y:10; spacing:2
+            Chip { width:32; height:30; icon:"\uf104"; Accessible.name:"Previous month"; onHit:welcome.offset-- }
+            Chip { width:32; height:30; icon:"\uf105"; Accessible.name:"Next month"; onHit:welcome.offset++ }
+            Chip { width:32; height:30; icon:"\uf00d"; Accessible.name:"Hide calendar"; onHit:welcome.dismiss() }
+        }
+        Grid {
+            x:13; y:50; columns:7
+            Repeater {
+                model:49
+                delegate: Rectangle {
+                    required property int index
+                    readonly property int day: index-6-(welcome.month.getDay()+6)%7
+                    readonly property bool today: index>=7 && welcome.offset===0 && day===welcome.stamp.getDate()
+                    width:38; height:29; radius:9
+                    color:today?Tint.accent:"transparent"
+                    Text {
+                        anchors.centerIn:parent; font.family:Tint.face; font.pixelSize:13
+                        color:parent.today?Tint.contrast:parent.index<7?Tint.secondary:Tint.text
+                        text:parent.index<7?"MTWTFSS"[parent.index]:
+                            parent.day>0 && parent.day<=new Date(welcome.month.getFullYear(),welcome.month.getMonth()+1,0).getDate()?String(parent.day):""
+                    }
+                }
+            }
+        }
+        Row {
+            x:15; y:260; spacing:6
+            Chip { width:84; height:32; label:"Today"; onHit:welcome.offset=0 }
+            Chip { width:78; height:32; label:"Apps"; onHit:welcome.apps() }
+            Chip { width:88; height:32; label:"Controls"; onHit:welcome.center() }
+        }
+        Text {
+            anchors.horizontalCenter:parent.horizontalCenter; y:306; color:Tint.secondary
+            font.family:Tint.face; font.pixelSize:12
+            text:welcome.protectedLogin?"Super + L to lock":"Live session · Save work externally"
+        }
     }
 }
