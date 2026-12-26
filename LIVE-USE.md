@@ -13,7 +13,7 @@ Start with Safe start. For a lock screen choose Graphical login. RAM login and s
 
 ### Drift Studio
 
-Use **Super + P**. Choose Balanced, Focus or Studio. Change the picture, accent, tint and corner shape. Use Next for panel placement, seconds and dock choices. Apply on the last page. Turning both panels off leaves Super + P, Super + A and Super + Space available. The welcome card opens Studio. Administrator access and disk installation are separate from the wizard. See [the VM guide](README.md).
+Use **Super + P**. Choose Balanced, Focus or Studio. Change the picture, accent, tint and corner shape. Use Next for panel placement, seconds and dock choices. Apply on the last page. Turning both panels off leaves Super + P, Super + A and Super + Space available. The desktop calendar opens Studio. Administrator access and disk installation are separate from the wizard. See [the VM guide](README.md).
 
 ### Access & languages
 
@@ -49,7 +49,7 @@ Press **Super + Alt + I** and **1** for Connections. Tab through controls to rea
 | Overview | Overview on dock | Super + Tab |
 | Files, browser, terminal | Files, Firefox or Terminal | Super + E, B or Enter |
 | Capture the screen | Screenshot in Settings | Print Screen |
-| Hide or restore the welcome card | Click the clock | |
+| Hide or restore the desktop calendar | Click the clock | |
 | Maximize or close a window | | Super + F or Super + W |
 | Lock in Graphical login | Padlock in Settings | Super + L |
 | Log out | Sign-out icon in Settings | Super + Shift + E |
@@ -94,3 +94,5 @@ The roadmap requires a full week of basic use. Count actual days of use, not VM 
 Press **Super + D** or right-click an icon. Search by app name, choose a matching entry, then press **+ Pin**. Drag rows or select one and choose Earlier or Later. Remove deletes the pin only. Clear empties the list. Use Hidden for an empty dock. Reset and Apply restore the default order, size and visibility.
 
 Choose Bottom, Top, Left or Right, then Start, Center or End. The bar moves to the opposite edge with a top dock. Auto-hide leaves a narrow handle at the screen edge. Move the pointer there to open it. Scroll to reach extra pins. Super + Space opens the launcher even with both panels hidden. Use Studio for glass, colors and panel presets. Close one editor before using the other. Save changes using Apply. A live USB forgets these choices on shutdown.
+
+The Balanced layout uses an icon dock. Right-click an icon to change labels or pins. Click a recognized running app to focus it. Shift-click to request a new window. Click the panel clock on an empty workspace to toggle the calendar. Keep the live USB connected until shutdown.

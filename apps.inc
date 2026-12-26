@@ -125,7 +125,7 @@ Categories=Settings;
 END
 cat >usr/share/doc/myos-drift/live-guide <<'END'
 #!/usr/bin/bash
-printf '\n  MYOS   /   DRIFT     ·     LIVE 0.13\n\n'
+printf '\n  MYOS   /   DRIFT     ·     LIVE 0.14\n\n'
 printf '  Super + Space   Search apps       Super + N      Notifications\n'
 printf '  Super + A       Controls          Super + Enter  Terminal\n'
 printf '  Super + E       Files             Super + B      Firefox\n'

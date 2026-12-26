@@ -9,7 +9,7 @@ bsdtar xf /var/cache/pacman/pkg/fakeroot-*.pkg.tar.zst -C "$tmp/tools"
 sed -i "s|/usr|$tmp/tools/usr|g;1c#!/usr/bin/sh" "$tmp/tools/usr/bin/fakeroot"
 chmod 755 "$tmp"
 chown nobody "$tmp/home"
-test -d root/var/lib/pacman/local/myos-drift-0.12-1
+test -d root/var/lib/pacman/local/myos-drift-0.13-1
 rm -rf -- root/opt/myos/repo
 mkdir -p root/opt/myos/repo
 repo=$PWD/root/opt/myos/repo
@@ -30,7 +30,7 @@ for p in profile.rglob('*'):
         group='myos-drift'
     else: continue
     groups[group].append(rel)
-owned={l for f in P('root/var/lib/pacman/local').glob('*/files') for l in f.read_text().splitlines() if not f.parent.name.startswith(('myos-drift-0.12-', 'myos-drift-settings-0.12-', 'myos-drift-apps-0.12-')) and not l.endswith('/')}
+owned={l for f in P('root/var/lib/pacman/local').glob('*/files') for l in f.read_text().splitlines() if not f.parent.name.startswith(('myos-drift-0.13-', 'myos-drift-settings-0.13-', 'myos-drift-apps-0.13-')) and not l.endswith('/')}
 for name,files in groups.items():
     dest=tmp/name
     dest.mkdir()
@@ -52,5 +52,5 @@ for name in myos-drift myos-drift-settings myos-drift-apps;do
     while IFS= read -r file;do rm -f -- "root/$file"; done <"$dest/paths"
 done
 (cd "$repo";repo-add myos.db.tar.zst *.pkg.tar.zst;sha256sum *.pkg.tar.zst myos.db.tar.zst >SHA256SUMS;sha256sum -c SHA256SUMS)
-pacman -U --root "$PWD/root" --noconfirm /var/cache/pacman/pkg/{vte3-0.84.3-1,vte-common-0.84.3-1,simdutf-9.3.3-1}-x86_64.pkg.tar.zst "$repo"/*.pkg.tar.zst
+pacman -U --root "$PWD/root" --noconfirm "$repo"/*.pkg.tar.zst
 pacman -Qk --root "$PWD/root" myos-drift myos-drift-settings myos-drift-apps dosfstools
