@@ -5,7 +5,7 @@ test "$#" = 2 || test "$#" = 3
 root=$1/x86_64/airootfs
 src=$(cd "$(dirname "$0")" && pwd)
 test -d "$root"
-for f in usr/lib/myos-drift/{session,request-logout,vm-install} usr/bin/drift-studio opt/drift/qs/bin/quickshell;do test -x "$root/$f";done
+for f in usr/lib/myos-drift/{session,request-logout,vm-install} usr/bin/drift-studio usr/bin/drift-dock opt/drift/qs/bin/quickshell;do test -x "$root/$f";done
 for path in "$src"/shell/*; do
     cmp "$path" "$root/opt/drift/shell/${path##*/}"
 done
@@ -55,7 +55,7 @@ cmp "$src/drift-defaults" "$root/usr/bin/drift-defaults"
 chroot --userspec=1000:1000 "$root" /usr/bin/env -i HOME=/home/drift PATH=/usr/bin LANG=C.UTF-8 XDG_CURRENT_DESKTOP=niri drift-defaults check
 echo "All live MIME associations have a desktop entry"
 cmp "$1/iso/myos/pkglist.x86_64.txt" "$2/pkglist.x86_64.txt"
-sha256sum "$2"/myos-drift-live-0.10-x86_64.iso
+sha256sum "$2"/myos-drift-live-0.11-x86_64.iso
 # Guard against the logout regression on display managers using tty1.
 for s in drift-network drift-idle drift-bluetooth drift-polkit; do
     test -L "$root/etc/systemd/user/niri.service.wants/$s.service"

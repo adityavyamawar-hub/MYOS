@@ -13,7 +13,7 @@
 </g>
 <g font-family="DejaVu Sans" text-anchor="middle">
  <text x="525" y="275" fill="#142e40" font-weight="bold" font-size="24">Session locked</text>
- <text x="525" y="502" fill="#142e40" font-size="17">Type your temporary password</text>
+ <text x="525" y="502" fill="#142e40" font-size="17">Type your Drift password</text>
  <text x="525" y="533" fill="#445f71" font-size="15">Press Enter to unlock</text>
 </g>
 </svg>

@@ -19,7 +19,7 @@ state=read(layout)
 style=read(home/"style.json")
 default="/usr/share/sddm/themes/myos-drift/wall.jpg"
 shore="/usr/share/myos-drift/shore.png"
-pins=["Files","Firefox","Editor","Terminal","Software","Overview","Settings"]
+preset_used=False
 widgets={}
 pages=[]
 index=0
@@ -63,7 +63,8 @@ def preset(num):
         widgets[key].set_active(key in (("dock","labels","bar","welcome","date"),("bar","date","compact"),("dock","bar","swap","seconds","compact"))[num])
     widgets["glass"].set_active(num)
     widgets["curve"].set_active(num)
-    for key in pins: widgets[key].set_active(True)
+    global preset_used
+    preset_used=True
     status.set_text(["Balanced","Focus","Studio"][num]+" selected   ·   Next to customize")
 def show(i):
     global index
@@ -94,6 +95,10 @@ def save():
             (home/"picture.tmp").replace(home/"picture.png")
             path=str(home/"picture.png")
         d.update(picture=path,uri=Path(path).as_uri()+"?v="+str(os.stat(path).st_mtime_ns))
+        current=read(layout)
+        if preset_used or d["swap"]!=state.get("swap",False):
+            current.update(side="",auto=False)
+        d={**current,**d}
         tmp=home/"layout.tmp"
         tmp.write_text(json.dumps(d))
         tmp.replace(layout)
@@ -110,15 +115,22 @@ def activate(app):
     win=G.ApplicationWindow(application=app,title="Drift Studio")
     win.set_default_size(558,456)
     css=G.CssProvider()
-    css.load_from_data(b"""window#studio {background-image:linear-gradient(145deg,#233c50,#101c2b);}
-    #studio label {color:#d7edfb;} #studio #title {font-size:25px;font-weight:700;color:#92e4dc;}
-    #studio button {background-image:none;background-color:#2b445b;border:1px solid #526b7d;border-radius:13px;padding:7px 13px;}
-    #studio button:hover,#studio #go {background-color:#196760;} #studio button label {color:white;}""")
+    import re
+    def shade(key,base):
+        v=style.get(key)
+        return v if isinstance(v,str) and re.fullmatch("#[a-fA-F0-9]{6}",v) else base
+    css.load_from_data(f"""
+    window#studio {{background-image:linear-gradient(145deg,{shade('raised','#233c50')},{shade('base','#101c2b')});}}
+    #studio label {{color:{shade('ink','#d7edfb')};}} #studio #title {{font-size:25px;font-weight:700;color:{shade('accent','#92e4dc')};}}
+    #studio button {{background-image:none;background-color:{shade('raised','#2b445b')};border:1px solid #526b7d;border-radius:13px;padding:7px 13px;}}
+    #studio button:hover,#studio #go {{background-color:{shade('accent','#92e4dc')};}}
+    #studio button:hover label,#studio #go label {{color:{shade('on','#122231')};}}
+    """.encode())
     G.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,800)
     win.set_name("studio")
     box=G.Box(orientation=1,spacing=16,margin=22)
     win.add(box)
-    label(row(box),"M Y O S     /     D R I F T                                   S T U D I O     •     0.10")
+    label(row(box),"M Y O S     /     D R I F T                                   S T U D I O     •     0.11")
     stack=G.Stack()
     box.pack_start(stack,True,True,0)
     p=page("Make this space yours","Start with a layout or keep your current choices.")
@@ -141,10 +153,10 @@ def activate(app):
     p=page("Panels & time","Super + A opens controls even with the panels hidden.")
     for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Welcome card"),("labels","Dock labels")),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
         r=row(p);r.set_homogeneous(True);toggle(r,*a);toggle(r,*b)
-    p=page("Your dock","Apps and power stay within reach. Choose your other shortcuts.")
-    for i in range(0,len(pins),2):
-        r=row(p);r.set_homogeneous(True)
-        for name in pins[i:i+2]: toggle(r,name,name)
+    p=page("Your dock","After applying, press Super + D to open the dock editor.")
+    label(p,"Pin any installed app, drag to reorder or remove shortcuts.")
+    label(p,"Choose an edge, icon size, alignment and auto-hide.")
+    label(p,"Right-click a dock icon to edit. Reset restores the defaults.")
     label(p,"Super + U   Accessibility       Super + Shift + D   Light / dark")
     label(p,"To restore the original panels, choose Balanced on step 1.")
     r=row(box)

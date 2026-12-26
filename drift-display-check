@@ -1,0 +1,24 @@
+#!/usr/bin/python
+"""Check the running Drift compositor without changing output or input state."""
+import json, subprocess, os, sys
+from pathlib import Path
+def query(name):
+    return json.loads(subprocess.check_output(["niri","msg","-j",name],timeout=5))
+def report():
+    outputs=query("outputs")
+    layers=query("layers")
+    windows=query("windows")
+    workspaces=query("workspaces")
+    mapped=[k for k,v in outputs.items() if v.get("current_mode") is not None]
+    surfaces={a["namespace"] for a in layers}
+    result={"active_outputs":mapped,"workspaces":len(workspaces),
+            "windows":len(windows),"wayland":bool(os.getenv("WAYLAND_DISPLAY")),
+            "x11_display":bool(os.getenv("DISPLAY")),
+            "wallpaper":"myos-drift-wallpaper" in surfaces,
+            "bar":"myos-drift-bar" in surfaces,"dock":"drift-dock" in surfaces}
+    print(json.dumps(result,indent=2))
+    return result["wayland"] and result["wallpaper"] and bool(mapped) and bool(workspaces)
+try:
+    sys.exit(0 if report() else 1)
+except (OSError,subprocess.SubprocessError,ValueError,KeyError) as exc:
+    sys.exit("Could not read the active Niri session: "+str(exc))

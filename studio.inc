@@ -36,3 +36,13 @@ TimeoutStartSec=infinity
 ExecStart=/usr/lib/myos-drift/vm-install
 EOF
 ln -s ../drift-install.service etc/systemd/system/multi-user.target.wants/drift-install.service
+install -Dm755 "$source_dir/drift-dock" usr/bin/drift-dock
+cat >usr/share/applications/drift-dock.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Drift Dock
+Exec=drift-dock
+Icon=preferences-desktop
+Categories=Settings;
+EOF
+install -Dm755 "$source_dir/drift-display-check" usr/bin/drift-display-check

@@ -19,7 +19,14 @@ def record(name,**data):
 
 def layers():
     names={s["namespace"] for s in json.loads(out("niri","msg","-j","layers"))}
-    return {"myos-drift-bar","drift-dock"}<=names
+    try:
+        prefs=json.loads((Path.home()/".config/drift/layout.json").read_text())
+        if not isinstance(prefs,dict): prefs={}
+    except (OSError,ValueError): prefs={}
+    required={"myos-drift-wallpaper"}
+    if prefs.get("bar") is not False: required.add("myos-drift-bar")
+    if prefs.get("dock") is not False: required.add("drift-dock")
+    return required<=names
 
 def ready():
     for _ in range(100):

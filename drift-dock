@@ -1,0 +1,162 @@
+#!/usr/bin/python
+"""Personal dock editor. Store only desktop IDs, never command strings."""
+import json, os, tempfile, re
+from pathlib import Path
+import gi
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk as G, Gdk, Gio
+
+folder=Path.home()/".config/drift"
+folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+path=folder/"layout.json"
+def read(file):
+    try:
+        obj=json.loads(file.read_text())
+        if isinstance(obj,dict): return obj
+    except (OSError,ValueError): pass
+    return {}
+defaults=["Apps","Files","Firefox","Editor","Terminal","Software","Overview","Settings","Power"]
+def activate(app):
+    if app.get_windows():
+        app.get_windows()[0].present()
+        return
+    state=read(path)
+    style=read(folder/"style.json")
+    win=G.ApplicationWindow(application=app,title="Drift Dock")
+    win.set_name("dock")
+    win.set_default_size(610,490)
+    css=G.CssProvider()
+    def tint(key,default):
+        v=style.get(key)
+        return v if isinstance(v,str) and re.fullmatch("#[a-fA-F0-9]{6}",v) else default
+    ink=tint("ink","#ebf6fe")
+    raised=tint("raised","#253e54")
+    base=tint("base","#112233")
+    accent=tint("accent","#85e5d6")
+    on=tint("on","#142636")
+    css.load_from_data(f"""
+    window#dock {{background-image:linear-gradient(145deg,{raised},{base});}}
+    #dock label {{color:{ink};}} #dock #heading {{font-weight:700;color:{accent};font-size:21px;}}
+    #dock button {{background-image:none;background-color:{raised};border:1px solid alpha({ink},.3);border-radius:12px;padding:6px 10px;}}
+    #dock button:hover {{background-color:mix({raised},{accent},.2);}}
+    #dock #save {{background-color:{accent};}} #dock #save label {{color:{on};}}
+    #dock treeview {{background-color:{base};color:{ink};padding:4px;}}
+    #dock treeview:selected {{background-color:{accent};color:{on};}}
+    """.encode())
+    G.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,800)
+    box=G.Box(orientation=1,spacing=10,margin=19)
+    win.add(box)
+    def row():
+        r=G.Box(spacing=9)
+        box.pack_start(r,False,False,0)
+        return r
+    def label(r,t):
+        l=G.Label(label=t,xalign=0);r.pack_start(l,True,True,0);return l
+    def btn(r,name,fn):
+        b=G.Button(label=name);b.connect("clicked",lambda *_:fn());r.add(b);return b
+    title=row()
+    label(title,"Drift Dock").set_name("heading")
+    title.add(G.Label(label="M Y O S     /     0.11"))
+    label(row(),"Drag to reorder or use the arrows. Right-click a dock icon to return.")
+    names={k:k for k in defaults}
+    installed=sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id()),key=lambda a:a.get_display_name().casefold())
+    for a in installed:
+        names["app:"+a.get_id().removesuffix(".desktop")]=a.get_display_name()
+    store=G.ListStore(str,str)
+    tree=G.TreeView(model=store,headers_visible=False,reorderable=True)
+    tree.append_column(G.TreeViewColumn("Pinned items",G.CellRendererText(height=29),text=1))
+    sc=G.ScrolledWindow(min_content_height=150)
+    sc.add(tree)
+    box.pack_start(sc,True,True,0)
+    select=tree.get_selection()
+    def focus(i):
+        if len(store):
+            i=max(0,min(i,len(store)-1))
+            tree.set_cursor(G.TreePath.new_from_indices([i]))
+            tree.scroll_to_cell(G.TreePath.new_from_indices([i]),None,False,0,0)
+    def fill(keys):
+        store.clear()
+        for k in keys:
+            if isinstance(k,str) and (k in names or k.startswith("app:")) and k not in [x[0] for x in store]:
+                store.append([k,names.get(k,"Unavailable • "+k[4:])])
+        focus(0)
+    keys=state.get("order")
+    fill(keys if isinstance(keys,list) else [k for k in defaults if state.get(k,True)])
+    def move(n):
+        _,it=select.get_selected()
+        if it is None:return
+        i=store.get_path(it).get_indices()[0]
+        if n==0:store.remove(it);focus(i)
+        elif 0<=i+n<len(store):store.swap(it,store.get_iter(G.TreePath.new_from_indices([i+n])));focus(i+n)
+    controls=row()
+    search=G.SearchEntry(placeholder_text="Find an app or shortcut")
+    controls.pack_start(search,True,True,0)
+    choice=G.ComboBoxText()
+    choice.set_size_request(190,-1)
+    controls.add(choice)
+    def filter_apps(*_):
+        choice.remove_all()
+        for k,name in names.items():
+            if search.get_text().casefold() in name.casefold():
+                choice.append(k,("App · " if k.startswith("app:") else "")+name[:24])
+        choice.set_active(0)
+    filter_apps()
+    search.connect("search-changed",filter_apps)
+    def add():
+        filter_key=choice.get_active_id()
+        if not filter_key:return
+        ids=[x[0] for x in store]
+        if filter_key not in ids:store.append([filter_key,names[filter_key]])
+        focus([x[0] for x in store].index(filter_key))
+    btn(controls,"+ Pin",add)
+    search.connect("activate",lambda *_:add())
+    actions=row()
+    btn(actions,"↑ Earlier",lambda:move(-1))
+    btn(actions,"↓ Later",lambda:move(1))
+    btn(actions,"Remove",lambda:move(0))
+    btn(actions,"Clear",store.clear)
+    btn(actions,"Reset",lambda:reset())
+    options=row()
+    def combo(values,current):
+        c=G.ComboBoxText()
+        for v in values:c.append_text(v)
+        c.set_active(values.index(current) if current in values else 0)
+        options.add(c);return c
+    edge=combo(["Bottom","Top","Left","Right"],state.get("side") or ("Top" if state.get("swap") else "Bottom"))
+    align=combo(["Center","Start","End"],state.get("align"))
+    size=combo(["Regular","Small","Large"],state.get("scale"))
+    mode=combo(["Always","Auto-hide","Hidden"],"Hidden" if state.get("dock")==False else "Auto-hide" if state.get("auto") else "Always")
+    flags=row()
+    def flag(name,key,value):
+        b=G.CheckButton(label=name);b.set_active(state.get(key,value) is True);flags.add(b);return b
+    labels=flag("Labels","labels",True)
+    compact=flag("Compact","compact",False)
+    zoom=flag("Hover zoom","zoom",True)
+    def reset():
+        fill(defaults)
+        for c in [edge,align,size,mode]:c.set_active(0)
+        labels.set_active(True);compact.set_active(False);zoom.set_active(True)
+    bottom=row()
+    status=label(bottom,"Super + D always reopens this editor.")
+    def save():
+        data=read(path)
+        if not len(store) and mode.get_active()!=2:
+            status.set_text("Pin an item or choose Hidden.")
+            return
+        data.update(order=[i[0] for i in store],side=edge.get_active_text() if edge.get_active()>1 else "",
+                    swap=edge.get_active()==1,align=align.get_active_text(),scale=size.get_active_text(),
+                    dock=mode.get_active()!=2,auto=mode.get_active()==1,labels=labels.get_active(),
+                    compact=compact.get_active(),zoom=zoom.get_active())
+        try:
+            with tempfile.NamedTemporaryFile("w",dir=folder,delete=False) as f:
+                json.dump(data,f)
+            os.replace(f.name,path)
+            win.close()
+        except OSError:status.set_text("Could not save the dock.")
+    btn(bottom,"Cancel",win.close)
+    btn(bottom,"Apply",save).set_name("save")
+    win.show_all()
+    search.grab_focus()
+app=G.Application(application_id="org.myos.DriftDock")
+app.connect("activate",activate)
+app.run([])

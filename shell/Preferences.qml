@@ -150,7 +150,7 @@ Sheet {
                     }
                 }
             }
-            Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"Live USB    •    0.9"; font.pixelSize:13 }
+            Text { font.family:Tint.face; visible:prefs.side>100; x:24; anchors.bottom:parent.bottom; anchors.bottomMargin:20; color:Tint.secondary; text:"MyOS Drift    •    0.11"; font.pixelSize:13 }
         }
         Item {
             x:Tint.rtl?24:prefs.side+24; y:21; width:parent.width-prefs.side-48; height:parent.height-38
@@ -393,7 +393,7 @@ Sheet {
                         }
                         Tile {
                             Heading { text:"Super + Shift + Space" }
-                            Hint { text:"Cycle through layouts. Locking returns to US English for your temporary password." }
+                            Hint { text:"Cycle through layouts. Locking returns to US English for your Drift password." }
                             Hint { text:"Super + I for Settings    •    Super + A for quick controls\nSuper + V for Clipboard    •    Super + Space for Apps" }
                         }
                     }
