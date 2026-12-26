@@ -39,11 +39,23 @@ def test(app):
     assert (root/src.name).read_text()=="Drift" and src.read_text()=="New content"
     f.back()
     assert f.folder==root
+    f.forward()
+    assert f.folder==root/"demo"
+    f.back()
+    f.search.set_text("Renamed")
+    f.populate()
+    assert len(f.model)==1 and f.selected()==root/"Renamed.txt"
+    f.search.set_text("")
+    f.populate()
     f.toggle_hidden()
     assert not f.hidden
     print("Files and preferences passed",flush=True)
     s=Settings(app,root)
     s.show_all()
+    for query,expected in [("battery","Devices"),("missing-query","empty"),("contrast","Appearance")]:
+        s.find.set_text(query)
+        s.filter_pages()
+        assert s.stack.get_visible_child_name()==expected
     s.preference(font=14)
     assert data.options()["font"]==14
     t=Terminal(app,root)
