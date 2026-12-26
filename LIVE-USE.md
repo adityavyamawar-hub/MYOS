@@ -1,11 +1,12 @@
-## MyOS Drift Live 0.12
+## MyOS Drift Live 0.13
 
+Open [Files, Terminal and Settings](TOOLS.md) with Super + E, Super + Enter or Super + I.
 See [Drift apps](D11.md) for Notes, Tasks and Pulse. Live session data disappears on shutdown.
 ### First boot
 
 Start with Safe start. For a lock screen choose Graphical login. RAM login and sleep are experimental. Suspend failed during direct DVD testing, although two virtual Ventoy cycles passed.
 
-1. Keep your working 0.11 ISO as a fallback. Copy the 0.12 ISO to the data partition on your existing Ventoy drive. Eject safely.
+1. Keep your working 0.12 ISO as a fallback. Copy the 0.13 ISO to the data partition on your existing Ventoy drive. Eject safely.
 2. Start the new ISO, choose **Boot in normal mode** and then **Safe start**. This is a temporary password-free desktop. The software renderer can reduce resolution or performance. Use **Software graphics** to try the normal kernel display driver without GPU acceleration.
 3. For screen lock and sign-in, choose **Graphical login** at boot. Choose a new temporary password at the console. Type it twice even though no characters appear, then use it to sign in as `drift`. It expires at shutdown. The screen locks after five minutes of inactivity. The root account remains locked. Use a different password from any of your real accounts.
 4. This is a live session. Save files to another drive before powering off. Installed apps, downloads, credentials and settings in the live overlay do not persist.
@@ -35,7 +36,7 @@ With World keyboards off, **Super + Shift + Space** cycles US, UK, German and In
 
 Orca runs in the desktop session. Allow time for speech to start and use an active audio output. The boot menu and the pre-login password prompt are outside this session. Enabling right-to-left view changes layout direction in Access and supported Drift panels. Text labels remain English. Save and reopen applications if font or palette changes do not apply immediately. Large text affects the access window, supported controls and toolkit preferences. Use Display scaling to enlarge the whole screen.
 
-Press **Super + I** and **1** for Connections. Tab through controls to reach tray apps. The menu contents depend on the app.
+Press **Super + Alt + I** and **1** for Connections. Tab through controls to reach tray apps. The menu contents depend on the app.
 
 ### Finding things
 
@@ -60,7 +61,7 @@ The Super key usually has the Windows logo. Click the Wi-Fi card for networks. U
 
 ### Everyday controls
 
-- Open **Settings** on the dock or press **Super + I**. Use 1 to 9 to change sections. **Super + A** opens the small quick panel. Wi-Fi, Bluetooth, brightness, microphone and battery need real hardware. NetworkManager, Blueman and the mixer handle detailed device dialogs.
+- Open **Settings** on the dock or press **Super + Alt + I**. Use 1 to 9 to change sections. **Super + A** opens the small quick panel. Wi-Fi, Bluetooth, brightness, microphone and battery need real hardware. NetworkManager, Blueman and the mixer handle detailed device dialogs.
 - On **Displays**, choose a scale, then confirm within 15 seconds. The old scale returns automatically if you do nothing. The arrangement controls require more than one output. Safe start exposes one software screen. Use native graphics for multiple displays.
 - On **Appearance**, choose Wallpaper, Tide, Iris or Rose. Press **Super + Shift + D** to change light and dark modes. Save and reopen FeatherPad for page colors. Open Foot terminals follow the mode automatically. Press Alt + Home in Firefox to open Drift Home after first-run setup. Search for Live guide in Apps for offline help. Use **Super + Shift + Space** to switch among US English, UK English, German and Indian layouts.
 - In **Power**, select one of the profiles the machine offers. Save work and shut down before moving the laptop. Ordinary live modes keep sleep off to protect the USB-backed system. For sleep testing only, choose **RAM login + sleep** on a machine with at least 6 GiB. It copies the system to memory and asks for a temporary password as above. Sleep still requires support from your hardware. All modes keep hibernation off. Keep your USB connected until power-off.
@@ -70,7 +71,7 @@ The Super key usually has the Windows logo. Click the Wi-Fi card for networks. U
 
 ### Apps and files
 
-**Super + I**, then **9**, opens Default apps. Pick a compatible program for a file type. The choice lasts for the current live user session. Find the printable Drift shortcuts in Documents. In Files, right-click a folder to open Foot there.
+**Super + Alt + I**, then **9**, opens Default apps. Pick a compatible program for a file type. The choice lasts for the current live user session. Find the printable Drift shortcuts in Documents. In Files, right-click a folder to open Foot there.
 
 Use Files for folders, FeatherPad for text, Ristretto for photos, Evince for PDFs, File Roller for archives and mpv for media. LibreOffice opens documents, sheets and slides. The first run can show a welcome dialog. Software needs a connection for its catalog. Save documents to another drive before leaving the session.
 
