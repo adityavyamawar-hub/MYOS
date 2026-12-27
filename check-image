@@ -139,3 +139,22 @@ test -f "$root/usr/lib/systemd/system/nftables.service"
 test "$(readlink "$root/etc/systemd/system/multi-user.target.wants/nftables.service")" = /usr/lib/systemd/system/nftables.service
 cmp "$src/rootfs/etc/nftables.conf" "$root/etc/nftables.conf"
 unshare --net chroot "$root" /usr/bin/nft -c -f /etc/nftables.conf
+
+# Use the distribution's SDDM stack. Never ship an initialized login keyring.
+for file in usr/bin/{gnome-keyring-daemon,secret-tool} usr/lib/security/pam_gnome_keyring.so \
+    usr/share/dbus-1/services/org.freedesktop.secrets.service; do
+    test -s "$root/$file"
+done
+awk '
+    $1 ~ /^-?auth$/ && $2=="include" && $3=="system-login" {auth=NR}
+    $1 ~ /^-?auth$/ && $2=="optional" && $3=="pam_gnome_keyring.so" {unlock=NR}
+    $1 ~ /^-?session$/ && $2=="include" && $3=="system-login" {session=NR}
+    $1 ~ /^-?session$/ && $2=="optional" && $3=="pam_gnome_keyring.so" && $4=="auto_start" {start=NR}
+    END {exit !(auth && unlock>auth && session && start>session)}
+' "$root/etc/pam.d/sddm"
+cmp "$src/vm-install" "$root/usr/lib/myos-drift/vm-install"
+for home in etc/skel home/drift; do
+    cmp "$src/rootfs/etc/skel/.config/electron-flags.conf" "$root/$home/.config/electron-flags.conf"
+    test ! -e "$root/$home/.local/share/keyrings"
+done
+echo 'Secret Service, SDDM login hooks and Electron defaults verified.'

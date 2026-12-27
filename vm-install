@@ -62,6 +62,14 @@ echo 'Choose a new password for drift. Typing is hidden.'
 chroot "$t" passwd drift
 # Configure only the installed system, never the password-free live session.
 chroot "$t" /usr/bin/bash -euo pipefail <<'ADMIN'
+# The initial password is set above, before any user keyring exists.
+# Follow the distribution's password stack when the user runs passwd.
+pam=/etc/pam.d/passwd
+grep -Eq '^password[[:space:]]+include[[:space:]]+system-auth([[:space:]]|$)' "$pam"
+if ! grep -Eq '^-?password[[:space:]]+[^#]*pam_gnome_keyring\.so([[:space:]]|$)' "$pam"; then
+    printf '\n%s\n' 'password optional pam_gnome_keyring.so use_authtok' >> "$pam"
+fi
+
 usermod -aG wheel drift
 install -d -m 0750 /etc/sudoers.d
 printf '%s\n' '%wheel ALL=(ALL:ALL) PASSWD: ALL' |
