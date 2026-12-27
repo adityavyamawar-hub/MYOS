@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Installed Drift transaction hooks and offline VirtualBox recovery."""
+"""Installed Drift transaction hooks and VM recovery from live."""
 import contextlib
 import fcntl
 import hashlib
@@ -289,7 +289,7 @@ def live():
           and field("1", "TYPE") == "vfat", "unknown disk")
     ids = field("2", "UUID"), field("1", "UUID")
     print("Recover Drift on VirtualBox /dev/sda only", *ids)
-    with temporary_mount(disk + "2", "ro,nologreplay,subvolid=5") as top:
+    with temporary_mount(disk + "2", "ro,rescue=nologreplay,subvolid=5") as top:
         hist = top / "@snapshots"
         choices = sorted((p.name for p in hist.iterdir() if re.fullmatch(SNAP, p.name)
                           and readonly(p) and identities(p) == ids), reverse=True)

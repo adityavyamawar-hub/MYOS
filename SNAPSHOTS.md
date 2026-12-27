@@ -68,3 +68,48 @@ the boot menu and reboot. Verify kernel, modules, package database, marker,
 failed units and authentication. Then repeat recovery using the ISO.
 Check retention and preserve broken roots. Record actual failures,
 untested cases, screenshots and peak storage. Stop before 10 GB of new use.
+
+## Operator instructions for this branch
+
+In the installed EFI menu, press Space during startup if needed, then
+choose **MyOS Drift - Previous system** or its software recovery entry.
+This selects the last pre-transaction standby. A successful
+drift-promote.service run makes that writable root the new normal entry.
+The entries can share a content-addressed kernel and initramfs directory
+when the exact boot artifacts are identical. Only the latest pre snapshot
+has a dedicated standby. Older snapshots are available through live media.
+This is manual selection. A hang does not trigger automatic failover.
+
+From the live ISO choose **VirtualBox install (blank) or recover Drift**.
+The test image built from the previous ISO still labels this menu entry
+**Install in VirtualBox (blank disk only)**. A disk with sda2 is sent only
+to recovery. Confirm the displayed disk and UUIDs. If you see a request to
+type INSTALL, cancel. Enter the desired snapshot number (latest first),
+then RECOVER. Selection is checked before writable mounting. After shutdown,
+detach the ISO and boot the disk. A missing, misidentified or unmountable
+ESP or an unrecognized root needs separate repair. Use only trusted media
+and a trusted VM disk. Back up important files separately.
+
+Inspect the mounted system with these commands.
+
+    findmnt -no SOURCE,FSROOT /
+    findmnt -no SOURCE,FSROOT /home
+    sudo btrfs subvolume list /
+    sudo ls -la /.snapshots
+    sudo bootctl list
+    sudo pacman -Dk
+    systemctl --failed
+    systemctl --user --failed
+
+The hook pair covers installed-system package transactions including
+removals. Keep at most three read-only pre and three post snapshots after
+successful cleanup, plus the standby and every used root. Checksum-protected
+boot archives remain in those system snapshots. The normal entries reference
+the active root. A temporary failed post step leaves package changes on that
+root. In that case choose Previous system before further package changes.
+If the ESP is unmounted, read-only or short on room, allow no package changes.
+The pre check reserves three boot image sets at the current size (at least
+64 MiB each), plus 64 MiB, and requires 768 MiB free on Btrfs. These are
+minimum margins, not guarantees for unusually large transactions. Snapshots
+can retain sensitive system configuration. Keep /.snapshots private.
+Never delete a root just because it is not the one currently mounted.
