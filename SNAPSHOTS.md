@@ -113,3 +113,18 @@ The pre check reserves three boot image sets at the current size (at least
 minimum margins, not guarantees for unusually large transactions. Snapshots
 can retain sensitive system configuration. Keep /.snapshots private.
 Never delete a root just because it is not the one currently mounted.
+
+## Repeating the VM check
+
+Use the signed tree package on a fresh offline test VM, or a similarly
+small signed package confirmed absent. In a Drift terminal save a home
+file, check the login keyring via tests/keyring and run tests/snapshots.
+With both the package file and its signature available, use pacman -U.
+After installation change the home file again and record its new digest.
+Check the pre and post records and the previous entry. On the disposable
+VDI only, add an SDDM drop-in with a failing ExecStartPre, restart SDDM
+and verify failure from a VT. Recover through Previous system, log in,
+run tests/snapshots, compare the digest and verify the package is absent.
+Reboot without any menu selection and repeat. From the live ISO restore
+the corresponding post record and verify the package returns, the new
+home digest still matches and the original failed root is still present.

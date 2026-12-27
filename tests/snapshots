@@ -1,0 +1,28 @@
+#!/usr/bin/bash
+# Read-only checks from a terminal in the installed Drift graphical session.
+set -euo pipefail
+export LC_ALL=C
+test "$(id -u)" != 0
+sudo -v
+findmnt -M / -t btrfs
+for spec in /home:@home /var/log:@log /var/cache/pacman/pkg:@pkg /.snapshots:@snapshots; do
+    test "$(findmnt -nro FSROOT -M "${spec%:*}")" = "/${spec#*:}"
+done
+test "$(findmnt -nro TARGET -T /var/lib/pacman)" = /
+test "$(findmnt -nro FSTYPE -M /boot)" = vfat
+sudo btrfs subvolume list /
+sudo pacman -Dk
+sudo visudo -c
+sudo nft list ruleset
+systemctl is-active sddm.service nftables.service
+systemctl --user is-active niri.service myos-drift-shell.service
+test "$(systemctl --failed --no-legend --no-pager | wc -l)" = 0
+test "$(systemctl --user --failed --no-legend --no-pager | wc -l)" = 0
+release=$(uname -r)
+test -s "/usr/lib/modules/$release/modules.dep"
+entry=/boot/loader/entries/myos.conf
+sudo grep -F "rootflags=subvol=$(findmnt -nro FSROOT -M / | cut -c 2-) " "$entry"
+sudo cmp "/boot$(sudo awk '$1=="linux" {print $2}' "$entry")" "/usr/lib/modules/$release/vmlinuz"
+sudo lsinitcpio -l "/boot$(sudo awk '$1=="initrd" {print $2}' "$entry")" |
+    grep -F "usr/lib/modules/$release/" >/dev/null
+echo "Current Drift root, kernel, boot image and service checks complete."
