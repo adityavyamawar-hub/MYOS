@@ -21,6 +21,7 @@ ConditionPathExists=%h/.config/drift/show-setup
 ExecStart=/usr/bin/drift-studio --first
 EOF
 ln -s ../drift-studio.service etc/systemd/user/niri.service.wants/drift-studio.service
+install -Dm755 "$source_dir/drift-snapshot" usr/bin/drift-snapshot
 install -Dm755 "$source_dir/vm-install" usr/lib/myos-drift/vm-install
 sed -i '/^ConditionKernelCommandLine=!myos.login/a ConditionKernelCommandLine=!myos.install=1' etc/systemd/system/getty@tty1.service.d/90-myos-live.conf
 cat >etc/systemd/system/drift-install.service <<'EOF'

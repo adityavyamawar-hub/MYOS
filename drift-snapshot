@@ -1,0 +1,330 @@
+#!/usr/bin/python3 -I
+"""Installed Drift transaction hooks and offline VirtualBox recovery."""
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+os.environ.update(PATH="/usr/bin", LC_ALL="C")
+MiB = 1024 * 1024
+ROOT = Path("/")
+ESP = Path("/boot")
+HISTORY = Path("/.snapshots")
+ARCHIVE = Path("var/lib/drift-boot")
+FILES = ("vmlinuz-linux", "initramfs-linux.img")
+ROOT_NAME = r"@(?:restore-[0-9]{19})?"
+SNAP = r"[0-9]{19}-(pre|post)"
+VOLUMES = {"/home": "@home", "/var/log": "@log", "/var/cache/pacman/pkg": "@pkg",
+           "/.snapshots": "@snapshots"}
+
+
+def check(ok, reason):
+    if not ok:
+        raise RuntimeError(reason)
+
+
+def run(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def atomic(path, data):
+    # Write on the destination filesystem. FAT and Btrfs do not share a commit.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def put(path, text):
+    atomic(path, text.encode())
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def mounted(path, column):
+    return run("findmnt", "-rn", "-o", column, "-M", path)
+
+
+def identities(root):
+    uuid, esp = (root / "etc/drift-disk").read_text().split()
+    check(re.fullmatch(r"[0-9a-f-]{36}", uuid) and re.fullmatch(r"[A-F0-9]{4}-[A-F0-9]{4}", esp),
+          "invalid disk marker")
+    return uuid, esp
+
+
+def layout():
+    uuid, esp = identities(ROOT)
+    name = mounted("/", "FSROOT").removeprefix("/")
+    check(re.fullmatch(ROOT_NAME, name), "unexpected root")
+    for path, sub in {"/": name, **VOLUMES}.items():
+        check(mounted(path, "FSTYPE") == "btrfs" and mounted(path, "UUID") == uuid
+              and mounted(path, "FSROOT") == "/" + sub, "wrong or missing mount " + path)
+    check(mounted(ESP, "FSTYPE") == "vfat" and mounted(ESP, "UUID") == esp
+          and "rw" in mounted(ESP, "OPTIONS").split(","), "wrong or read-only ESP")
+    check(not (HISTORY.stat().st_mode & 0o077), "snapshot directory must be private")
+    return uuid, name
+
+
+@contextlib.contextmanager
+def temporary_mount(device, options):
+    with tempfile.TemporaryDirectory(dir="/run") as place:
+        run("mount", "-o", options, device, place)
+        try:
+            yield Path(place)
+        finally:
+            run("umount", place)
+
+
+def verify(root):
+    archive = root / ARCHIVE
+    info = json.loads((archive / "manifest").read_text())
+    release = info["release"]
+    check(re.fullmatch(r"[a-zA-Z0-9._+-]+", release), "invalid release")
+    modules = root / "usr/lib/modules" / release
+    check((modules / "modules.dep").is_file() and digest(modules / "vmlinuz") == info[FILES[0]],
+          "kernel no longer matches modules")
+    for file in FILES:
+        check(digest(archive / file) == info[file], "bad archived " + file)
+    return info
+
+
+def archive_current():
+    kernels = list(Path("/usr/lib/modules").glob("*/vmlinuz"))
+    check(len(kernels) == 1 and digest(kernels[0]) == digest(ESP / FILES[0]),
+          "expected a single installed kernel matching the staging file")
+    release = kernels[0].parent.name
+    paths = run("lsinitcpio", "-l", ESP / FILES[1])
+    releases = set(re.findall(r"usr/lib/modules/([^/\s]+)/", paths))
+    check(releases == {release} and ("usr/lib/systemd/systemd" in paths or "init" in paths),
+          "initramfs module version mismatch " + str(releases))
+    folder = ROOT / ARCHIVE
+    folder.mkdir(mode=0o700, exist_ok=True)
+    info = {"release": release}
+    for name in FILES:
+        info[name] = digest(ESP / name)
+        if not (folder / name).exists() or digest(folder / name) != info[name]:
+            atomic(folder / name, (ESP / name).read_bytes())
+    put(folder / "manifest", json.dumps(info))
+    verify(ROOT)
+
+
+def space(esp, root, reserve):
+    size = sum((root / ARCHIVE / f).stat().st_size for f in FILES)
+    check(shutil.disk_usage(esp).free >= max(size, 64 * MiB) * reserve + 64 * MiB,
+          "insufficient free space on the ESP")
+    check(shutil.disk_usage(root).free >= 768 * MiB, "insufficient Btrfs space")
+
+
+def publish(esp, root, name, previous=False):
+    info = verify(root)
+    uuid, _ = identities(root)
+    check(re.fullmatch(ROOT_NAME, name), "invalid root")
+    slot = "drift-" + hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()[:24]
+    images = esp / slot
+    images.mkdir(exist_ok=True)
+    for file in FILES:
+        target = images / file
+        if not target.exists() or digest(target) != info[file]:
+            atomic(target, (root / ARCHIVE / file).read_bytes())
+        check(digest(target) == info[file], "ESP readback failed")
+    os.sync()
+    entries = esp / "loader/entries"
+    entries.mkdir(parents=True, exist_ok=True)
+    title = "MyOS Drift" + (" - Previous system" if previous else "")
+    prefix = "myos-previous" if previous else "myos"
+    for software in (True, False):
+        mode = "software" if software else "auto"
+        options = f"root=UUID={uuid} rootflags=subvol={name} rw myos.graphics={mode} myos.login=1 quiet"
+        if previous:
+            options += " drift.recovery=1"
+        suffix = "-software" if software else ""
+        text = (f"title {title}{' (software recovery)' if software else ''}\n"
+                f"linux /{slot}/{FILES[0]}\ninitrd /{slot}/{FILES[1]}\noptions {options}\n")
+        put(entries / (prefix + suffix + ".conf"), text)
+    os.sync()
+    print("Published", prefix, name, info["release"], slot, flush=True)
+
+
+def clone(top, source):
+    info = verify(source)
+    name = "@restore-" + str(time.time_ns())
+    dest = top / name
+    run("btrfs", "subvolume", "snapshot", source, dest)
+    # Never touch a lock on the active system. This clone has no running pacman.
+    (dest / "var/lib/pacman/db.lck").unlink(missing_ok=True)
+    table = dest / "etc/fstab"
+    fields = table.read_text().splitlines()
+    matches = [i for i, line in enumerate(fields) if line.split()[1:3] == ["/", "btrfs"]]
+    check(len(matches) == 1, "unexpected fstab root")
+    i = matches[0]
+    fields[i], n = re.subn(r"subvol=" + ROOT_NAME + r"(?=,|\s)", "subvol=" + name, fields[i])
+    check(n == 1, "missing subvolume in fstab")
+    put(table, "\n".join(fields) + "\n")
+    table.chmod(0o644)
+    check(verify(dest) == info, "clone mismatch")
+    return dest
+
+
+def snapshot(hist, tag):
+    dest = hist / tag
+    run("btrfs", "subvolume", "snapshot", "-r", "/", dest)
+    verify(dest)
+    print("Read-only snapshot", tag, flush=True)
+    return dest
+
+
+def readonly(path):
+    return (path.is_dir() and not path.is_symlink() and path.stat().st_ino == 256
+            and run("btrfs", "property", "get", "-ts", path, "ro") == "ro=true")
+
+
+def generation(path):
+    return re.search(r"(?m)^\s*Generation:\s*(\d+)", run("btrfs", "subvolume", "show", path))[1]
+
+
+def cleanup(top, active):
+    # The only disposable writable root is an unused standby with unchanged
+    # generation and UUID. Leave any altered (even failed) boot for inspection.
+    refs = "\n".join(p.read_text() for p in (ESP / "loader/entries").glob("*.conf"))
+    for folder in ESP.glob("drift-*"):
+        if (re.fullmatch(r"drift-[0-9a-f]{24}", folder.name) and folder.is_dir()
+                and "/" + folder.name + "/" not in refs):
+            for file in FILES:
+                (folder / file).unlink(missing_ok=True)
+            folder.rmdir()
+    for record in HISTORY.glob("standby-*"):
+        name = record.name.removeprefix("standby-")
+        if not re.fullmatch(r"@restore-[0-9]{19}", name) or name == active or name in refs:
+            continue
+        path = top / name
+        if path.is_dir() and not path.is_symlink() and record.read_text() == stamp(path):
+            run("btrfs", "subvolume", "delete", path)
+        record.unlink()
+    for kind in ("pre", "post"):
+        saved = sorted(p for p in HISTORY.glob("*-" + kind) if re.fullmatch(SNAP, p.name))
+        for p in saved[:-3]:
+            if readonly(p):
+                run("btrfs", "subvolume", "delete", p)
+
+
+def stamp(path):
+    identity = re.search(r"(?m)^\s*UUID:\s*(\S+)", run("btrfs", "subvolume", "show", path))[1]
+    return identity + " " + generation(path)
+
+def installed(action):
+    uuid, name = layout()
+    pending = HISTORY / "pending"
+    if action == "init":
+        archive_current()
+        space(ESP, ROOT, 3)
+        publish(ESP, ROOT, name)
+        return
+    if action == "promote":
+        check(name.startswith("@restore-"), "not a recovery root")
+        (HISTORY / ("standby-" + name)).unlink(missing_ok=True)
+        restore(ESP, ROOT, name)
+        return
+    with temporary_mount("UUID=" + uuid, "subvolid=5") as top:
+        if action == "pre":
+            verify(ROOT)
+            space(ESP, ROOT, 3)
+            token = str(time.time_ns())
+            before = snapshot(HISTORY, token + "-pre")
+            standby = clone(top, before)
+            publish(ESP, standby, standby.name, previous=True)
+            put(HISTORY / ("standby-" + standby.name), stamp(standby))
+            put(pending, token + " " + name)
+        elif action == "post":
+            token, parent = pending.read_text().split()
+            check(re.fullmatch("[0-9]{19}", token) and parent == name, "wrong transaction")
+            archive_current()
+            space(ESP, ROOT, 1)
+            snapshot(HISTORY, token + "-post")
+            publish(ESP, ROOT, name)
+            pending.unlink()
+        cleanup(top, name)
+        os.sync()
+
+
+def restore(esp, root, name):
+    info = verify(root)
+    # Arch kernel hooks still expect these two scratch files after rollback.
+    for file in FILES:
+        atomic(esp / file, (root / ARCHIVE / file).read_bytes())
+        check(digest(esp / file) == info[file], "failed restoring Arch boot files")
+    publish(esp, root, name)
+    put(esp / "loader/loader.conf", "default myos.conf\ntimeout 2\neditor no\n")
+    os.sync()
+    print("Restored", name, "without removing any earlier system root.")
+
+
+def live():
+    check("myos.install=1" in Path("/proc/cmdline").read_text().split()
+          and Path("/sys/class/dmi/id/product_name").read_text().strip() == "VirtualBox"
+          and Path("/sys/firmware/efi").is_dir()
+          and mounted("/run/archiso/airootfs", "FSTYPE") == "squashfs", "live EFI VM only")
+    disk = "/dev/sda"
+    check(run("lsblk", "-dnro", "TRAN", disk) == "sata"
+          and run("lsblk", "-dno", "MODEL", disk) == "VBOX HARDDISK"
+          and run("lsblk", "-nr", "-o", "NAME", disk).split() == ["sda", "sda1", "sda2"]
+          and not run("lsblk", "-n", "-o", "MOUNTPOINTS", disk)
+          and 16 <= int(run("blockdev", "--getsize64", disk)) / 2**30 <= 32,
+          "requires an unmounted Drift virtual SATA disk")
+    def field(part, key):
+        return run("blkid", "-s", key, "-o", "value", disk + part)
+    check(field("2", "LABEL") == "DRIFT_ROOT" and field("2", "TYPE") == "btrfs"
+          and field("1", "TYPE") == "vfat", "unknown disk")
+    ids = field("2", "UUID"), field("1", "UUID")
+    print("Recover Drift on VirtualBox /dev/sda only", *ids)
+    with temporary_mount(disk + "2", "ro,nologreplay,subvolid=5") as top:
+        hist = top / "@snapshots"
+        choices = sorted((p.name for p in hist.iterdir() if re.fullmatch(SNAP, p.name)
+                          and readonly(p) and identities(p) == ids), reverse=True)
+        check(choices, "no Drift snapshots")
+        for index, tag in enumerate(choices, 1):
+            print(index, tag)
+        pick = int(input("Snapshot number (0 cancels): "))
+        check(1 <= pick <= len(choices), "cancelled")
+        tag = choices[pick-1]
+        verify(hist / tag)
+    check(input("Type RECOVER to restore " + tag + ": ") == "RECOVER", "cancelled")
+    with temporary_mount(disk + "2", "subvolid=5") as top, temporary_mount(
+            disk + "1", "umask=0077") as esp:
+        source = top / "@snapshots" / tag
+        check(readonly(source) and identities(source) == ids, "disk changed")
+        space(esp, source, 2)
+        recovered = clone(top, source)
+        loader = recovered / "usr/lib/systemd/boot/efi/systemd-bootx64.efi"
+        folder = esp / "EFI/BOOT"
+        folder.mkdir(parents=True, exist_ok=True)
+        atomic(folder / "BOOTX64.EFI", loader.read_bytes())
+        restore(esp, recovered, recovered.name)
+    print("Remove the ISO after power off.")
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        check(os.geteuid() == 0 and len(sys.argv) == 2 and
+              sys.argv[1] in ("init", "pre", "post", "promote", "live"), "invalid invocation")
+        with open("/run/drift-snapshot.lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if sys.argv[1] == "live":
+                live()
+            else:
+                installed(sys.argv[1])
+    except Exception as error:
+        sys.exit("Drift snapshot failed: " + str(error))

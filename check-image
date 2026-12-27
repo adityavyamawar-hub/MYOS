@@ -158,3 +158,11 @@ for home in etc/skel home/drift; do
     test ! -e "$root/$home/.local/share/keyrings"
 done
 echo 'Secret Service, SDDM login hooks and Electron defaults verified.'
+test -x "$root/usr/bin/btrfs"
+test -x "$root/usr/bin/mkfs.btrfs"
+cmp "$src/drift-snapshot" "$root/usr/bin/drift-snapshot"
+for f in "$src"/rootfs/usr/lib/myos-drift/snapshots/*; do
+    cmp "$f" "$root/usr/lib/myos-drift/snapshots/${f##*/}"
+done
+test ! -e "$root/etc/pacman.d/hooks/00-drift-pre.hook"
+echo 'Drift Btrfs tools and installed-only hooks checked.'

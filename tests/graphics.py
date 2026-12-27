@@ -55,9 +55,10 @@ class Graphics(unittest.TestCase):
 
     def test_boot_entries(self):
         self.assertIn('flags="myos.graphics=software nomodeset"', (src/"make-profile").read_text())
-        installer = (src/"vm-install").read_text()
-        self.assertIn("rw myos.graphics=auto myos.login=1", installer)
-        self.assertIn("myos-software.conf", installer)
+        self.assertIn("drift-snapshot init", (src/"vm-install").read_text())
+        boot = (src/"drift-snapshot").read_text()
+        self.assertIn("rw myos.graphics={mode} myos.login=1 quiet", boot)
+        self.assertIn('mode = "software" if software else "auto"', boot)
 
 
 if __name__ == "__main__":

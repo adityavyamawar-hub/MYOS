@@ -1,0 +1,12 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = *
+
+[Action]
+Description = Protecting Drift before package changes...
+When = PreTransaction
+Exec = /usr/bin/drift-snapshot pre
+AbortOnFail

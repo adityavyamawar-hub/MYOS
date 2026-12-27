@@ -10,7 +10,7 @@ base=/usr/share/archiso/configs/baseline
 mkdir -p "$profile/airootfs"
 cp -r "$base"/{efiboot,syslinux,pacman.conf} "$profile/"
 cd "$profile"
-printf '%s\n' base sudo nftables linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm gnome-keyring libsecret qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad cage xf86-video-fbdev thunar firefox ristretto evince xfce4-taskmanager file-roller network-manager-applet nm-connection-editor bluez bluez-utils blueman pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl libnotify swaylock swayidle adwaita-icon-theme ttf-nerd-fonts-symbols-mono noto-fonts-emoji polkit-gnome xdg-user-dirs flatpak gnome-software grim slurp wl-clipboard xwayland-satellite xdg-utils gnome-calculator adwaita-fonts qt6-imageformats python-gobject xdg-desktop-portal-wlr xorg-xeyes wf-recorder power-profiles-daemon playerctl matugen qt6ct electron44 libreoffice-still mpv mpv-mpris 7zip unzip ttf-liberation tumbler ffmpegthumbnailer gvfs thunar-archive-plugin webp-pixbuf-loader hunspell-en_us libheif libde265 orca speech-dispatcher espeak-ng python-atspi fcitx5 fcitx5-gtk fcitx5-qt fcitx5-m17n fcitx5-configtool fcitx5-chinese-addons m17n-db noto-fonts noto-fonts-cjk >packages.x86_64
+printf '%s\n' base sudo nftables btrfs-progs linux mkinitcpio linux-firmware intel-ucode amd-ucode networkmanager syslinux mkinitcpio-archiso wpa_supplicant wireless-regdb niri sddm gnome-keyring libsecret qt6-declarative xorg-server xorg-xauth ttf-dejavu foot python mesa xdg-desktop-portal-gtk qt6-wayland qt6-svg cpptrace jemalloc upower polkit hicolor-icon-theme pipewire rtkit featherpad cage xf86-video-fbdev thunar firefox ristretto evince xfce4-taskmanager file-roller network-manager-applet nm-connection-editor bluez bluez-utils blueman pipewire-pulse pipewire-alsa wireplumber pavucontrol brightnessctl libnotify swaylock swayidle adwaita-icon-theme ttf-nerd-fonts-symbols-mono noto-fonts-emoji polkit-gnome xdg-user-dirs flatpak gnome-software grim slurp wl-clipboard xwayland-satellite xdg-utils gnome-calculator adwaita-fonts qt6-imageformats python-gobject xdg-desktop-portal-wlr xorg-xeyes wf-recorder power-profiles-daemon playerctl matugen qt6ct electron44 libreoffice-still mpv mpv-mpris 7zip unzip ttf-liberation tumbler ffmpegthumbnailer gvfs thunar-archive-plugin webp-pixbuf-loader hunspell-en_us libheif libde265 orca speech-dispatcher espeak-ng python-atspi fcitx5 fcitx5-gtk fcitx5-qt fcitx5-m17n fcitx5-configtool fcitx5-chinese-addons m17n-db noto-fonts noto-fonts-cjk >packages.x86_64
 pacman -Si $(cat packages.x86_64) >/dev/null
 cat >profiledef.sh <<'PROFILE'
 #!/usr/bin/env bash
@@ -41,6 +41,7 @@ file_permissions=(
   ["/usr/lib/myos-drift/drift-portal"]="0:0:755"
   ["/usr/lib/myos-drift/drift-recorder"]="0:0:755"
   ["/usr/lib/myos-drift/live-login"]="0:0:755"
+  ["/usr/bin/drift-snapshot"]="0:0:755"
   ["/usr/lib/myos-drift/vm-install"]="0:0:755"
   ["/usr/bin/drift-check"]="0:0:755"
   ["/usr/lib/myos-drift/live-graphics"]="0:0:755"
@@ -65,7 +66,7 @@ for num in 02 03 04 05 06 07 01; do
         02) title="Software graphics" ; flags="myos.graphics=software" ;;
         03) title="Automatic graphics" ; flags="myos.graphics=auto" ;;
         05) title="Graphical login"; flags="myos.graphics=software myos.login=1 systemd.unit=graphical.target quiet" ;;
-        07) title="Install in VirtualBox (blank disk only)"; flags="myos.install=1 systemd.show_status=no quiet" ;;
+        07) title="VirtualBox install (blank) or recover Drift"; flags="myos.install=1 systemd.show_status=no quiet" ;;
         06) title="RAM login + sleep (6 GiB or more)"; flags="myos.graphics=software myos.login=1 myos.ram=1 copytoram=y systemd.unit=graphical.target quiet" ;;
         04) title="Recovery console" ; flags="myos.graphics=console" ;;
     esac

@@ -1,0 +1,9 @@
+[Unit]
+Description=Make a selected Drift recovery root persistent
+After=local-fs.target
+Before=display-manager.service
+ConditionKernelCommandLine=drift.recovery=1
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/drift-snapshot promote

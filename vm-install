@@ -8,6 +8,13 @@ grep -qw 'myos.install=1' /proc/cmdline && [[ -d /sys/firmware/efi ]] &&
 base=/run/archiso/airootfs
 [[ $(findmnt -n -o FSTYPE -M "$base") == squashfs ]] || fail 'Missing read-only live root.'
 d=/dev/sda
+# A recognized installed disk has only the recovery path. It never reaches sfdisk.
+if [[ -b /dev/sda2 ]]; then
+    /usr/bin/drift-snapshot live
+    sync
+    systemctl poweroff
+    exit 0
+fi
 guard(){
     [[ $(lsblk -dn -o MODEL "$d") == "VBOX HARDDISK" && $(lsblk -dn -o TRAN "$d") == sata &&
         $(lsblk -nr -o NAME "$d") == sda && $(lsblk -dn -o RM "$d") == 0 &&
@@ -28,17 +35,35 @@ guard
 printf 'label: gpt\nsize=1GiB,type=U\ntype=L\n' | sfdisk "$d"
 udevadm settle
 mkfs.fat -F 32 /dev/sda1
-mkfs.ext4 -q /dev/sda2
+mkfs.btrfs -L DRIFT_ROOT /dev/sda2
 t=$(mktemp -d /run/drift-target.XXXXX)
-mount /dev/sda2 "$t"
+mount -o subvolid=5,compress=zstd:1 /dev/sda2 "$t"
+for name in @ @home @log @pkg @snapshots; do
+    btrfs subvolume create "$t/$name"
+done
+chmod 700 "$t/@snapshots"
+umount "$t"
+part(){ mount -o "compress=zstd:1,subvol=$1" /dev/sda2 "$t$2"; }
+part @ ""
 trap 'sync; umount -R "$t"' EXIT
+mkdir -p "$t"/{home,var/log,var/cache/pacman/pkg,.snapshots}
+part @home /home
+part @log /var/log
+part @pkg /var/cache/pacman/pkg
+part @snapshots /.snapshots
 echo 'Copying the clean system. This can take a few minutes.'
 cp -a "$base/." "$t/"
 mount -o umask=0077 /dev/sda1 "$t/boot"
 idroot=$(blkid -s UUID -o value /dev/sda2)
 idesp=$(blkid -s UUID -o value /dev/sda1)
 test -n "$idroot" && test -n "$idesp" || fail UUID
-printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot vfat umask=0077 0 2\n' "$idroot" "$idesp" >"$t/etc/fstab"
+{
+    for spec in @:/ @home:/home @log:/var/log @pkg:/var/cache/pacman/pkg @snapshots:/.snapshots; do
+        printf 'UUID=%s %s btrfs subvol=%s,compress=zstd:1 0 0\n' "$idroot" "${spec#*:}" "${spec%:*}"
+    done
+    printf 'UUID=%s /boot vfat umask=0077 0 2\n' "$idesp"
+} >"$t/etc/fstab"
+printf '%s %s\n' "$idroot" "$idesp" >"$t/etc/drift-disk"
 cd "$t"
 rm -f etc/mkinitcpio.conf.d/archiso.conf etc/profile.d/90-myos-live.sh etc/systemd/system/{getty@tty1.service.d/90-myos-live.conf,sddm.service.d/90-live.conf,default.target,drift-password.service,drift-ram-sleep.service,multi-user.target.wants/drift-ram-sleep.service,drift-install.service,multi-user.target.wants/drift-install.service} etc/systemd/sleep.conf.d/90-drift-live.conf etc/systemd/system-generators/systemd-gpt-auto-generator usr/lib/myos-drift/{set-live-password,vm-install,live-login,ram-sleep}
 ln -s /usr/lib/systemd/system/graphical.target etc/systemd/system/default.target
@@ -50,10 +75,6 @@ cp usr/lib/modules/*/vmlinuz boot/vmlinuz-linux
 mkdir -p boot/EFI/BOOT boot/loader/entries
 cp usr/lib/systemd/boot/efi/systemd-bootx64.efi boot/EFI/BOOT/BOOTX64.EFI
 printf 'default myos.conf\ntimeout 2\neditor no\n' >boot/loader/loader.conf
-printf 'title MyOS Drift\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=UUID=%s rw myos.graphics=auto myos.login=1 quiet\n' "$idroot" >boot/loader/entries/myos.conf
-sed -e 's/^title MyOS Drift$/title MyOS Drift (software recovery)/' \
-    -e 's/myos.graphics=auto/myos.graphics=software/' \
-    boot/loader/entries/myos.conf >boot/loader/entries/myos-software.conf
 mount --bind /dev dev
 mount -t proc proc proc
 mount -t sysfs sysfs sys
@@ -112,9 +133,17 @@ gpgconf --homedir /etc/pacman.d/gnupg --kill gpg-agent
 echo 'Installed pacman keyring and mirrors checked.'
 ADMIN
 echo 'Building the boot image...'
+echo 'MODULES=(virtio_net)' >etc/mkinitcpio.conf.d/89-vm-modules.conf
 echo 'HOOKS=(base systemd autodetect microcode modconf keyboard block filesystems fsck)' >etc/mkinitcpio.conf.d/90-vm.conf
 chroot "$t" mkinitcpio -P
 test -s boot/initramfs-linux.img
+chroot "$t" ldconfig
+install -d -m755 etc/pacman.d/hooks
+cp usr/lib/myos-drift/snapshots/*.hook etc/pacman.d/hooks/
+install -Dm644 usr/lib/myos-drift/snapshots/drift-promote.service \
+    etc/systemd/system/drift-promote.service
+ln -s ../drift-promote.service etc/systemd/system/multi-user.target.wants/drift-promote.service
+chroot "$t" /usr/bin/drift-snapshot init
 cd /
 sync
 umount -R "$t"
