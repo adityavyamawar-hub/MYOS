@@ -26,3 +26,16 @@ sudo cmp "/boot$(sudo awk '$1=="linux" {print $2}' "$entry")" "/usr/lib/modules/
 sudo lsinitcpio -l "/boot$(sudo awk '$1=="initrd" {print $2}' "$entry")" |
     grep -F "usr/lib/modules/$release/" >/dev/null
 echo "Current Drift root, kernel, boot image and service checks complete."
+sudo grep -x 'default myos.conf' /boot/loader/loader.conf
+sudo test ! -e /.snapshots/pending
+sudo pacman -Qo "/usr/lib/modules/$release/vmlinuz"
+sudo cmp /boot/vmlinuz-linux "/usr/lib/modules/$release/vmlinuz"
+sudo cmp /boot/initramfs-linux.img "/boot$(sudo awk '$1=="initrd" {print $2}' "$entry")"
+previous=/boot/loader/entries/myos-previous.conf
+if sudo test -f "$previous"; then
+    standby=$(sudo sed -n 's/^options .*rootflags=subvol=\([^ ]*\) .*/\1/p' "$previous")
+    [[ $standby =~ ^@restore-[0-9]{19}$ && /$standby != "$(findmnt -nro FSROOT -M /)" ]]
+    sudo btrfs subvolume list / | grep -E " path $standby$" >/dev/null
+    sudo grep -F "rootflags=subvol=$standby " /boot/loader/entries/myos-previous-software.conf
+    echo "Independent recovery root $standby"
+fi

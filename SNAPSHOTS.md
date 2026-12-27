@@ -128,3 +128,29 @@ run tests/snapshots, compare the digest and verify the package is absent.
 Reboot without any menu selection and repeat. From the live ISO restore
 the corresponding post record and verify the package returns, the new
 home digest still matches and the original failed root is still present.
+
+## Kernel update and interrupted transaction recovery
+
+Before pacman writes packages, select Previous system as the on-disk
+default. Keep it selected until the verified post image and its normal
+entries are durable. A stale pending record blocks another transaction.
+If the machine restarts in that interval, let Previous system boot or
+select it manually. A firmware override or manual selection can bypass
+the disk default. This cannot detect a bad update that finished normally.
+In that case select Previous system yourself.
+
+On promotion, keep the selected writable system, republish its boot
+files, and create another independent rescue copy from the same immutable
+source. Live recovery uses the selected snapshot for both new roots.
+Only clear the interrupted transaction after the recovered entries are
+durable. If promotion fails, avoid package changes and use live recovery.
+Do not delete pending records by hand. Recovery leaves all used roots
+available for inspection. Automatic pruning skips unrecognized snapshots,
+including older snapshots without ownership records.
+
+Test a signed linux upgrade, boot the new version and verify the running
+kernel against pacman, modules, initramfs and both boot entries. Break the
+disposable desktop, recover the old version by menu, then use live recovery
+to return to the saved new version. Verify a later home edit and keyring
+on both sides. Exercise the interrupted path separately by stopping after
+preparation, refusing a second pre and checking the next default boot.

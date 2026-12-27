@@ -182,6 +182,7 @@ def snapshot(hist, tag):
     dest = hist / tag
     run("btrfs", "subvolume", "snapshot", "-r", "/", dest)
     verify(dest)
+    put(hist / ("owned-" + tag), stamp(dest))
     print("Read-only snapshot", tag, flush=True)
     return dest
 
@@ -213,16 +214,50 @@ def cleanup(top, active):
         if path.is_dir() and not path.is_symlink() and record.read_text() == stamp(path):
             run("btrfs", "subvolume", "delete", path)
         record.unlink()
+        (HISTORY / ("source-" + name)).unlink(missing_ok=True)
     for kind in ("pre", "post"):
         saved = sorted(p for p in HISTORY.glob("*-" + kind) if re.fullmatch(SNAP, p.name))
-        for p in saved[:-3]:
-            if readonly(p):
+        owned = [p for p in saved if (HISTORY / ("owned-" + p.name)).is_file()]
+        for p in owned[:-3]:
+            record = HISTORY / ("owned-" + p.name)
+            if readonly(p) and record.read_text() == stamp(p):
                 run("btrfs", "subvolume", "delete", p)
+                record.unlink()
 
 
 def stamp(path):
     identity = re.search(r"(?m)^\s*UUID:\s*(\S+)", run("btrfs", "subvolume", "show", path))[1]
     return identity + " " + generation(path)
+
+
+def select_default(esp, previous):
+    entry = "myos-previous.conf" if previous else "myos.conf"
+    conf = esp / "loader/loader.conf"
+    text = conf.read_text() if conf.exists() else "default myos.conf\ntimeout 2\neditor no\n"
+    text, count = re.subn(r"(?m)^default[ \t]+[^\n]*$", "default " + entry, text)
+    check(count == 1, "expected one loader default")
+    put(conf, text)
+    os.sync()
+    check(conf.read_text() == text, "boot default readback failed")
+    print("Selected boot default", entry, flush=True)
+
+
+def prepare_rescue(esp, top, before):
+    standby = clone(top, before)
+    hist = top / "@snapshots"
+    put(hist / ("standby-" + standby.name), stamp(standby))
+    put(hist / ("source-" + standby.name), before.name)
+    publish(esp, standby, standby.name, previous=True)
+
+
+def rescue_source(hist, name):
+    tag = (hist / ("source-" + name)).read_text()
+    check(re.fullmatch(SNAP, tag) and readonly(hist / tag), "invalid rescue source")
+    source = hist / tag
+    check(identities(source) == identities(ROOT) and verify(source) == verify(ROOT),
+          "recovery image mismatch")
+    return source
+
 
 def installed(action):
     uuid, name = layout()
@@ -232,21 +267,25 @@ def installed(action):
         space(ESP, ROOT, 3)
         publish(ESP, ROOT, name)
         return
-    if action == "promote":
-        check(name.startswith("@restore-"), "not a recovery root")
-        (HISTORY / ("standby-" + name)).unlink(missing_ok=True)
-        restore(ESP, ROOT, name)
-        return
     with temporary_mount("UUID=" + uuid, "subvolid=5") as top:
-        if action == "pre":
+        if action == "promote":
+            check(name.startswith("@restore-"), "not a recovery root")
+            before = rescue_source(HISTORY, name)
+            (HISTORY / ("standby-" + name)).unlink(missing_ok=True)
+            restore(ESP, ROOT, name, top, before)
+            (HISTORY / ("source-" + name)).unlink(missing_ok=True)
+        elif action == "pre":
+            check(not pending.exists(), "unfinished update, boot Previous system first")
+            check(not (HISTORY / ("source-" + name)).exists(), "incomplete promotion")
+            normal = (ESP / "loader/entries/myos.conf").read_text()
+            check("rootflags=subvol=" + name + " " in normal, "not the active system")
             verify(ROOT)
             space(ESP, ROOT, 3)
             token = str(time.time_ns())
             before = snapshot(HISTORY, token + "-pre")
-            standby = clone(top, before)
-            publish(ESP, standby, standby.name, previous=True)
-            put(HISTORY / ("standby-" + standby.name), stamp(standby))
+            prepare_rescue(ESP, top, before)
             put(pending, token + " " + name)
+            select_default(ESP, True)
         elif action == "post":
             token, parent = pending.read_text().split()
             check(re.fullmatch("[0-9]{19}", token) and parent == name, "wrong transaction")
@@ -254,19 +293,22 @@ def installed(action):
             space(ESP, ROOT, 1)
             snapshot(HISTORY, token + "-post")
             publish(ESP, ROOT, name)
+            select_default(ESP, False)
             pending.unlink()
         cleanup(top, name)
         os.sync()
 
 
-def restore(esp, root, name):
+def restore(esp, root, name, top, before):
     info = verify(root)
     # Arch kernel hooks still expect these two scratch files after rollback.
     for file in FILES:
         atomic(esp / file, (root / ARCHIVE / file).read_bytes())
         check(digest(esp / file) == info[file], "failed restoring Arch boot files")
     publish(esp, root, name)
-    put(esp / "loader/loader.conf", "default myos.conf\ntimeout 2\neditor no\n")
+    prepare_rescue(esp, top, before)
+    select_default(esp, False)
+    (top / "@snapshots/pending").unlink(missing_ok=True)
     os.sync()
     print("Restored", name, "without removing any earlier system root.")
 
@@ -311,7 +353,7 @@ def live():
         folder = esp / "EFI/BOOT"
         folder.mkdir(parents=True, exist_ok=True)
         atomic(folder / "BOOTX64.EFI", loader.read_bytes())
-        restore(esp, recovered, recovered.name)
+        restore(esp, recovered, recovered.name, top, source)
     print("Remove the ISO after power off.")
 
 
