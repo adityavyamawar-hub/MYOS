@@ -132,3 +132,10 @@ while IFS= read -r -d '' path;do
     cmp "$path" "$root/${path#"$src/rootfs/"}"
 done < <(find "$src/rootfs" -type f -print0)
 (cd "$root/opt/drift/qs" && sha256sum --quiet -c "$src/quickshell-0.3.2.sha256")
+
+# The installer copies this tree intact. Reject a stock SSH-allowing policy.
+test -x "$root/usr/bin/nft"
+test -f "$root/usr/lib/systemd/system/nftables.service"
+test "$(readlink "$root/etc/systemd/system/multi-user.target.wants/nftables.service")" = /usr/lib/systemd/system/nftables.service
+cmp "$src/rootfs/etc/nftables.conf" "$root/etc/nftables.conf"
+unshare --net chroot "$root" /usr/bin/nft -c -f /etc/nftables.conf
