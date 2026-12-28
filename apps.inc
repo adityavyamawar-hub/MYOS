@@ -7,7 +7,7 @@ toolkit-accessibility=true
 icon-theme='Adwaita'
 END
 install -Dm644 "$source_dir/base.kdl" usr/share/myos-drift/base.kdl
-for file in "$source_dir"/shell/*.{qml,svg}; do
+for file in "$source_dir"/shell/*.{qml,svg,js}; do
     install -Dm644 "$file" "opt/drift/shell/${file##*/}"
 done
 for name in ask-logout finish-logout; do

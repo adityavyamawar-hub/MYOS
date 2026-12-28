@@ -1,0 +1,24 @@
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const fs = require("node:fs");
+const ctx = {};
+vm.runInNewContext(fs.readFileSync(__dirname+"/../shell/Finder.js","utf8"),ctx);
+const apps=[{id:"drift-files",name:"Files",detail:"Browse",keywords:"folder",entry:{},icon:"test"}];
+const windows=[{id:12,workspace_id:3,title:"Plans • Files",app_id:"drift-files"},
+               {id:17,workspace_id:4,title:"Plans • Files",app_id:"drift-files"}];
+const spaces=[{id:3,idx:1,name:"Home"},{id:4,idx:2,name:"Studio"}];
+const actions=[["niri","Niri layout","Window gaps","test","corners spacing"]];
+const rows=q=>Array.from(ctx.matches(q,apps,windows,spaces,actions),v=>v.key);
+assert.deepEqual(rows("files"),["adrift-files","w12","w17"]);
+assert.deepEqual(rows("@"),["w12","w17"]);
+assert.deepEqual(rows("@ studio plans"),["w17"]);
+assert.deepEqual(rows(">"),["dniri","s3","s4"]);
+assert.deepEqual(rows("> spacing"),["dniri"]);
+assert.deepEqual(rows("> files"),[]);
+assert.deepEqual(rows("FoLdEr"),["adrift-files"]);
+assert.deepEqual(rows("$(unknown)"),[]);
+assert.deepEqual(rows("["),[]);
+assert.deepEqual(rows("home"),["s3","w12"]);
+assert.equal(ctx.workspaceName({idx:5}),"Workspace 5");
+assert.equal(ctx.matches("@",[],[],[],[]).length,0);
+console.log("PASS: 12 checks for ranking, app/window identity, prefixes, workspaces, literal text and empty state");

@@ -1,4 +1,5 @@
 import QtQuick
+import "Finder.js" as Finder
 import Quickshell
 import Quickshell.Wayland
 
@@ -6,7 +7,39 @@ Sheet {
     id: overlay
     WlrLayershell.namespace:"myos-drift-launcher"
     centered:true; boxWidth:796; boxHeight:554
-    readonly property int count: grid.count
+    required property var windows
+    required property var spaces
+    required property bool quiet
+    signal perform(string key)
+    readonly property bool searching: search.text.trim().length > 0
+    readonly property int count: searching ? results.count : grid.count
+    readonly property var actions: [
+        ["niri","Niri layout","Window gaps, corners and focus ring","\uf009","config spacing"],
+        ["desktop","Customize desktop","Bar, buttons and dock","\uf1de","panel taskbar"],
+        ["style","Wallpaper and colors","Open Drift Studio","\uf03e","theme background"],
+        ["mode","Switch light / dark","Change the desktop color scheme","\uf042","theme"],
+        ["quiet",quiet ? "Turn off quiet mode" : "Turn on quiet mode","Do not disturb","\uf186","silence notifications"],
+        ["alerts","Notification history","Review recent alerts","\uf0f3","messages"],
+        ["center","Quick settings","Network, audio and power","\uf013","wifi bluetooth volume"],
+        ["overview","Window overview","Show all workspaces","\uf108","niri"],
+        ["dock","Arrange dock","Pin and reorder apps","\uf00a","favorites"]
+    ]
+    readonly property var searchApps: visible && searching ? apps.map(a=>({
+        id:a.id, name:artOf(a)[0], detail:a.genericName || a.name,
+        keywords:[a.name,a.id,a.comment,...(a.keywords||[])].join(" "),
+        entry:a, icon:artOf(a)[1],source:sourceFor(a)
+    })) : []
+    function choose(item) {
+        if (!item) return
+        if (item.kind==="App") { open(item.entry); return }
+        visible=false
+        if (item.kind==="Window")
+            Quickshell.execDetached(["niri","msg","action","focus-window","--id",String(item.target)])
+        else if (item.kind==="Workspace")
+            Quickshell.execDetached(["niri","msg","action","focus-workspace",String(item.target)])
+        else perform(item.target)
+    }
+    function prefix(tag) { search.text=tag+" "; search.cursorPosition=2; search.forceActiveFocus() }
     readonly property var art: ({
         "drift-files":["Drift Files","\uf07c",Tint.accent],
         "drift-terminal":["Drift Terminal","\uf120",Tint.accent],
@@ -67,7 +100,7 @@ Sheet {
     ]
     readonly property var icons: ({"drift-files":"Files","drift-terminal":"Terminal",
         "drift-notes":"Notes","drift-tasks":"Tasks","drift-pulse":"Pulse",
-        "drift-store":"App Store","drift-settings":"Settings","featherpad":"Editor","org.gnome.Software":"Software"})
+        "drift-store":"Software","drift-settings":"Settings","featherpad":"Editor","org.gnome.Software":"Software"})
     function sourceFor(a) {
         const icon=icons[idOf(a)]
         if (icon) return Qt.resolvedUrl("dock-"+icon+(Tint.light && icon==="Editor"?"-day":"")+".svg")
@@ -88,17 +121,17 @@ Sheet {
         Glyph { x:16; anchors.verticalCenter:parent.verticalCenter; text:"\uf002"; color:Tint.secondary }
         TextInput {
             id:search
-            Accessible.name:"Search applications"
-            Accessible.description:grid.currentItem?.modelData.name || "No results"
+            Accessible.name:"Search apps, windows and actions"
+            Accessible.description:(overlay.searching ? results.currentItem : grid.currentItem)?.modelData.name || "No results"
             x:48; height:parent.height; width:parent.width-128
             color:Tint.text; font.family:Tint.face; font.pixelSize:18
             clip:true; verticalAlignment:TextInput.AlignVCenter; selectByMouse:true
-            Text { visible:!search.text && !search.preeditText; anchors.verticalCenter:parent.verticalCenter; font:search.font; text:"Search all applications"; color:Tint.secondary }
-            onTextChanged: { if (text.length) overlay.section=0; grid.currentIndex=0; grid.positionViewAtBeginning() }
-            onAccepted:overlay.open(grid.currentItem?.modelData)
+            Text { visible:!search.text && !search.preeditText; anchors.verticalCenter:parent.verticalCenter; font:search.font; text:"Search apps, windows and actions"; color:Tint.secondary }
+            onTextChanged: { if (text.length) overlay.section=0; grid.currentIndex=0; grid.positionViewAtBeginning(); results.currentIndex=0; results.positionViewAtBeginning() }
+            onAccepted:overlay.searching ? overlay.choose(results.currentItem?.modelData) : overlay.open(grid.currentItem?.modelData)
             Keys.onEscapePressed:overlay.visible=false
-            Keys.onDownPressed:grid.moveCurrentIndexDown()
-            Keys.onUpPressed:grid.moveCurrentIndexUp()
+            Keys.onDownPressed:overlay.searching ? results.incrementCurrentIndex() : grid.moveCurrentIndexDown()
+            Keys.onUpPressed:overlay.searching ? results.decrementCurrentIndex() : grid.moveCurrentIndexUp()
             Keys.onLeftPressed:event=>{ if (text.length) event.accepted=false; else grid.moveCurrentIndexLeft() }
             Keys.onRightPressed:event=>{ if (text.length) event.accepted=false; else grid.moveCurrentIndexRight() }
             Keys.onPressed:event=>{
@@ -118,8 +151,8 @@ Sheet {
             delegate: Rectangle {
                 required property var modelData
                 required property int index
-                readonly property bool chosen:overlay.section===index
-                width:rail.width; height:Math.min(43,(grid.height-24)/6); radius:10
+                readonly property bool chosen:!overlay.searching && overlay.section===index
+                width:rail.width; height:Math.max(24,Math.min(43,(grid.height-50)/8)); radius:10
                 color:chosen?Tint.wash:hit.containsMouse?Tint.hover:"transparent"
                 Accessible.role:Accessible.Button
                 Accessible.name:modelData[0]
@@ -129,21 +162,30 @@ Sheet {
                 MouseArea { id:hit; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:overlay.pick(parent.index) }
             }
         }
+        Rectangle { height:1; width:parent.width; color:Tint.line }
+        Repeater {
+            model:[["@","Windows","\uf2d0"],[">","Actions","\uf0e7"]]
+            delegate: Chip {
+                required property var modelData
+                width:rail.width; height:Math.max(24,Math.min(40,(grid.height-50)/8))
+                icon:modelData[2]; label:rail.width>60 ? modelData[1]+"   "+modelData[0] : ""
+                Accessible.name:modelData[1]; size:14
+                filled:search.text.trim().startsWith(modelData[0])
+                onHit:overlay.prefix(modelData[0])
+            }
+        }
     }
     Rectangle { x:rail.x+rail.width+12; y:82; width:1; height:grid.height; color:Tint.line }
     GridView {
         id:grid
+        visible:!overlay.searching
         x:rail.width+40; y:82; width:parent.width-x-15; height:parent.height-y-55; clip:true
         cellWidth:width/Math.max(1,Math.floor(width/(Tint.large?138:116)))
         cellHeight:Math.max(Tint.large?116:100,Math.floor(height/4))
         model:{
-            const words=search.text.trim().toLowerCase().split(/\s+/)
             const category=new RegExp(overlay.groups[overlay.section][2],"i")
-            return overlay.apps.filter(a=>{
-                if (!category.test(overlay.idOf(a)+" "+(a.categories||[]))) return false
-                const haystack=[overlay.artOf(a)[0],a.name,a.genericName,a.comment,a.id,...(a.keywords||[])].join(" ").toLowerCase()
-                return words.every(word=>haystack.includes(word))
-            })
+            return overlay.visible && !overlay.searching ? overlay.apps.filter(a=>
+                category.test(overlay.idOf(a)+" "+(a.categories||[]))) : []
         }
         delegate: Rectangle {
             id:app
@@ -166,10 +208,56 @@ Sheet {
         }
         Text { visible:grid.count===0; text:"No matching apps"; color:Tint.secondary; anchors.centerIn:parent; font.pixelSize:17 }
     }
+    ListView {
+        id:results
+        visible:overlay.searching
+        x:grid.x; y:grid.y; width:grid.width; height:grid.height; clip:true
+        spacing:4
+        model:visible && overlay.visible ? Finder.matches(search.text,overlay.searchApps,
+            overlay.windows,overlay.spaces,overlay.actions) : []
+        onModelChanged:currentIndex=count ? 0 : -1
+        delegate: Rectangle {
+            id:match
+            required property var modelData
+            width:results.width-4; height:60; radius:Tint.buttonRadius
+            color:ListView.isCurrentItem ? Tint.wash : resultHover.containsMouse ? Tint.hover : "transparent"
+            border.color:ListView.isCurrentItem ? Tint.accent : "transparent"
+            Accessible.role:Accessible.Button
+            Accessible.name:modelData.kind + " " + modelData.name
+            Accessible.onPressAction:overlay.choose(modelData)
+            Image {
+                id:icon; width:30; height:30; x:15; y:15; sourceSize:Qt.size(48,48)
+                source:match.modelData.source || ""; fillMode:Image.PreserveAspectFit
+            }
+            Glyph { anchors.centerIn:icon; text:match.modelData.icon; visible:icon.status!==Image.Ready; color:Tint.accent }
+            Text {
+                x:60; y:9; width:parent.width-(tag.visible?162:72); elide:Text.ElideRight
+                textFormat:Text.PlainText; text:match.modelData.name
+                color:Tint.text; font.family:Tint.face; font.pixelSize:16; font.weight:Font.DemiBold
+            }
+            Text {
+                x:60; y:33; width:parent.width-(tag.visible?162:72); elide:Text.ElideRight
+                textFormat:Text.PlainText; text:match.modelData.detail
+                color:Tint.secondary; font.family:Tint.face; font.pixelSize:13
+            }
+            Text {
+                id:tag; visible:parent.width>=340; anchors.right:parent.right; anchors.rightMargin:14
+                anchors.verticalCenter:parent.verticalCenter; text:match.modelData.kind
+                color:Tint.accent; font.family:Tint.face; font.pixelSize:13
+            }
+            MouseArea { id:resultHover; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor
+                onClicked:overlay.choose(match.modelData) }
+        }
+        Text {
+            anchors.centerIn:parent; color:Tint.secondary; visible:!results.count
+            text:search.text.trim()==="@" ? "No open windows" : "No results"
+            font.family:Tint.face; font.pixelSize:16
+        }
+    }
     Rectangle { x:18; y:parent.height-48; width:parent.width-36; height:1; color:Tint.line }
     Text { x:24; y:parent.height-33; width:parent.width-212; elide:Text.ElideRight; textFormat:Text.PlainText
-        text:grid.currentItem?.modelData.comment || grid.currentItem?.modelData.name || "Try a different search"
+        text:overlay.searching ? "↑  ↓   Navigate      Enter   Select" : "@   Open windows       >   Actions"
         color:Tint.secondary; font.family:Tint.face; font.pixelSize:13 }
     Text { anchors.right:parent.right; anchors.rightMargin:22; y:parent.height-33
-        text:grid.count+(grid.count===1?" app":" apps")+"    ·    Enter to open"; color:Tint.text; font.family:Tint.face; font.pixelSize:13 }
+        text:overlay.count+(overlay.searching ? (overlay.count===1 ? " result" : " results") : (overlay.count===1 ? " app" : " apps")); color:Tint.text; font.family:Tint.face; font.pixelSize:13 }
 }

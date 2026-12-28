@@ -100,14 +100,25 @@ ShellRoot {
         function network(): void { if (!controls.visible) root.openPanel(controls); controls.page="wifi" }
         function status(): string {
             return JSON.stringify({ panel:prefs.visible?prefs.page:'', recording:root.recording, settings:controls.visible, protectedLogin:root.protectedLogin, volume:levels.volume, light:levels.light, osd:levels.visible, alerts:alerts.log.length, unread:alerts.unread, quiet:alerts.quiet, history:alerts.visible, workspace:root.current, link:root.link, power:root.power,
-                launcher:launcher.visible, results:launcher.count, tray:SystemTray.items.values.length, time:Qt.formatDateTime(clock.date,"hh:mm") })
+                dashboard:welcome.visible, launcher:launcher.visible, results:launcher.count, tray:SystemTray.items.values.length, time:Qt.formatDateTime(clock.date,"hh:mm") })
         }
     }
     readonly property bool protectedLogin: Quickshell.env("MYOS_PROTECTED") === "1"
+    readonly property var activeSpaces: workspaces.filter(w => w.name || w.id === current || w.active_window_id != null)
+    function dispatch(key) {
+        if (key==="quiet") alerts.silence()
+        else if (key==="center") openPanel(controls)
+        else if (key==="alerts") openPanel(alerts)
+        else if (key==="desktop") Quickshell.execDetached(["drift-settings","--desktop"])
+        else if (key==="niri") Quickshell.execDetached(["drift-settings","--niri"])
+        else if (key==="style") Quickshell.execDetached(["drift-studio"])
+        else if (key==="dock") Quickshell.execDetached(["drift-dock"])
+        else if (key==="mode") Quickshell.execDetached(["drift-theme","mode","toggle"])
+        else if (key==="overview") Quickshell.execDetached(["niri","msg","action","toggle-overview"])
+    }
     function openPanel(which) {
         contextMenu.visible = false
         if (logout.visible) return
-        if (which===welcome && Tint.layout.welcome===false) return
         const panels=[launcher,alerts,controls,prefs,welcome]
         for (const panel of panels) if (panel!==which) panel.visible=false
         if (which) which.visible=!which.visible
@@ -143,6 +154,10 @@ ShellRoot {
         onContext: (px, py) => { root.openPanel(null); contextMenu.showAt(px, py, false) }
     }
     Welcome {
+        spaces:root.activeSpaces; windows:root.windows; current:root.current
+        quiet:alerts.quiet; unread:alerts.unread; link:root.link; power:root.power
+        onQuietToggle:alerts.silence()
+        onHistory:root.openPanel(alerts)
         id:welcome; visible:false; onDismiss:visible=false; stamp:clock.date; protectedLogin:root.protectedLogin
         onApps:root.openPanel(launcher)
         onCenter:root.openPanel(controls)
@@ -154,18 +169,22 @@ ShellRoot {
         onCenter:Quickshell.execDetached(["drift-settings"])
         onPower: { root.openPanel(null); logout.mode="power"; logout.visible=true }
     }
-    Launcher { id: launcher }
+    Launcher {
+        id: launcher
+        spaces:root.activeSpaces; windows:root.windows; quiet:alerts.quiet
+        onPerform:key=>root.dispatch(key)
+    }
     Bar {
         onContext: (px, py) => { root.openPanel(null); contextMenu.showAt(px, py, true) }
         visible: Tint.layout.bar!==false
         recording:root.recording
         onStopRecording: Quickshell.execDetached(["systemctl","--user","stop","drift-record"])
         unread: alerts.unread
-        onHome: root.openPanel(welcome)
+        onHome: if (Tint.layout.welcome!==false) root.openPanel(welcome)
         onHistory: root.openPanel(alerts)
         onSettings: root.openPanel(controls)
         onOpenLauncher: root.openPanel(launcher)
-        model: root.workspaces.filter(w => w.name || w.id === root.current || w.active_window_id != null)
+        model:root.activeSpaces
         active: root.current
         stamp: clock.date
         network: root.link

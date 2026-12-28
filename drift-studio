@@ -182,7 +182,7 @@ def activate(app):
     combo(p,"glass","Glass",["Frost","Solid","Clear"],state.get("glass"))
     combo(p,"curve","Corners",["Round","Soft","Square"],state.get("curve"))
     p=page("Panels & time","Super + A opens controls even with the panels hidden.")
-    for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Clock calendar"),("labels","Dock labels",False)),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
+    for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Clock dashboard"),("labels","Dock labels",False)),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
         r=row(p);r.set_homogeneous(True);toggle(r,*a);toggle(r,*b)
     p=page("Your dock","Press Super + D to open the dock editor.")
     label(p,"Pin any installed app, drag to reorder or remove shortcuts.")

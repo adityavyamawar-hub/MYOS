@@ -71,6 +71,7 @@ binds {
     XF86MonBrightnessUp { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "5"; }
     XF86MonBrightnessDown { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "brightness" "-5"; }
     Mod+N { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "history"; }
+    Mod+H { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "home"; }
     Mod+Space { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "toggle"; }
     Mod+Return { spawn "drift-terminal"; }
     Mod+Alt+Return { spawn "/usr/bin/foot"; }

@@ -19,7 +19,7 @@ RANGES = {"gaps": (0, 40), "focusWidth": (1, 6), "windowRadius": (0, 24)}
 DEFAULTS = {k: v[0] for k, v in CHOICES.items()}
 DEFAULTS.update(bar=True, swap=False, workspaces=True, date=True, seconds=False,
                 dock=True, auto=False, labels=False, tray=True, network=True,
-                power=True, gaps=12, focusWidth=1, windowRadius=11)
+                power=True, welcome=True, media=True, gaps=12, focusWidth=1, windowRadius=11)
 
 
 def checked(values):
@@ -172,7 +172,8 @@ class Editor:
             ("Bar", [("bar","Show bar"),("swap","Bar at bottom"),("barSize","Height"),
                      ("shortcut","Quick launch button"),("workspaces","Workspace buttons"),
                      ("tray","System tray"),("network","Network indicator"),("power","Power indicator")]),
-            ("Clock", [("clock","Time format"),("date","Show date when space permits"),("seconds","Show seconds")]),
+            ("Clock and dashboard", [("clock","Time format"),("date","Show date when space permits"),("seconds","Show seconds"),
+                                     ("welcome","Open dashboard from clock"),("media","Show media controls")]),
             ("Glass and buttons", [("glass","Transparency"),("curve","Corner shape")]),
             ("Dock", [("dock","Show dock"),("auto","Auto-hide"),("labels","App labels"),("scale","Icon size")]),
 ]:

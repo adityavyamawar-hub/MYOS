@@ -97,6 +97,12 @@ PanelWindow {
                             y: Tint.layout.swap ? 0 : tab.height-2
                             visible: tab.selected; color: bar.accent
                         }
+                        Rectangle {
+                            anchors.horizontalCenter:parent.horizontalCenter
+                            visible:!tab.selected && tab.modelData.active_window_id != null
+                            y:Tint.layout.swap ? 0 : tab.height-4
+                            width:4; height:4; radius:2; color:Tint.secondary
+                        }
                         color: hit.containsMouse ? Tint.hover : "transparent"
                         Behavior on color { ColorAnimation { duration:Tint.motion } }
                         Label {
