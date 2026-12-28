@@ -4,6 +4,19 @@ import json, subprocess, os, sys
 from pathlib import Path
 def query(name):
     return json.loads(subprocess.check_output(["niri","msg","-j",name],timeout=5))
+def display_drivers():
+    # A nested Wayland session may expose virtual output names. Report the
+    # guest's kernel bindings separately from what Niri sees.
+    names=set()
+    for card in Path("/sys/class/drm").glob("card[0-9]*"):
+        if not card.name[4:].isdigit():
+            continue
+        try:
+            names.add((card / "device/driver").resolve(strict=True).name)
+        except (OSError, RuntimeError):
+            continue
+    return sorted(names)
+
 def report():
     outputs=query("outputs")
     layers=query("layers")
@@ -20,6 +33,8 @@ def report():
             "x11_display":bool(os.getenv("DISPLAY")),
             "wallpaper":"myos-drift-wallpaper" in surfaces,
             "bar":"myos-drift-bar" in surfaces,"dock":"drift-dock" in surfaces}
+    result["drm_drivers"]=display_drivers()
+    result["graphics_mode"]=os.getenv("MYOS_GRAPHICS","unknown")
     try:
         prefs=json.loads((Path.home()/".config/drift/layout.json").read_text())
         if not isinstance(prefs,dict):prefs={}

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Create a powered-off VM only. Never attach or format an existing disk.
+set -euo pipefail
+[[ $# == 2 && -f $1 && $1 == *.iso && ! -e $2 && ! -L $2 ]] || {
+    echo "Usage: tests/create-drift-vm image.iso NEW_DIRECTORY" >&2
+    exit 2
+}
+iso=$(realpath -- "$1")
+mkdir -- "$2"
+folder=$(realpath -- "$2")
+name="Drift-${folder##*/}"
+[[ $name =~ ^Drift-[a-zA-Z0-9_-]+$ ]] || exit 2
+VBoxManage createvm --name "$name" --ostype ArchLinux_64 --basefolder "$folder" --register
+VBoxManage modifyvm "$name" --memory 3072 --cpus 2 --firmware efi \
+    --boot1 dvd --boot2 disk --boot3 none --boot4 none \
+    --graphicscontroller vboxsvga --vram 128 --accelerate-3d off \
+    --nic1 nat --audio-enabled off
+VBoxManage storagectl "$name" --name SATA --add sata --controller IntelAhci --portcount 2
+disk="$folder/blank.vdi"
+VBoxManage createmedium disk --filename "$disk" --format VDI --variant Standard --size 20480
+VBoxManage storageattach "$name" --storagectl SATA --port 0 --device 0 --type hdd --medium "$disk" --discard on
+VBoxManage storageattach "$name" --storagectl SATA --port 1 --device 0 --type dvddrive --medium "$iso"
+VBoxManage showmediuminfo disk "$disk"
