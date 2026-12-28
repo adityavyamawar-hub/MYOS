@@ -1,0 +1,21 @@
+pkgname=drift-core
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Read-only native status queries for MyOS Drift'
+arch=(x86_64)
+url='https://github.com/adityavyamawar-hub/MYOS'
+depends=(glibc libgcc coreutils systemd)
+makedepends=(rust)
+options=(!debug !lto)
+source=(main.rs)
+sha256sums=('c4172fcedace48de397a1687a4b0f38140a8e26bd2bf7f1b5f8e48ee0d4f2e92')
+build() {
+    rustc --edition=2021 -C link-arg=-fuse-ld=bfd -C opt-level=3 -C lto=thin -C codegen-units=1 main.rs -o drift-core
+}
+check() {
+    rustc --edition=2021 -C link-arg=-fuse-ld=bfd --test main.rs -o test-core
+    ./test-core
+}
+package() {
+    install -Dm755 drift-core "$pkgdir/usr/bin/drift-core"
+}

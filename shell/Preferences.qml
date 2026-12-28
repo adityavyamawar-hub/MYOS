@@ -44,7 +44,12 @@ Sheet {
         if (!visible) return
         if (fetch.running || task.running) { update.restart(); return }
         fetch.section = page
-        fetch.command = [backend,"state",page]
+        // Only read-only queries have a native implementation. Keep the
+        // old backend for changes and as a fallback on older installations.
+        const nativePage = ["devices","power","appearance"].includes(page)
+        fetch.command = nativePage
+            ? ["/bin/sh", "-c", '/usr/bin/drift-core state "$1" || exec /usr/bin/drift-control state "$1"', "drift", page]
+            : [backend,"state",page]
         fetch.running = true
     }
     function act(...args) {
