@@ -1,0 +1,34 @@
+#!/usr/bin/bash
+# Inspect a completed full upgrade or rollback in the installed desktop.
+# Use the transaction number printed by the pre hook (without -pre).
+set -euo pipefail
+export LC_ALL=C
+die() { echo "Stopped: $*" >&2; exit 1; }
+[[ $# == 3 && $1 =~ ^[0-9]{19}$ && $2 =~ ^(updated|restored)$ && $3 =~ ^[a-f0-9]{64}$ ]] ||
+    die "usage: upgrade-state TRANSACTION updated|restored ORIGINAL_PACKAGE_LIST_SHA256"
+test "$(id -u)" != 0 || die "run as the signed-in desktop user"
+sudo -v
+bash "$(dirname "$0")/snapshots"
+pre=/.snapshots/$1-pre
+post=/.snapshots/$1-post
+manifest() {
+    sudo pacman --dbpath "$1/var/lib/pacman" -Q | sha256sum | cut -d' ' -f1
+}
+for root in "$pre" "$post"; do
+    [[ $(sudo btrfs property get -ts "$root" ro) == ro=true ]] || die "writable checkpoint"
+    sudo pacman --dbpath "$root/var/lib/pacman" -Dk
+done
+before=$(manifest "$pre")
+after=$(manifest "$post")
+active=$(pacman -Q | sha256sum | cut -d' ' -f1)
+printf 'Pre %s\nPost %s\nActive %s\n' "$before" "$after" "$active"
+[[ $before == "$3" ]] || die "wrong pre-update package list"
+[[ $before != "$after" ]] || die "no package version change"
+if [[ $2 == restored ]]; then
+    [[ $active == "$before" ]] || die "package versions not restored"
+    [[ $(findmnt -nro FSROOT -M /) =~ ^/@restore-[0-9]{19}$ ]] || die "not a recovery root"
+    [[ $(sudo btrfs property get -ts / ro) == ro=false ]] || die "read-only recovery root"
+else
+    [[ $active == "$after" ]] || die "updated package list differs from checkpoint"
+fi
+printf 'Verified %s package versions for transaction %s\n' "$2" "$1"
