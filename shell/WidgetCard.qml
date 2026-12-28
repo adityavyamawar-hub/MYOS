@@ -52,8 +52,12 @@ Glass {
         }
         onCanceled:clearDrag()
     }
-    Glyph {
-        x:parent.width-23; y:10; font.pixelSize:13; text:"\uf58e"
-        color:Tint.secondary; visible:!card.locked
+    Grid {
+        x:parent.width-26; y:13; columns:2; spacing:2
+        visible:!card.locked
+        Repeater {
+            model:6
+            Rectangle { width:3; height:3; radius:1.5; color:card.moving?Tint.accent:Tint.secondary }
+        }
     }
 }

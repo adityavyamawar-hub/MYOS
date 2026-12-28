@@ -95,8 +95,8 @@ PanelWindow {
         surface:sky; keyName:"session"; preferredX:0.98; preferredY:0.035
         visible:Tint.layout.sessionWidget===true
         width:224; height:116
-        Note { x:17; y:14; text:"Workspace"; color:Tint.accent; font.weight:Font.DemiBold }
-        Note { x:17; y:39; width:190; font.pixelSize:20; color:Tint.text; text:sky.workspace+"   ·   "+sky.windowCount+(sky.windowCount===1?" window":" windows") }
+        Note { x:17; y:14; width:168; text:"Workspace   ·   "+sky.workspace; color:Tint.accent; font.weight:Font.DemiBold }
+        Note { x:17; y:39; width:190; font.pixelSize:20; color:Tint.text; text:sky.windowCount+(sky.windowCount===1?" window":" windows") }
         Note { x:17; y:80; width:190; text:sky.network+"   /   "+sky.power }
     }
 }
