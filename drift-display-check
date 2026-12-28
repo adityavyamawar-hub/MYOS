@@ -17,6 +17,38 @@ def display_drivers():
             continue
     return sorted(names)
 
+def probe_gl():
+    # Isolate driver startup from the session and from normal health checks.
+    import ctypes
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+    window = Gtk.Window()
+    window.realize()
+    context = window.get_window().create_gl_context()
+    context.realize()
+    context.make_current()
+    string = ctypes.CDLL("libGL.so.1").glGetString
+    string.argtypes = [ctypes.c_uint]
+    string.restype = ctypes.c_char_p
+    name = string(0x1F01)  # GL_RENDERER of this Wayland client
+    if not name:
+        raise RuntimeError("GL renderer unavailable")
+    print(name.decode(errors="replace"))
+
+
+def renderer():
+    try:
+        proc = subprocess.run([sys.executable, __file__, "--probe-gl"],
+                              env={**os.environ, "GDK_BACKEND": "wayland"},
+                              timeout=6, capture_output=True, text=True)
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return "unavailable"
+
+
 def report():
     outputs=query("outputs")
     layers=query("layers")
@@ -34,6 +66,8 @@ def report():
             "wallpaper":"myos-drift-wallpaper" in surfaces,
             "bar":"myos-drift-bar" in surfaces,"dock":"drift-dock" in surfaces}
     result["drm_drivers"]=display_drivers()
+    if "--renderer" in sys.argv[1:]:
+        result["wayland_client_renderer"] = renderer()
     result["graphics_mode"]=os.getenv("MYOS_GRAPHICS","unknown")
     try:
         prefs=json.loads((Path.home()/".config/drift/layout.json").read_text())
@@ -44,6 +78,9 @@ def report():
     print(json.dumps(result,indent=2))
     return result["wayland"] and result["wallpaper"] and bool(mapped) and bool(workspaces) and not result["missing_panels"]
 try:
+    if sys.argv[1:] == ["--probe-gl"]:
+        probe_gl()
+        sys.exit(0)
     sys.exit(0 if report() else 1)
 except (OSError,subprocess.SubprocessError,ValueError,KeyError) as exc:
     sys.exit("Could not read the active Niri session: "+str(exc))

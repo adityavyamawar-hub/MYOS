@@ -16,6 +16,28 @@ Qt modules. The manifest pins every file copied into the image. Use the lab's
 
 The manifest is a binary dependency lock, not a source rebuild of Quickshell.
 
+## Live GPU check
+
+Safe start remains the default and uses software. Automatic graphics and
+Graphical login now try the native renderer. The login screen itself retains
+the software Qt backend. Drift clears that override before launching Niri.
+For an explicit software session with modesetting select Software graphics.
+RAM login also stays in software mode.
+
+For a new accelerated VirtualBox test guest, explicitly opt into host graphics
+access with VMSVGA, 128 MiB video memory and 3D acceleration. Run the helper
+only in a lab with room for a new disk. The helper does not boot or install.
+
+```bash
+bash tests/create-drift-vm /absolute/path/to/drift.iso DriftGPU --3d
+```
+
+In Drift run `drift-display-check --renderer`. The extra field reports one
+Wayland GTK client's GL renderer. SVGA3D indicates the virtual GPU path.
+llvmpipe uses the CPU. A failed probe reports unavailable. A healthy panel
+check alone does not prove acceleration. The optional probe has a six-second
+timeout and runs only on request. Check the host VM log for the backing GPU.
+
 ## Drift 0.18 on VirtualBox with 3D off
 
 Use a new EFI VM with **VBoxVGA**, 128 MB of video memory, 3D off and
@@ -49,9 +71,13 @@ sudo journalctl -b -k -p warning --no-pager
 ```
 
 The checker identifies kernel display drivers separately from the active
-Niri outputs. With 3D off, a software session after an unsuccessful native
-attempt is expected. The guest still tries the native path in automatic
-mode. No driver is blacklisted and log levels are unchanged.
+Niri outputs. With just one vboxvideo card and no render node, automatic mode
+starts software immediately. VMSVGA can expose a render node even with 3D
+off. On VirtualBox with a single vmwgfx card, the launcher asks its matching
+render node for DRM_VMW_PARAM_3D through libdrm. Only a successful response
+of zero selects software directly. Unknown devices, multiple cards and query
+errors retain the native attempt and software fallback. No driver is
+blacklisted and log levels are unchanged.
 
 ### What remains visible
 

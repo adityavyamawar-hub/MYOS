@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # Create a powered-off VM only. Never attach or format an existing disk.
 set -euo pipefail
-[[ $# == 2 && -f $1 && $1 == *.iso && ! -e $2 && ! -L $2 ]] || {
-    echo "Usage: tests/create-drift-vm image.iso NEW_DIRECTORY" >&2
+[[ ( $# == 2 || ( $# == 3 && ${3:-} == --3d ) ) && -f $1 && $1 == *.iso && ! -e $2 && ! -L $2 ]] || {
+    echo "Usage: tests/create-drift-vm image.iso NEW_DIRECTORY [--3d]" >&2
     exit 2
 }
+controller=vboxvga
+acceleration=off
+if [[ ${3:-} == --3d ]]; then
+    controller=vmsvga
+    acceleration=on
+    echo "Select Automatic graphics on the live menu for GPU rendering."
+fi
 iso=$(realpath -- "$1")
 mkdir -- "$2"
 folder=$(realpath -- "$2")
@@ -15,7 +22,7 @@ id=$(uuidgen)
 VBoxManage createvm --name "$name" --uuid "$id" --ostype ArchLinux_64 --basefolder "$folder" --register
 VBoxManage modifyvm "$id" --memory 3072 --cpus 2 --firmware efi \
     --boot1 dvd --boot2 disk --boot3 none --boot4 none \
-    --graphicscontroller vboxvga --vram 128 --accelerate-3d off \
+    --graphicscontroller "$controller" --vram 128 --accelerate-3d "$acceleration" \
     --nic1 nat --audio-enabled off
 VBoxManage storagectl "$id" --name SATA --add sata --controller IntelAhci --portcount 2
 disk="$folder/blank.vdi"

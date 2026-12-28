@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import runpy
 import unittest
+import tempfile
 from unittest.mock import Mock, patch
 
 src = Path(__file__).resolve().parents[1]
@@ -21,17 +22,63 @@ class Graphics(unittest.TestCase):
         self.assertEqual(mode([], None), "software")
         self.assertEqual(mode([], "auto"), "auto")
 
+    def test_adapter(self):
+        check = module["vbox_without_renderer"]
+        with tempfile.TemporaryDirectory() as folder:
+            drm = Path(folder)
+            self.assertFalse(check(drm))
+            driver = drm / "card0/device/driver"
+            driver.parent.mkdir(parents=True)
+            self.assertFalse(check(drm))
+            for name in ("vmwgfx", "i915", "amdgpu", "vboxvideo"):
+                (drm / name).mkdir()
+                driver.unlink(missing_ok=True)
+                driver.symlink_to(drm / name)
+                self.assertEqual(check(drm), name == "vboxvideo")
+            (drm / "renderD128").mkdir()
+            self.assertFalse(check(drm))
+            (drm / "renderD128").rmdir()
+            (drm / "card1").mkdir()
+            self.assertFalse(check(drm))
+
+    def test_vmsvga(self):
+        check = module["vbox_without_renderer"]
+        with tempfile.TemporaryDirectory() as folder:
+            drm = Path(folder)
+            model = drm / "product_name"
+            model.write_text("VirtualBox\n")
+            device = drm / "card0/device"
+            device.mkdir(parents=True)
+            (drm / "vmwgfx").mkdir()
+            (device / "driver").symlink_to(drm / "vmwgfx")
+            render = drm / "renderD128"
+            render.mkdir()
+            (render / "device").symlink_to(device)
+            for support in (None, True, False):
+                query = Mock(return_value=support)
+                with patch.dict(check.__globals__, vmw_3d=query):
+                    self.assertEqual(check(drm, model), support is False)
+                    query.assert_called_once_with(Path("/dev/dri/renderD128"))
+            with patch.dict(check.__globals__, vmw_3d=Mock(return_value=False)):
+                model.write_text("Different hypervisor")
+                self.assertFalse(check(drm, model))
+                model.write_text("VirtualBox")
+                (render / "device").unlink()
+                self.assertFalse(check(drm, model))
+
     def test_login(self):
-        for path, results, expected in [
-            ("auto", [True], [False]),
-            ("auto", [False, True], [False, True]),
-            ("auto", [False, False], [False, True]),
-            ("software", [True], [True]),
+        for path, vbox, results, expected in [
+            ("auto", False, [True], [False]),
+            ("auto", False, [False, True], [False, True]),
+            ("auto", False, [False, False], [False, True]),
+            ("software", False, [True], [True]),
+            ("auto", True, [True], [True]),
         ]:
             launch = Mock(side_effect=results)
             child = Mock()
             child.wait.return_value = 0
-            with patch.dict(main.__globals__, start=launch, session=child, log=Mock()), \
+            with patch.dict(main.__globals__, start=launch, session=child, log=Mock(),
+                            vbox_without_renderer=lambda: vbox), \
                     patch("os.geteuid", return_value=1000), \
                     patch("subprocess.run", return_value=Mock(returncode=0)), \
                     patch.object(Path, "read_text", return_value="myos.login=1 myos.graphics="+path):
@@ -54,6 +101,8 @@ class Graphics(unittest.TestCase):
             self.assertNotIn("QT_QUICK_BACKEND", env)
 
     def test_boot_entries(self):
+        self.assertIn('flags="myos.graphics=auto myos.login=1 systemd.unit=graphical.target',
+                      (src/"make-profile").read_text())
         self.assertIn('flags="myos.graphics=software nomodeset"', (src/"make-profile").read_text())
         self.assertIn("drift-snapshot init", (src/"vm-install").read_text())
         boot = (src/"drift-snapshot").read_text()

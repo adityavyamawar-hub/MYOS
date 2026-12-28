@@ -69,6 +69,52 @@ def requested_mode(args, live_choice):
     return "auto" if "myos.graphics=auto" in args else "software"
 
 
+def vmw_3d(node):
+    # libdrm GET_PARAM only queries the render node. A vmwgfx device can
+    # expose renderD128 even with acceleration switched off in VirtualBox.
+    import ctypes as c
+
+    class Parameter(c.Structure):
+        # Linux UAPI vmwgfx_drm.h, struct drm_vmw_getparam_arg
+        _fields_ = [("value", c.c_uint64), ("param", c.c_uint32), ("pad", c.c_uint32)]
+
+    request = Parameter(1, 2, 0)  # DRM_VMW_PARAM_3D
+    try:
+        query = c.CDLL("libdrm.so.2").drmCommandWriteRead
+        query.argtypes = [c.c_int, c.c_ulong, c.c_void_p, c.c_ulong]
+        query.restype = c.c_int
+        with node.open("r+b", buffering=0) as device:
+            # DRM_VMW_GET_PARAM = 0
+            status = query(device.fileno(), 0, c.byref(request), c.sizeof(request))
+            if status == 0:
+                return bool(request.value)
+    except (OSError, AttributeError):
+        pass
+    return None
+
+
+def vbox_without_renderer(drm=Path("/sys/class/drm"),
+                          product=Path("/sys/class/dmi/id/product_name")):
+    # Keep GPU-first if detection is inconclusive or there is another card.
+    try:
+        entries = list(drm.iterdir())
+        cards = [p for p in entries if re.fullmatch(r"card[0-9]+", p.name)]
+        nodes = [p for p in entries if re.fullmatch(r"renderD[0-9]+", p.name)]
+        if len(cards) != 1:
+            return False
+        device = cards[0] / "device"
+        driver = (device / "driver").resolve(strict=True).name
+        if driver == "vboxvideo":
+            return not nodes
+        if (driver == "vmwgfx" and len(nodes) == 1
+                and product.read_text().strip() == "VirtualBox"
+                and (nodes[0] / "device").samefile(device)):
+            return vmw_3d(Path("/dev/dri") / nodes[0].name) is False
+    except (OSError, RuntimeError):
+        pass
+    return False
+
+
 def start(software):
     global session
     mode = "software" if software else "native"
@@ -159,6 +205,9 @@ def main():
         log("Theme startup timed out, using built-in colors")
     mode = requested_mode(Path("/proc/cmdline").read_text().split(),
                           os.environ.get("MYOS_LIVE_MODE"))
+    if mode == "auto" and vbox_without_renderer():
+        log("VirtualBox display has no 3D support, using software directly")
+        mode = "software"
     if (mode == "auto" and start(False)) or start(True):
         code = session.wait()
         log("Display session ended (status %d)" % code)
