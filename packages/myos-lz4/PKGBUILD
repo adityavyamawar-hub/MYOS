@@ -1,0 +1,41 @@
+# Based on the Arch lz4 packaging recipe by Sébastien Luttringer.
+pkgname=myos-lz4
+pkgver=1.11.1
+pkgrel=1
+pkgdesc="Optional LZ4 CLI for x86-64-v3 with a stock fallback"
+arch=(x86_64)
+url="https://github.com/adityavyamawar-hub/MYOS"
+license=('GPL-2.0-or-later')
+depends=(glibc lz4)
+makedepends=(git meson ninja gcc)
+options=(!debug)
+source=("git+https://github.com/lz4/lz4.git#tag=v$pkgver" select.c)
+sha256sums=('aa0cfb1377f46ae4697892f16ac6b5ebda4f3ad66cc6db13b45682b20a4a65cf' '48e037face40701048c9b8743cae1e305a9b80782ce716b6595e03ce39cde3d0')
+
+prepare() {
+    local file=lz4/lib/xxhash.c
+    echo "9c5498e00479217d7573b2474397a4248127f013f24d9ef98de0281d2dd30d89  $file" | sha256sum -c -
+    # Keep XXH32 accumulators in independent registers. Preserve validation.
+    sed -i '/^    seed \*= PRIME32_1;$/a\    __asm__("" : "+r"(seed));' "$file"
+    test "$(grep -Fc '__asm__("" : "+r"(seed));' "$file")" -eq 1
+}
+build() {
+    gcc $CFLAGS -march=x86-64 select.c -o myos-lz4 $LDFLAGS
+    export CFLAGS="$CFLAGS -march=x86-64-v3" CXXFLAGS="$CXXFLAGS -march=x86-64-v3"
+    meson setup --prefix=/usr --buildtype=plain lz4/build/meson build
+    meson configure build -Dcontrib=true -Dexamples=true -Dprograms=true
+    meson compile -C build -j 2
+}
+check() {
+    local exe=build/meson/programs/lz4
+    "$exe" -1 -T2 -c select.c > test.lz4
+    "$exe" -dc test.lz4 | cmp - select.c
+    /usr/bin/lz4 -dc test.lz4 | cmp - select.c
+    head -c -1 test.lz4 > broken.lz4
+    if "$exe" -dc broken.lz4 >/dev/null 2>&1; then return 1; fi
+}
+package() {
+    install -Dm755 myos-lz4 "$pkgdir/usr/bin/myos-lz4"
+    install -Dm755 build/meson/programs/lz4 "$pkgdir/usr/lib/myos-drift/lz4-v3"
+    install -Dm644 lz4/LICENSE "$pkgdir/usr/share/licenses/myos-lz4/LICENSE"
+}
