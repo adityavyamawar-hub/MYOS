@@ -21,4 +21,17 @@ def activate(app):
 flags=Gio.ApplicationFlags.FLAGS_NONE if name in ("settings","store") else Gio.ApplicationFlags.NON_UNIQUE
 app=G.Application(application_id="org.myos.Drift"+name.title(),flags=flags)
 app.connect("activate",activate)
+if name=="settings":
+    app.set_flags(Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+    def command(app, request):
+        app.activate()
+        window=app.get_active_window() or app.get_windows()[0]
+        if "desktop" in request.get_arguments()[1:]:
+            window.find.set_text("")
+            window.filter_pages()
+            window.select("Desktop")
+            window.present()
+        return 0
+    app.connect("command-line", command)
+    sys.exit(app.run(sys.argv[:1]+["desktop" for x in sys.argv[2:] if x=="--desktop"]))
 sys.exit(app.run(sys.argv[:1]))

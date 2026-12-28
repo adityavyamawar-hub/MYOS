@@ -32,6 +32,7 @@ layout {
     background-color "#101d29"
 }
 binds {
+    Mod+Shift+F10 { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "context"; }
     Mod+Shift+N { spawn "drift-notes"; }
     Mod+Shift+T { spawn "drift-tasks"; }
     Mod+Shift+M { spawn "drift-pulse"; }
@@ -98,3 +99,5 @@ cursor {
 
 // Keep the built-in colors if the live account has no generated palette yet.
 include optional=true "~/.config/drift/focus.kdl"
+// Optional account preferences, validated by Drift Settings.
+include optional=true "~/.config/drift/desktop.kdl"

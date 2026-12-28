@@ -19,7 +19,7 @@ Categories=Utility;
 StartupNotify=true
 EOF
 done
-for file in drift_tools.py tools_main.py files.py settings.py store.py test-tools.py terminal.py;do
+for file in drift_tools.py tools_main.py files.py desktop.py settings.py store.py test-tools.py terminal.py;do
     install -Dm644 "$source_dir/$file" "usr/lib/myos-drift/apps/$file"
 done
 for tool in files terminal settings store;do

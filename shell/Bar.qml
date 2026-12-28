@@ -5,6 +5,12 @@ import Quickshell.Services.SystemTray
 
 PanelWindow {
     id: bar
+    signal context(real px, real py)
+    readonly property int thickness: Tint.layout.barSize === "Roomy" ? 44 : Tint.layout.barSize === "Compact" ? 30 : 34
+    readonly property string clockFormat: (Tint.layout.seconds ? "hh:mm:ss" : "hh:mm") + (Tint.layout.clock === "12 hour" ? " AP" : "")
+    readonly property var shortcuts: ({"Files":["drift-files","\uf07b"], "Terminal":["drift-terminal","\uf120"],
+                                      "Pulse":["drift-pulse","\uf201"], "Settings":["drift-settings","\uf013"]})
+    readonly property var shortcut: shortcuts[Tint.layout.shortcut] || null
     signal openLauncher()
     signal history()
     signal settings()
@@ -21,15 +27,20 @@ PanelWindow {
     readonly property bool narrow: width < 1020
     WlrLayershell.namespace: "myos-drift-bar"
     anchors { left: true; top: !Tint.layout.swap; bottom: !!Tint.layout.swap; right: true }
-    implicitHeight: 34
-    exclusiveZone: 34
+    implicitHeight: thickness
+    exclusiveZone: thickness
     color: "transparent"
     Rectangle {
         anchors.fill: parent
         color: Tint.fog
-        Rectangle { width: parent.width; height: 1; y: Tint.layout.swap ? 0 : 33; color: Tint.line }
+        Rectangle { width: parent.width; height: 1; y: Tint.layout.swap ? 0 : bar.thickness-1; color: Tint.line }
     }
-    component Glass: Item { height: 34 }
+    // Behind the tray so its own right-click menus retain priority.
+    MouseArea {
+        anchors.fill: parent; acceptedButtons: Qt.RightButton
+        onClicked: mouse => bar.context(mouse.x, Tint.layout.swap ? bar.screen.height - bar.height - 302 : bar.height + 5)
+    }
+    component Glass: Item { height: bar.thickness }
     component Label: Text { font.family:Tint.face;
         font.pixelSize: 14; font.weight: Font.Medium
         color: Tint.text; anchors.verticalCenter: parent.verticalCenter
@@ -47,7 +58,7 @@ PanelWindow {
             boundsBehavior: Flickable.StopAtBounds
             Row {
                 id: tabs
-                height: 34; spacing: 5
+                height: bar.thickness; spacing: 5
                 Item {
                     id: brand
                     MouseArea {
@@ -58,20 +69,32 @@ PanelWindow {
                     Image { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 21; height: 21; source:Tint.light ? "drift-day.svg" : "drift.svg" }
                     Label { visible: !bar.narrow; x: 32; text: "Drift"; font.weight: Font.Bold; font.pixelSize: 14 }
                 }
-                Hairline {}
+                Item {
+                    visible: bar.shortcut !== null
+                    width: 32; height: parent.height
+                    Glyph { anchors.centerIn: parent; font.pixelSize: 16; text: bar.shortcut ? bar.shortcut[1] : "" }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Tint.layout.shortcut || ""
+                    Accessible.onPressAction: if (bar.shortcut) Quickshell.execDetached([bar.shortcut[0]])
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (bar.shortcut) Quickshell.execDetached([bar.shortcut[0]])
+                    }
+                }
+                Hairline { visible: Tint.layout.workspaces !== false }
                 Item { width: 1; height: 1 }
                 Repeater {
-                    model: bar.model
+                    model: Tint.layout.workspaces === false ? [] : bar.model
                     delegate: Rectangle {
                         id: tab
                         required property var modelData
                         readonly property bool selected: modelData.id === bar.active
-                        width: title.width + (bar.narrow ? 16 : 19); height: 32; radius: 6
+                        width: title.width + (bar.narrow ? 16 : 19); height: bar.thickness-2; radius: Tint.buttonRadius
                         anchors.verticalCenter: parent.verticalCenter
                         Rectangle {
                             width: title.width; height: 2; radius: 1
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: Tint.layout.swap ? 0 : 30
+                            y: Tint.layout.swap ? 0 : tab.height-2
                             visible: tab.selected; color: bar.accent
                         }
                         color: hit.containsMouse ? Tint.hover : "transparent"
@@ -100,8 +123,8 @@ PanelWindow {
         Row {
             id: dates; anchors.centerIn: parent; spacing: 9; height: parent.height
             Label { visible: !bar.narrow && Tint.layout.date!==false; color: Tint.secondary; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
-            Hairline { visible: !bar.narrow }
-            Label { text: Qt.formatDateTime(bar.stamp,Tint.layout.seconds?"hh:mm:ss":"hh:mm"); font.pixelSize: 14; font.weight: Font.Bold }
+            Hairline { visible: !bar.narrow && Tint.layout.date !== false }
+            Label { text: Qt.formatDateTime(bar.stamp,bar.clockFormat); font.pixelSize: 14; font.weight: Font.Bold }
         }
     }
     Glass {
@@ -111,7 +134,7 @@ PanelWindow {
         Row {
             id: indicators; anchors.centerIn: parent; spacing:Tint.gap; height: parent.height
             Row {
-                id: tray; spacing: 7; height: parent.height; visible: entries.count > 0
+                id: tray; spacing: 7; height: parent.height; visible: Tint.layout.tray !== false && entries.count > 0
                 Repeater {
                     id: entries
                     model: SystemTray.items
@@ -145,18 +168,18 @@ PanelWindow {
                 height:26; filled:false; border.width:0; color:"transparent"; onHit:bar.history()
             }
             Row {
-                height: parent.height; spacing:Tint.step
+                visible: Tint.layout.network !== false; height: parent.height; spacing:Tint.step
                 Image { source:Tint.light ? "network-day.svg" : "network.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
                 Label { visible:bar.width>=1200; text: bar.network }
             }
-            Hairline {}
+            Hairline { visible: Tint.layout.network !== false && Tint.layout.power !== false }
             Row {
-                height: parent.height; spacing: 6
+                visible: Tint.layout.power !== false; height: parent.height; spacing: 6
                 Image { source:Tint.light ? "power-day.svg" : "power.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
                 Label { text: bar.power }
             }
             Glyph { text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }
-            Label { visible: bar.width < 700; text: Qt.formatDateTime(bar.stamp,Tint.layout.seconds?"hh:mm:ss":"hh:mm"); font.weight: Font.Bold }
+            Label { visible: bar.width < 700; text: Qt.formatDateTime(bar.stamp,bar.clockFormat); font.weight: Font.Bold }
         }
     }
 }

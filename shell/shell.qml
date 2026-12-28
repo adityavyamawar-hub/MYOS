@@ -85,6 +85,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "drift"
+        function context(): void { root.openPanel(null); contextMenu.showAt(14, Tint.layout.swap ? contextMenu.screen.height - 345 : 50, true) }
         function preferences(section:string): void { root.showPrefs(section) }
         function recordingChanged(active:bool): void { root.recording=active; if (prefs.visible) prefs.refresh() }
         function toggle(): void { root.openPanel(launcher) }
@@ -104,6 +105,7 @@ ShellRoot {
     }
     readonly property bool protectedLogin: Quickshell.env("MYOS_PROTECTED") === "1"
     function openPanel(which) {
+        contextMenu.visible = false
         if (logout.visible) return
         if (which===welcome && Tint.layout.welcome===false) return
         const panels=[launcher,alerts,controls,prefs,welcome]
@@ -136,7 +138,10 @@ ShellRoot {
     Levels { id: levels }
     Alerts { id: alerts; link:root.link }
     Logout { id: logout }
-    Wallpaper {}
+    ContextMenu { id: contextMenu }
+    Wallpaper {
+        onContext: (px, py) => { root.openPanel(null); contextMenu.showAt(px, py, false) }
+    }
     Welcome {
         id:welcome; visible:false; onDismiss:visible=false; stamp:clock.date; protectedLogin:root.protectedLogin
         onApps:root.openPanel(launcher)
@@ -151,6 +156,7 @@ ShellRoot {
     }
     Launcher { id: launcher }
     Bar {
+        onContext: (px, py) => { root.openPanel(null); contextMenu.showAt(px, py, true) }
         visible: Tint.layout.bar!==false
         recording:root.recording
         onStopRecording: Quickshell.execDetached(["systemctl","--user","stop","drift-record"])

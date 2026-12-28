@@ -123,7 +123,7 @@ for tool in files terminal settings store;do
     test -x "$root/usr/bin/drift-$tool"
     desktop-file-validate "$root/usr/share/applications/drift-$tool.desktop"
 done
-for f in files.py settings.py store.py test-tools.py terminal.py tools_main.py drift_tools.py;do
+for f in files.py desktop.py settings.py store.py test-tools.py terminal.py tools_main.py drift_tools.py;do
     cmp "$src/$f" "$root/usr/lib/myos-drift/apps/$f"
 done
 chroot "$root" python -B -c 'import gi;gi.require_version("Vte","2.91");from gi.repository import Vte;assert Vte.Terminal'

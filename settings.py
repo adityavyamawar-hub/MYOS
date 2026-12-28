@@ -31,6 +31,9 @@ class Settings(Glass):
             self.pages[title]=(button,(title+" "+terms).casefold())
             return container
         personal=page("Appearance","preferences-desktop-theme","color accent light dark wallpaper dim contrast larger text motion theme iris rose tide")
+        desktop=page("Desktop","preferences-desktop","bar taskbar buttons tray clock dock glass niri layout windows code customization")
+        from desktop import Editor
+        self.desktop=Editor(self,desktop)
         tools=page("Apps","view-app-grid","store software default applications files hidden terminal font size accessibility language")
         devices=page("Devices","audio-speakers","wi-fi wifi network bluetooth sound audio volume media displays monitor keyboard power battery")
         privacy=page("Session","system-lock-screen","clipboard privacy screenshot capture pulse check quick settings")

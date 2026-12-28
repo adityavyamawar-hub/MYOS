@@ -100,8 +100,9 @@ def save():
         if preset_used or d["swap"]!=state.get("swap",False):
             current.update(side="",auto=False)
         if not preset_used:
-            for k in ("swap","compact","dock","labels"):
-                if k in current and d[k]==state.get(k,k in ("dock","labels")):
+            for k in ("swap","compact","dock","labels","bar","date","seconds","glass","curve"):
+                fallback={"dock":True,"labels":False,"bar":True,"date":True,"glass":"Frost","curve":"Round"}
+                if k in current and d[k]==state.get(k,fallback.get(k,False)):
                     d[k]=current[k]
         d={**current,**d}
         tmp=home/"layout.tmp"

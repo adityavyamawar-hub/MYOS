@@ -1,4 +1,5 @@
 import os,pwd,re
+from pathlib import Path
 import gi
 gi.require_version("Vte","2.91")
 from gi.repository import Vte
@@ -18,6 +19,8 @@ class Terminal(Glass):
         self.tabs=G.Notebook(scrollable=True)
         self.tabs.set_show_border(False)
         self.box.pack_start(self.tabs,True,True,0)
+        self.ram=action(self.top,"RAM",self.memory)
+        self.ram.set_tooltip_text("Show memory used and available for the whole system")
         action(self.top,"Find",self.find_text).set_tooltip_text("Search scrollback  ·  Ctrl + Shift + F")
         action(self.top,"+ Tab",self.add_tab,True)
         self.searchbar=row(self.box)
@@ -37,6 +40,28 @@ class Terminal(Glass):
         self.connect("delete-event",self.guard)
         self.tabs.connect("switch-page",lambda _,t,i:GLib.idle_add(self.focus_term,t))
         self.add_tab()
+    def memory(self):
+        try:
+            fields={s[0].rstrip(":"):int(s[1]) for line in Path("/proc/meminfo").read_text().splitlines() if (s:=line.split())}
+            total,available=fields["MemTotal"],fields["MemAvailable"]
+            used=total-available
+        except (ValueError,KeyError,OSError):
+            self.status.set_text("System memory is unavailable.")
+            return
+        info=G.Popover.new(self.ram)
+        body=G.Box(orientation=1,spacing=8,margin=16)
+        info.add(body)
+        label(body,"System memory","heading")
+        meter=G.ProgressBar(fraction=min(1,max(0,used/total)))
+        body.add(meter)
+        for title,kib in [("Used",used),("Available",available),("Total",total)]:
+            r=row(body)
+            label(r,title,"body",True)
+            label(r,f"{kib//1024:,} MiB","accent")
+        label(body,"Available includes reusable cache.","muted")
+        info.connect("closed",lambda *_: info.destroy())
+        info.show_all()
+        info.popup()
     def find_text(self):
         self.searchbar.show()
         self.query.grab_focus()
