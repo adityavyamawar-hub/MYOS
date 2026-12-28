@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run unprivileged in a clean Arch build VM with the declared dependencies.
+set -euo pipefail
+src=$(cd -- "$(dirname "$0")" && pwd)
+test "$(id -u)" != 0
+test "$#" = 1 && test ! -e "$1"
+mkdir "$1"
+export PKGDEST="$(realpath "$1")"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+for name in drift-core myos-lz4;do
+    cp -r "$src/$name" "$work/"
+    (cd "$work/$name"; makepkg --cleanbuild --nocolor)
+done
+bash "$src/index" "$PKGDEST"

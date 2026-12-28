@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$1"
+packages=(drift-core-*.pkg.tar.zst myos-lz4-*.pkg.tar.zst)
+test "${#packages[@]}" = 2
+test ! -e myos-opt.db.tar.zst
+repo-add --nocolor myos-opt.db.tar.zst "${packages[@]}"
+sha256sum "${packages[@]}" myos-opt.{db,files}.tar.zst >SHA256SUMS
+sha256sum -c SHA256SUMS

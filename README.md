@@ -2,7 +2,7 @@
 
 A Niri desktop for Arch Linux. Drift opens directly on North Point. Press **Super + P** to choose a layout or wallpaper. The Windows key is Super.
 
-[Website source](docs/index.html) · [Compositor decision](D10.md) · [0.18 checks](TEST-018.md) · [Glass and apps](D11.md)
+[Website source](docs/index.html) · [Compositor decision](D10.md) · [0.18 checks](TEST-018.md) · [Glass and apps](D11.md) · [Rust helper and optimized packages](packages/README.md)
 
 **Super + D** opens [Drift Dock](LIVE-USE.md#drift-dock). Search installed apps, add pins, drag to reorder, choose an edge and apply. Press Super + D again if you hide it.
 
@@ -24,7 +24,13 @@ For GPU rendering select **Automatic graphics (GPU first)**, or **Graphical logi
 4. After automatic power off remove the DVD and start the VM. Sign in as **drift**. This preview has a locked root account. It is for testing, not production administration. If installation stops, photograph the error and power off. Retry with a fresh empty disk.
 5. Select a preset, picture and colors. Use Next to choose panels and pins. Select Apply & close. Reboot and check your layout returns. For default panel positions choose Balanced. Use Super + A for controls, Super + U for accessibility and Super + Space for apps.
 
-## Lab build
+## Core preview
+
+The Core image extends the verified GPU image. It includes the [optimized
+package repository](packages/README.md) at `/opt/myos/optimized`. The original
+0.18 repack below predates these packages and cannot rebuild the Core image.
+
+## Original 0.18 lab build
 
 Use the isolated MyOS-D2-lab environment described in [the previous build notes](BUILD-09.md). Use the pinned 0.17 source at 8e7b03c and its verified ISO. Cache the signed fakeroot package inside the lab. Run `bash repack-018 /path/to/0.17-source /path/to/0.17.iso /path/to/new-workdir`. It reuses the existing kernel and live initramfs. Do not use the older build-live script for this release.
 

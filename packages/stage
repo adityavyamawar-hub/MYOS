@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Build an overlay as a normal user in a disposable Arch image builder.
+# Inputs are a trusted local build and an extracted copy of the target DB.
+set -euo pipefail
+test "$(id -u)" != 0
+test "$#" = 3 && test ! -e "$3"
+repo=$(realpath -e "$1")
+localdb=$(realpath -e "$2")
+test "$(basename "$localdb")" = local
+test -f "$localdb/ALPM_DB_VERSION"
+mkdir -- "$3"
+dest=$(realpath -e "$3")
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$work/db" "$work/cache" "$dest/opt/myos/optimized"
+cp -a "$localdb" "$work/db/local"
+cd "$dest/opt/myos/optimized"
+cp "$repo"/{drift-core-*.pkg.tar.zst,myos-lz4-*.pkg.tar.zst,myos-opt.db.tar.zst,myos-opt.files.tar.zst,SHA256SUMS} .
+ln -s myos-opt.db.tar.zst myos-opt.db
+ln -s myos-opt.files.tar.zst myos-opt.files
+pkgs=(drift-core-*.pkg.tar.zst myos-lz4-*.pkg.tar.zst)
+test "${#pkgs[@]}" = 2
+sha256sum "${pkgs[@]}" myos-opt.{db,files}.tar.zst | cmp - SHA256SUMS
+for name in drift-core myos-lz4;do
+    if compgen -G "$work/db/local/$name-*" >/dev/null;then
+        echo "Base already contains $name. Use a clean base." >&2
+        exit 1
+    fi
+done
+export dest work
+fakeroot bash -eu <<'INNER'
+args=(--root "$dest" --dbpath "$work/db" --cachedir "$work/cache" --logfile "$work/pacman.log")
+pacman "${args[@]}" -U --noconfirm ./*.pkg.tar.zst
+pacman "${args[@]}" -Qkk drift-core myos-lz4
+INNER
+mkdir -p "$dest/var/lib/pacman/local"
+cp -a "$work"/db/local/{drift-core-*,myos-lz4-*} "$dest/var/lib/pacman/local/"
