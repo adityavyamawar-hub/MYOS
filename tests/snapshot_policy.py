@@ -53,6 +53,44 @@ class Policy(unittest.TestCase):
         self.assertTrue(pending.exists())
         self.assertIn("default myos-previous.conf", self.conf.read_text())
 
+    def boot_fixture(self):
+        (self.top / "var/lib").mkdir(parents=True)
+        modules = self.top / "usr/lib/modules/test-release"
+        modules.mkdir(parents=True)
+        (modules / "modules.dep").touch()
+        (modules / "vmlinuz").write_bytes(b"test kernel")
+        (self.esp / "vmlinuz-linux").write_bytes(b"test kernel")
+        (self.esp / "initramfs-linux.img").write_bytes(b"initrd")
+        self.impl.update(run=lambda *args: "init usr/lib/modules/test-release/driver",
+                         prepare_rescue=lambda *args: None, publish=lambda *args: None)
+
+    def test_restore_cpu_images_and_legacy_manifest(self):
+        self.boot_fixture()
+        self.impl["archive_current"]()
+        for name in self.impl["UCODE"]:
+            (self.esp / name).write_text("first " + name)
+        restore = self.impl["restore"]
+        restore(self.esp, self.top, "@", self.top, self.hist)
+        for name in self.impl["UCODE"]:
+            self.assertEqual((self.esp / name).read_text(), "first " + name)
+        self.impl["archive_current"]()
+        for name in self.impl["UCODE"]:
+            (self.esp / name).write_text("new")
+        restore(self.esp, self.top, "@", self.top, self.hist)
+        for name in self.impl["UCODE"]:
+            self.assertEqual((self.esp / name).read_text(), "first " + name)
+
+    def test_bad_cpu_image_stops_before_esp_write(self):
+        self.boot_fixture()
+        name = self.impl["UCODE"][0]
+        (self.esp / name).write_text("original")
+        self.impl["archive_current"]()
+        (self.top / self.impl["ARCHIVE"] / name).write_text("invalid")
+        (self.esp / "vmlinuz-linux").write_text("new")
+        with self.assertRaisesRegex(RuntimeError, "bad archived"):
+            self.impl["restore"](self.esp, self.top, "@", self.top, self.hist)
+        self.assertEqual((self.esp / "vmlinuz-linux").read_text(), "new")
+
     def test_space_guards(self):
         archive = self.top / self.impl["ARCHIVE"]
         archive.mkdir(parents=True)

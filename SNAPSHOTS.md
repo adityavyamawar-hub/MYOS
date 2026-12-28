@@ -154,3 +154,19 @@ disposable desktop, recover the old version by menu, then use live recovery
 to return to the saved new version. Verify a later home edit and keyring
 on both sides. Exercise the interrupted path separately by stopping after
 preparation, refusing a second pre and checking the next default boot.
+
+### Standalone CPU package images
+
+A full image build stages amd-ucode.img and intel-ucode.img in the live
+filesystem before Archiso clears /boot. The installer checks both before
+partitioning a blank disk, copies them to the private EFI partition,
+compares the results and removes the installer-only copies and hook.
+Recovery of an existing disk does not depend on this staging directory.
+
+The archive records each present standalone image by digest alongside
+the kernel and initramfs. Recovery verifies recorded images before writing
+the EFI staging files. Boot entries still load only the kernel and the
+initramfs containing early microcode. Legacy manifests have no standalone
+image hashes. In that case the corresponding EFI files are left alone
+and may be newer than the restored package database. Follow the checks in
+[UPGRADE-TEST.md](UPGRADE-TEST.md) after recovering an older installation.

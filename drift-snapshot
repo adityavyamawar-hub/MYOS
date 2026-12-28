@@ -20,6 +20,9 @@ ESP = Path("/boot")
 HISTORY = Path("/.snapshots")
 ARCHIVE = Path("var/lib/drift-boot")
 FILES = ("vmlinuz-linux", "initramfs-linux.img")
+# These package files live on the ESP. They are not extra initrd entries:
+# mkinitcpio already embeds early microcode in the versioned initramfs.
+UCODE = ("amd-ucode.img", "intel-ucode.img")
 ROOT_NAME = r"@(?:restore-[0-9]{19})?"
 SNAP = r"[0-9]{19}-(pre|post)"
 VOLUMES = {"/home": "@home", "/var/log": "@log", "/var/cache/pacman/pkg": "@pkg",
@@ -88,6 +91,12 @@ def temporary_mount(device, options):
             run("umount", place)
 
 
+def staging_files(info):
+    # Older manifests lack standalone microcode. Never guess their content
+    # or accept arbitrary filenames from the manifest.
+    return FILES + tuple(name for name in UCODE if name in info)
+
+
 def verify(root):
     archive = root / ARCHIVE
     info = json.loads((archive / "manifest").read_text())
@@ -96,13 +105,13 @@ def verify(root):
     modules = root / "usr/lib/modules" / release
     check((modules / "modules.dep").is_file() and digest(modules / "vmlinuz") == info[FILES[0]],
           "kernel no longer matches modules")
-    for file in FILES:
+    for file in staging_files(info):
         check(digest(archive / file) == info[file], "bad archived " + file)
     return info
 
 
 def archive_current():
-    kernels = list(Path("/usr/lib/modules").glob("*/vmlinuz"))
+    kernels = list((ROOT / "usr/lib/modules").glob("*/vmlinuz"))
     check(len(kernels) == 1 and digest(kernels[0]) == digest(ESP / FILES[0]),
           "expected a single installed kernel matching the staging file")
     release = kernels[0].parent.name
@@ -113,7 +122,10 @@ def archive_current():
     folder = ROOT / ARCHIVE
     folder.mkdir(mode=0o700, exist_ok=True)
     info = {"release": release}
-    for name in FILES:
+    for name in FILES + UCODE:
+        if name in UCODE and not (ESP / name).exists():
+            continue  # Legacy media or a package explicitly removed.
+        check((ESP / name).stat().st_size > 0, "empty boot file " + name)
         info[name] = digest(ESP / name)
         if not (folder / name).exists() or digest(folder / name) != info[name]:
             atomic(folder / name, (ESP / name).read_bytes())
@@ -123,6 +135,7 @@ def archive_current():
 
 def space(esp, root, reserve):
     size = sum((root / ARCHIVE / f).stat().st_size for f in FILES)
+    size += sum(f.stat().st_size for f in (root / ARCHIVE / name for name in UCODE) if f.is_file())
     check(shutil.disk_usage(esp).free >= max(size, 64 * MiB) * reserve + 64 * MiB,
           "insufficient free space on the ESP")
     check(shutil.disk_usage(root).free >= 768 * MiB, "insufficient Btrfs space")
@@ -301,8 +314,8 @@ def installed(action):
 
 def restore(esp, root, name, top, before):
     info = verify(root)
-    # Arch kernel hooks still expect these two scratch files after rollback.
-    for file in FILES:
+    # Restore Arch's staging files as well as selecting the matching boot slot.
+    for file in staging_files(info):
         atomic(esp / file, (root / ARCHIVE / file).read_bytes())
         check(digest(esp / file) == info[file], "failed restoring Arch boot files")
     publish(esp, root, name)
