@@ -52,6 +52,7 @@ binds {
     Mod+B { spawn "firefox"; }
     Print { screenshot; }
     Mod+I { spawn "drift-settings"; }
+    Mod+Shift+I { spawn "drift-settings" "--niri"; }
     Mod+Alt+I { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "devices"; }
     Mod+V { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "preferences" "clipboard"; }
     Mod+Shift+R { spawn "drift-control" "record"; }

@@ -4,7 +4,7 @@ import json, sys, subprocess, os
 from pathlib import Path
 import gi
 gi.require_version("Gtk","3.0")
-from gi.repository import Gtk as G, Gdk, GdkPixbuf, Gio
+from gi.repository import Gtk as G, Gdk, GdkPixbuf, Gio, GLib
 home = Path.home()/".config/drift"
 home.mkdir(parents=True,exist_ok=True)
 layout=home/"layout.json"
@@ -20,6 +20,7 @@ style=read(home/"style.json")
 default="/usr/share/myos-drift/north-point.png"
 glacier="/usr/share/sddm/themes/myos-drift/wall.jpg"
 shore="/usr/share/myos-drift/shore.png"
+pending=0
 preset_used=False
 widgets={}
 pages=[]
@@ -66,19 +67,21 @@ def preset(num):
     widgets["curve"].set_active(num)
     global preset_used
     preset_used=True
+    changed()
     status.set_text(["Balanced","Focus","Studio"][num]+" selected   ·   Next to customize")
 def show(i):
     global index
     index=i
     stack.set_visible_child(pages[i])
     back.set_sensitive(i>0)
-    go.set_label("Apply & close" if i==3 else "Next   ›")
+    go.set_label("Done" if i==3 else "Next   ›")
     status.set_text("Step %s of 4"%(i+1))
 def choose(path):
     global chosen
     pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(path,480,148,True)
     preview.set_from_pixbuf(pix)
     chosen=path
+    if "accent" in widgets:changed()
 def browse():
     d=G.FileChooserDialog(title="Desktop picture",transient_for=win,action=G.FileChooserAction.OPEN)
     d.add_buttons("Cancel",-6,"Open",-3)
@@ -86,37 +89,58 @@ def browse():
         try: choose(d.get_filename())
         except Exception: status.set_text("Choose a readable picture")
     d.destroy()
+def values():
+    return {k:(b.get_active_text() if isinstance(b,G.ComboBoxText) else b.get_active()) for k,b in widgets.items()}
+def changed(*_):
+    global pending
+    if not pending:pending=GLib.idle_add(save)
 def save():
+    global pending,chosen,previous,old_picture,preset_used
+    pending=0
     try:
-        d={k:(b.get_active_text() if isinstance(b,G.ComboBoxText) else b.get_active()) for k,b in widgets.items()}
-        path=chosen
-        if path not in (default,glacier,shore,str(home/"picture.png")):
-            img=GdkPixbuf.Pixbuf.new_from_file_at_scale(path,3840,2160,True)
-            img.savev(str(home/"picture.tmp"),"png",[],[])
-            (home/"picture.tmp").replace(home/"picture.png")
-            path=str(home/"picture.png")
-        d.update(picture=path,uri=Path(path).as_uri()+"?v="+str(os.stat(path).st_mtime_ns))
-        current=read(layout)
-        if preset_used or d["swap"]!=state.get("swap",False):
-            current.update(side="",auto=False)
-        if not preset_used:
-            for k in ("swap","compact","dock","labels","bar","date","seconds","glass","curve"):
-                fallback={"dock":True,"labels":False,"bar":True,"date":True,"glass":"Frost","curve":"Round"}
-                if k in current and d[k]==state.get(k,fallback.get(k,False)):
-                    d[k]=current[k]
-        d={**current,**d}
-        tmp=home/"layout.tmp"
-        tmp.write_text(json.dumps(d))
-        tmp.replace(layout)
-        (home/"palette.json").unlink(missing_ok=True)
-        subprocess.run(["drift-theme","accent",d["accent"]],check=True,stdout=subprocess.DEVNULL)
-        (home/"ready").touch()
-        win.close()
+        current=json.loads(layout.read_text()) if layout.exists() else {}
+        if not isinstance(current,dict):raise ValueError()
+        now=values()
+        delta={k:v for k,v in now.items() if v!=previous[k]}
+        if preset_used:
+            for key in ("dock","labels","bar","welcome","date","seconds","swap","compact","curve","glass"):
+                delta[key]=now[key]
+        if "swap" in delta:delta.update(side="",auto=False)
+        if chosen!=old_picture:
+            if chosen not in (default,glacier,shore,str(home/"picture.png")):
+                img=GdkPixbuf.Pixbuf.new_from_file_at_scale(chosen,3840,2160,True)
+                img.savev(str(home/"picture.tmp"),"png",[],[])
+                (home/"picture.tmp").replace(home/"picture.png")
+                chosen=str(home/"picture.png")
+            delta.update(picture=chosen,uri=Path(chosen).as_uri()+"?v="+str(os.stat(chosen).st_mtime_ns))
+        if delta:
+            current.update(delta)
+            tmp=home/"layout.tmp"
+            tmp.write_text(json.dumps(current))
+            tmp.replace(layout)
+            if "picture" in delta or "accent" in delta:
+                (home/"palette.json").unlink(missing_ok=True)
+                accent=delta.get("accent",read(home/"style.json").get("choice",now["accent"]))
+                subprocess.run(["drift-theme","accent",accent],check=True,stdout=subprocess.DEVNULL)
+        previous=now
+        old_picture=chosen
+        preset_used=False
+        status.set_text("Updated")
     except Exception as e:
         print(e,file=sys.stderr)
-        status.set_text("Could not apply all settings. Retry.")
+        status.set_text("Could not save all settings.")
+    return False
+def finish(*_):
+    if pending:
+        GLib.source_remove(pending)
+        save()
+    return False
+def done():
+    finish()
+    (home/"ready").touch()
+    win.close()
 def activate(app):
-    global stack,win,preview,status,go,back
+    global stack,win,preview,status,go,back,previous,old_picture
     if app.get_windows(): app.get_windows()[0].present(); return
     win=G.ApplicationWindow(application=app,title="Drift Studio")
     win.set_default_size(558,456)
@@ -160,7 +184,7 @@ def activate(app):
     p=page("Panels & time","Super + A opens controls even with the panels hidden.")
     for a,b in [(("bar","Show bar"),("dock","Show dock")),(("date","Calendar date"),("seconds","Show seconds",False)),(("welcome","Clock calendar"),("labels","Dock labels",False)),(("swap","Dock above, bar below",False),("compact","Compact dock",False))]:
         r=row(p);r.set_homogeneous(True);toggle(r,*a);toggle(r,*b)
-    p=page("Your dock","After applying, press Super + D to open the dock editor.")
+    p=page("Your dock","Press Super + D to open the dock editor.")
     label(p,"Pin any installed app, drag to reorder or remove shortcuts.")
     label(p,"Choose an edge, icon size, alignment and auto-hide.")
     label(p,"Right-click a dock icon to edit. Reset restores the defaults.")
@@ -169,8 +193,13 @@ def activate(app):
     r=row(box)
     status=label(r,"")
     back=button(r,"Back",lambda:show(index-1))
-    go=button(r,"Next",lambda:show(index+1) if index<3 else save())
+    go=button(r,"Next",lambda:show(index+1) if index<3 else done())
     go.set_name("go")
+    previous=values()
+    old_picture=chosen
+    for b in widgets.values():
+        b.connect("changed" if isinstance(b,G.ComboBoxText) else "toggled",changed)
+    win.connect("delete-event",finish)
     win.show_all()
     show(0)
 app=G.Application(application_id="org.myos.DriftStudio")

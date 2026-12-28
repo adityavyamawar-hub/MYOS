@@ -53,4 +53,39 @@ class Preferences(unittest.TestCase):
             with self.assertRaises(OSError):self.save(gaps=4)
         self.assertIn("gaps 20",self.kdl.read_text())
         self.assertEqual(desktop.preferences(self.dir)["gaps"],20)
+class LiveEditor(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import Mock
+        self.editor=object.__new__(desktop.Editor)
+        self.editor.initial=desktop.DEFAULTS.copy()
+        self.editor.loading=False
+        self.editor.pending=0
+        self.editor.commit=Mock(return_value=True)
+        self.editor.code=Mock()
+        self.editor.widgets={"gaps":Mock(),"swap":Mock(),"shortcut":Mock()}
+
+    def test_no_save_during_refresh(self):
+        self.editor.loading=True
+        self.editor.control("swap")
+        self.editor.commit.assert_not_called()
+
+    def test_controls_save_without_apply(self):
+        for key,method,value in [("gaps","get_value_as_int",24),("swap","get_active",True),
+                                 ("shortcut","get_active_text","Files")]:
+            getattr(self.editor.widgets[key],method).return_value=value
+            self.editor.control(key)
+            self.editor.commit.assert_called_with({key:value})
+
+    def test_json_only_writes_changes(self):
+        buf=self.editor.code.get_buffer.return_value
+        buf.get_bounds.return_value=(0,30)
+        buf.get_text.return_value='{"gaps":16,"bar":true}'
+        self.editor.flush()
+        self.editor.commit.assert_called_once_with({"gaps":16})
+
+    def test_reset_scoped(self):
+        self.editor.editing=False
+        self.editor.reset(True)
+        self.editor.commit.assert_called_once_with({"gaps":12,"focusWidth":1,"windowRadius":11})
+
 if __name__=='__main__':unittest.main(verbosity=2)

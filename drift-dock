@@ -4,7 +4,7 @@ import json, os, tempfile, re
 from pathlib import Path
 import gi
 gi.require_version("Gtk","3.0")
-from gi.repository import Gtk as G, Gdk, Gio
+from gi.repository import Gtk as G, Gdk, Gio, GLib
 
 folder=Path.home()/".config/drift"
 folder.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -138,23 +138,55 @@ def activate(app):
         labels.set_active(False);compact.set_active(False);zoom.set_active(True)
     bottom=row()
     status=label(bottom,"Super + D always reopens this editor.")
-    def save():
-        data=read(path)
-        if not len(store) and mode.get_active()!=2:
-            status.set_text("Pin an item or choose Hidden.")
-            return
-        data.update(order=[i[0] for i in store],side=edge.get_active_text() if edge.get_active()>1 else "",
+    def values():
+        return dict(order=[i[0] for i in store],side=edge.get_active_text() if edge.get_active()>1 else "",
                     swap=edge.get_active()==1,align=align.get_active_text(),scale=size.get_active_text(),
                     dock=mode.get_active()!=2,auto=mode.get_active()==1,labels=labels.get_active(),
                     compact=compact.get_active(),zoom=zoom.get_active())
+    previous=values()
+    pending=0
+    def save():
+        nonlocal pending,previous
+        pending=0
+        if not len(store) and mode.get_active()!=2:
+            status.set_text("Pin an item or choose Hidden.")
+            return False
+        current=values()
+        delta={k:v for k,v in current.items() if v!=previous[k]}
+        if not delta:return False
+        for pair in (("side","swap"),("dock","auto")):
+            if any(k in delta for k in pair):delta.update({k:current[k] for k in pair})
+        tmp=None
         try:
+            data=json.loads(path.read_text()) if path.exists() else {}
+            if not isinstance(data,dict):raise ValueError()
+            data.update(delta)
             with tempfile.NamedTemporaryFile("w",dir=folder,delete=False) as f:
+                tmp=Path(f.name)
                 json.dump(data,f)
-            os.replace(f.name,path)
-            win.close()
-        except OSError:status.set_text("Could not save the dock.")
-    btn(bottom,"Cancel",win.close)
-    btn(bottom,"Apply",save).set_name("save")
+            tmp.replace(path)
+            previous=current
+            status.set_text("Dock updated.")
+        except (OSError,ValueError):
+            status.set_text("Could not save the dock.")
+        finally:
+            if tmp:tmp.unlink(missing_ok=True)
+        return False
+    def changed(*_):
+        nonlocal pending
+        # Coalesce row insert/delete events from a single drag or reset.
+        if not pending:pending=GLib.idle_add(save)
+    def finish(*_):
+        if pending:
+            GLib.source_remove(pending)
+            save()
+        return False
+    for event in ("row-inserted","row-changed","row-deleted","rows-reordered"):
+        store.connect(event,changed)
+    for widget in (edge,align,size,mode):widget.connect("changed",changed)
+    for widget in (labels,compact,zoom):widget.connect("toggled",changed)
+    win.connect("delete-event",finish)
+    btn(bottom,"Done",win.close).set_name("save")
     win.show_all()
     search.grab_focus()
 app=G.Application(application_id="org.myos.DriftDock")

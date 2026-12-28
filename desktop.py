@@ -123,16 +123,19 @@ def apply(folder, changes, base=BASE):
 
 
 class Editor:
-    def __init__(self, owner, page):
+    def __init__(self, owner, page, niri):
         from glass import G, action, row, label, card
         self.owner = owner
         self.widgets = {}
+        self.loading = True
+        self.pending = 0
+        self.error = None
         self.editing = False
         toolbar = row(page)
-        label(toolbar, "Your workspace", "heading", True)
+        label(toolbar, "Live changes", "heading", True)
         self.toggle = action(toolbar, "Edit code", self.mode)
-        action(toolbar, "Reset", lambda: self.populate(DEFAULTS))
-        action(toolbar, "Apply", self.save, True)
+        action(toolbar, "Reset", lambda: self.reset(False))
+        action(toolbar, "Niri", lambda: owner.select("Niri"))
         self.stack = G.Stack()
         page.add(self.stack)
         simple = G.Box(orientation=1, spacing=9)
@@ -141,7 +144,7 @@ class Editor:
         self.stack.add_named(advanced, "code")
         self.code = G.TextView(monospace=True, left_margin=10, top_margin=8)
         self.code.set_wrap_mode(G.WrapMode.CHAR)
-        label(advanced, "Desktop JSON   ·   Edit values, then apply or switch to controls.", "muted")
+        label(advanced, "Desktop JSON   ·   Valid changes save as you type.", "muted")
         advanced.add(self.code)
         label(advanced, "Niri configuration   ·   Generated from the window controls", "heading")
         self.preview = G.Label(xalign=0, selectable=True)
@@ -162,6 +165,8 @@ class Editor:
             b.get_accessible().set_name(name)
             self.widgets[key] = b
             r.pack_end(b, False, False, 0)
+            signal = "changed" if key in CHOICES else "value-changed" if key in RANGES else "notify::active"
+            b.connect(signal, lambda *_: self.control(key))
 
         for title, fields in [
             ("Bar", [("bar","Show bar"),("swap","Bar at bottom"),("barSize","Height"),
@@ -170,8 +175,7 @@ class Editor:
             ("Clock", [("clock","Time format"),("date","Show date when space permits"),("seconds","Show seconds")]),
             ("Glass and buttons", [("glass","Transparency"),("curve","Corner shape")]),
             ("Dock", [("dock","Show dock"),("auto","Auto-hide"),("labels","App labels"),("scale","Icon size")]),
-            ("Windows   /   Niri", [("gaps","Space between windows"),("focusWidth","Focus ring width"),
-                                    ("windowRadius","Window corners")])]:
+]:
             c = card(simple)
             label(c, title, "heading")
             for key, name in fields:
@@ -179,7 +183,21 @@ class Editor:
             if title == "Dock":
                 action(c,"Arrange apps and dock position",lambda: owner.launch("drift-dock"))
         label(simple,"Super + I always opens Settings, even with the bar hidden.","muted")
-        self.initial = {}
+        top = row(niri)
+        label(top, "Window layout", "heading", True)
+        action(top, "Reset windows", lambda: self.reset(True))
+        group = card(niri)
+        for key, title in (("gaps","Space between windows"),("focusWidth","Focus ring width"),
+                           ("windowRadius","Window corners")):
+            field(group, key, title)
+        info = card(niri)
+        label(info, "Active Niri configuration", "heading")
+        label(info, "Base   /usr/share/myos-drift/base.kdl", "muted").set_selectable(True)
+        label(info, "Personal   ~/.config/drift/desktop.kdl", "muted").set_selectable(True)
+        self.live = G.Label(xalign=0, selectable=True)
+        info.add(self.live)
+        action(info, "Edit settings as JSON", self.edit_json)
+        owner.connect("delete-event", self.closing)
         self.reload()
 
     def reload(self):
@@ -188,52 +206,117 @@ class Editor:
         except (ValueError, OSError) as err:
             self.owner.status.set_text(str(err))
             self.initial = DEFAULTS.copy()
-        self.populate(self.initial)
+        self.show_values()
 
-    def populate(self, values):
-        data = {**DEFAULTS, **values}
-        for key, b in self.widgets.items():
-            if key in CHOICES:
-                b.set_active(CHOICES[key].index(data[key]))
-            elif key in RANGES:
-                b.set_value(data[key])
-            else:
-                b.set_active(data[key])
-        if self.editing:
-            self.code.get_buffer().set_text(json.dumps(data, indent=2))
-
-    def values(self):
-        if self.editing:
-            buf = self.code.get_buffer()
-            return {**self.initial, **checked(json.loads(buf.get_text(*buf.get_bounds(), False)))}
-        return {k: b.get_active_text() if k in CHOICES else b.get_value_as_int()
-                if k in RANGES else b.get_active() for k,b in self.widgets.items()}
-
-    def preview_code(self, *_):
-        if self.editing:
-            try:
-                self.preview.set_text(kdl(self.values()))
-            except ValueError as err:
-                self.preview.set_text(str(err)[:64])
-
-    def mode(self):
+    def show_values(self):
+        self.loading = True
         try:
-            data = self.values()
-        except ValueError as err:
-            self.owner.status.set_text(str(err))
-            return
-        self.editing = not self.editing
-        self.populate(data)
-        self.stack.set_visible_child_name("code" if self.editing else "simple")
-        self.toggle.set_label("Controls" if self.editing else "Edit code")
+            for key, b in self.widgets.items():
+                value = self.initial[key]
+                if key in CHOICES:
+                    b.set_active(CHOICES[key].index(value))
+                elif key in RANGES:
+                    b.set_value(value)
+                else:
+                    b.set_active(value)
+            self.live.set_text(kdl(self.initial))
+        finally:
+            self.loading = False
 
-    def save(self):
+    def commit(self, delta):
         try:
-            data = self.values()
-            # Preserve settings changed in Studio or the dock editor while open.
-            delta = {key: value for key, value in data.items() if self.initial.get(key) != value}
             message = apply(self.owner.path, delta)
             self.reload()
             self.owner.status.set_text(message)
+            return True
         except (ValueError, OSError, subprocess.SubprocessError) as err:
+            self.reload()
             self.owner.status.set_text(str(err))
+            return False
+
+    def control(self, key):
+        if self.loading:
+            return
+        b = self.widgets[key]
+        value = (b.get_active_text() if key in CHOICES else b.get_value_as_int()
+                 if key in RANGES else b.get_active())
+        if self.initial[key] != value:
+            self.commit({key: value})
+
+    def cancel_timer(self):
+        if self.pending:
+            from glass import GLib
+            GLib.source_remove(self.pending)
+            self.pending = 0
+
+    def preview_code(self, buf):
+        if self.loading or not self.editing:
+            return
+        from glass import GLib
+        self.cancel_timer()
+        try:
+            values = checked(json.loads(buf.get_text(*buf.get_bounds(), False)))
+            self.preview.set_text(kdl({**self.initial, **values}))
+        except (ValueError, RecursionError) as err:
+            self.error = str(err)[:90]
+            self.preview.set_text(self.error)
+            self.owner.status.set_text("Incomplete or invalid JSON. Last valid layout is still active.")
+            return
+        self.error = None
+        self.pending = GLib.timeout_add(420, self.flush)
+
+    def flush(self):
+        self.pending = 0
+        buf = self.code.get_buffer()
+        values = checked(json.loads(buf.get_text(*buf.get_bounds(), False)))
+        delta = {key: value for key, value in values.items() if self.initial[key] != value}
+        if delta and not self.commit(delta):
+            self.error = "Could not save. Check the message below."
+        return False
+
+    def finish(self):
+        if self.pending:
+            self.cancel_timer()
+            self.flush()
+
+    def closing(self, *_):
+        self.finish()
+        return False
+
+    def fill_code(self):
+        self.loading = True
+        try:
+            self.error = None
+            self.code.get_buffer().set_text(json.dumps(self.initial, indent=2))
+            self.preview.set_text(kdl(self.initial))
+        finally:
+            self.loading = False
+
+    def enter(self, title):
+        self.finish()
+        if title == "Niri" and self.editing:
+            self.set_mode(False)
+        if not self.editing:
+            self.reload()
+
+    def set_mode(self, enabled):
+        self.editing = enabled
+        if enabled:
+            self.fill_code()
+        self.stack.set_visible_child_name("code" if enabled else "simple")
+        self.toggle.set_label("Controls" if enabled else "Edit code")
+
+    def edit_json(self):
+        self.owner.select("Desktop")
+        self.set_mode(True)
+
+    def mode(self):
+        self.finish()
+        self.reload()
+        self.set_mode(not self.editing)
+
+    def reset(self, windows):
+        self.cancel_timer()
+        self.commit({k: v for k, v in DEFAULTS.items() if (k in RANGES) == windows})
+        if self.editing:
+            self.fill_code()
