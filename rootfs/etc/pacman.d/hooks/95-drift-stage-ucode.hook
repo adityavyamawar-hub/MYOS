@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = amd-ucode
+Target = intel-ucode
+
+[Action]
+Description = Preserving package-owned CPU images for Drift installation...
+When = PostTransaction
+Exec = /usr/bin/install -Dm644 -t /usr/lib/myos-drift/install-ucode /boot/amd-ucode.img /boot/intel-ucode.img

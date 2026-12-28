@@ -15,6 +15,12 @@ if [[ -b /dev/sda2 ]]; then
     systemctl poweroff
     exit 0
 fi
+# mkarchiso empties /boot. Require the original signed-package payloads
+# before partitioning. Live recovery above does not need these files.
+test -s "$base/etc/pacman.d/hooks/95-drift-stage-ucode.hook" || fail "Missing installer staging hook."
+for image in amd-ucode.img intel-ucode.img; do
+    test -s "$base/usr/lib/myos-drift/install-ucode/$image" || fail "Missing installer payload: $image"
+done
 guard(){
     [[ $(lsblk -dn -o MODEL "$d") == "VBOX HARDDISK" && $(lsblk -dn -o TRAN "$d") == sata &&
         $(lsblk -nr -o NAME "$d") == sda && $(lsblk -dn -o RM "$d") == 0 &&
@@ -72,6 +78,13 @@ echo myos >etc/hostname
 : >etc/machine-id
 sed -i 's/:MyOS Live:/:Drift:/' etc/passwd
 cp usr/lib/modules/*/vmlinuz boot/vmlinuz-linux
+for image in amd-ucode.img intel-ucode.img; do
+    install -m644 "usr/lib/myos-drift/install-ucode/$image" "boot/$image"
+    cmp "usr/lib/myos-drift/install-ucode/$image" "boot/$image"
+    rm -- "usr/lib/myos-drift/install-ucode/$image"
+done
+rmdir usr/lib/myos-drift/install-ucode
+rm -- etc/pacman.d/hooks/95-drift-stage-ucode.hook
 mkdir -p boot/EFI/BOOT boot/loader/entries
 cp usr/lib/systemd/boot/efi/systemd-bootx64.efi boot/EFI/BOOT/BOOTX64.EFI
 printf 'default myos.conf\ntimeout 2\neditor no\n' >boot/loader/loader.conf
