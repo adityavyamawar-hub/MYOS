@@ -27,12 +27,13 @@ if name=="settings":
         app.activate()
         window=app.get_active_window() or app.get_windows()[0]
         args=request.get_arguments()[1:]
-        if "desktop" in args or "niri" in args:
+        target=next((a for a in args if a in ("desktop","niri","bar","widgets","dock")),None)
+        if target:
             window.find.set_text("")
             window.filter_pages()
-            window.select("Niri" if "niri" in args else "Desktop")
+            window.select(target.title())
             window.present()
         return 0
     app.connect("command-line", command)
-    sys.exit(app.run(sys.argv[:1]+[x[2:] for x in sys.argv[2:] if x in ("--desktop","--niri")]))
+    sys.exit(app.run(sys.argv[:1]+[x[2:] for x in sys.argv[2:] if x in ("--desktop","--niri","--widgets","--bar","--dock")]))
 sys.exit(app.run(sys.argv[:1]))

@@ -16,7 +16,9 @@ PanelWindow {
     property bool fromBar: false
     property int selected: 0
     readonly property var actions: [
-        ["\uf1de", fromBar ? "Customize bar" : "Personalize desktop", "Super I", ["drift-settings", "--desktop"]],
+        ["\uf1de", fromBar ? "Customize bar" : "Personalize desktop", "Super I", ["drift-settings", fromBar ? "--bar" : "--desktop"]],
+        ["\uf247", "Desktop widgets", "", ["drift-settings","--widgets"]],
+        ["\uf009", "Workspace map", "Super Alt O", ["/opt/drift/qs/bin/quickshell","-p","/opt/drift/shell","ipc","call","drift","board"]],
         ["\uf03e", "Wallpaper and style", "Super P", ["drift-studio"]],
         ["\uf00a", "Arrange dock", "Super D", ["drift-dock"]],
         ["\uf201", "Task Manager", "", ["xfce4-taskmanager"]],

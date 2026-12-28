@@ -95,6 +95,7 @@ ShellRoot {
         function volume(delta: int): void { levels.setVolume(levels.volume + delta) }
         function mute(): void { levels.mute() }
         function brightness(delta: int): void { levels.setLight((levels.pending<0?levels.light:levels.pending)+delta) }
+        function board(): void { root.openPanel(boardPanel) }
         function home(): void { root.openPanel(welcome) }
         function settings(): void { root.openPanel(controls) }
         function network(): void { if (!controls.visible) root.openPanel(controls); controls.page="wifi" }
@@ -114,12 +115,13 @@ ShellRoot {
         else if (key==="style") Quickshell.execDetached(["drift-studio"])
         else if (key==="dock") Quickshell.execDetached(["drift-dock"])
         else if (key==="mode") Quickshell.execDetached(["drift-theme","mode","toggle"])
+        else if (key==="board") openPanel(boardPanel)
         else if (key==="overview") Quickshell.execDetached(["niri","msg","action","toggle-overview"])
     }
     function openPanel(which) {
         contextMenu.visible = false
         if (logout.visible) return
-        const panels=[launcher,alerts,controls,prefs,welcome]
+        const panels=[launcher,alerts,controls,prefs,welcome,boardPanel]
         for (const panel of panels) if (panel!==which) panel.visible=false
         if (which) which.visible=!which.visible
     }
@@ -150,7 +152,12 @@ ShellRoot {
     Alerts { id: alerts; link:root.link }
     Logout { id: logout }
     ContextMenu { id: contextMenu }
+    Backdrop {}
+    Board { id:boardPanel; spaces:root.activeSpaces; windows:root.windows; current:root.current }
     Wallpaper {
+        stamp:clock.date; network:root.link; power:root.power
+        workspace:root.activeSpaces.find(w=>w.id===root.current)?.name || "Desktop"
+        windowCount:root.windows.filter(w=>w.workspace_id===root.current).length
         onContext: (px, py) => { root.openPanel(null); contextMenu.showAt(px, py, false) }
     }
     Welcome {
@@ -175,6 +182,8 @@ ShellRoot {
         onPerform:key=>root.dispatch(key)
     }
     Bar {
+        levels:levels
+        onBoard:root.openPanel(boardPanel)
         onContext: (px, py) => { root.openPanel(null); contextMenu.showAt(px, py, true) }
         visible: Tint.layout.bar!==false
         recording:root.recording

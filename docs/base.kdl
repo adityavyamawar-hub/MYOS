@@ -45,6 +45,7 @@ binds {
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
     Mod+Tab { toggle-overview; }
+    Mod+Alt+O { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "board"; }
     Mod+L { spawn "/usr/bin/drift-lock"; }
     Mod+A { spawn "/opt/drift/qs/bin/quickshell" "-p" "/opt/drift/shell" "ipc" "call" "drift" "settings"; }
     Mod+E { spawn "drift-files"; }
@@ -103,3 +104,13 @@ cursor {
 include optional=true "~/.config/drift/focus.kdl"
 // Optional account preferences, validated by Drift Settings.
 include optional=true "~/.config/drift/desktop.kdl"
+
+// Keep native live previews, window dragging and workspace navigation.
+overview {
+    zoom 0.50
+    backdrop-color "#234353"
+}
+layer-rule {
+    match namespace="^myos-drift-backdrop$"
+    place-within-backdrop true
+}

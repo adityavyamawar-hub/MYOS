@@ -16,6 +16,19 @@ class Preferences(unittest.TestCase):
         self.layout.write_text('{"order":["files"],"picture":"local","side":"Left"}')
     def save(self, **changes):
         return desktop.apply(self.dir,changes,ROOT/'base.kdl')
+    def test_module_order(self):
+        order = list(reversed(desktop.MODULES))
+        self.save(modules=order, lockWidgets=True, overviewBlur="Soft", audio=False)
+        self.save(linksWidget=False)
+        self.assertEqual(desktop.preferences(self.dir)["modules"],order)
+        self.assertTrue(desktop.preferences(self.dir)["lockWidgets"])
+        self.assertEqual(desktop.preferences(self.dir)["overviewBlur"],"Soft")
+        before = self.layout.read_bytes()
+        for bad in ([], order[:-1], order[:-1]+[order[0]], order[:-1]+[{}], order[:-1]+["custom"]):
+            with self.assertRaises(ValueError):
+                self.save(modules=bad)
+            self.assertEqual(before, self.layout.read_bytes())
+
     def test_real_niri(self):
         for i in (0,1):
             values={k:r[i] for k,r in desktop.RANGES.items()}

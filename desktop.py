@@ -7,7 +7,10 @@ import tempfile
 
 BASE = Path("/usr/share/myos-drift/base.kdl")
 INCLUDE = 'include optional=true "~/.config/drift/desktop.kdl"'
+MODULES = ("tray", "alerts", "map", "audio", "network", "power")
 CHOICES = {
+    "overviewBlur": ("Medium", "Soft", "Strong"),
+    "align": ("Center", "Start", "End"),
     "glass": ("Frost", "Clear", "Solid"),
     "curve": ("Round", "Soft", "Square"),
     "scale": ("Regular", "Small", "Large"),
@@ -17,7 +20,9 @@ CHOICES = {
 }
 RANGES = {"gaps": (0, 40), "focusWidth": (1, 6), "windowRadius": (0, 24)}
 DEFAULTS = {k: v[0] for k, v in CHOICES.items()}
-DEFAULTS.update(bar=True, swap=False, workspaces=True, date=True, seconds=False,
+DEFAULTS.update(modules=list(MODULES), alerts=True, map=True, audio=True, showClock=True,
+                clockWidget=True, linksWidget=True, sessionWidget=False, lockWidgets=False,
+                compact=False, zoom=True, bar=True, swap=False, workspaces=True, date=True, seconds=False,
                 dock=True, auto=False, labels=False, tray=True, network=True,
                 power=True, welcome=True, media=True, gaps=12, focusWidth=1, windowRadius=11)
 
@@ -30,6 +35,10 @@ def checked(values):
             raise ValueError(f"Unknown option {key[:30]}")
         if type(value) is not type(DEFAULTS[key]):
             raise ValueError(f"Wrong type for {key}")
+        if key == "modules" and (len(value) != len(MODULES) or
+                                 not all(isinstance(k, str) for k in value) or
+                                 sorted(value) != sorted(MODULES)):
+            raise ValueError("Include each bar module exactly once.")
         if key in CHOICES and value not in CHOICES[key]:
             raise ValueError(f"{key} needs one of " + ", ".join(CHOICES[key]))
         if key in RANGES:
@@ -123,7 +132,7 @@ def apply(folder, changes, base=BASE):
 
 
 class Editor:
-    def __init__(self, owner, page, niri):
+    def __init__(self, owner, page, niri, bar, widgets, dock):
         from glass import G, action, row, label, card
         self.owner = owner
         self.widgets = {}
@@ -168,21 +177,46 @@ class Editor:
             signal = "changed" if key in CHOICES else "value-changed" if key in RANGES else "notify::active"
             b.connect(signal, lambda *_: self.control(key))
 
-        for title, fields in [
-            ("Bar", [("bar","Show bar"),("swap","Bar at bottom"),("barSize","Height"),
-                     ("shortcut","Quick launch button"),("workspaces","Workspace buttons"),
-                     ("tray","System tray"),("network","Network indicator"),("power","Power indicator")]),
-            ("Clock and dashboard", [("clock","Time format"),("date","Show date when space permits"),("seconds","Show seconds"),
-                                     ("welcome","Open dashboard from clock"),("media","Show media controls")]),
-            ("Glass and buttons", [("glass","Transparency"),("curve","Corner shape")]),
-            ("Dock", [("dock","Show dock"),("auto","Auto-hide"),("labels","App labels"),("scale","Icon size")]),
-]:
-            c = card(simple)
+        links = row(simple)
+        for title in ("Widgets", "Bar", "Dock"):
+            action(links, title, lambda title=title: owner.select(title))
+        for container, title, fields in [
+            (simple, "Glass and buttons", [("glass","Transparency"),("curve","Corner shape")]),
+            (simple, "Dashboard", [("welcome","Open dashboard from clock"),("media","Show media controls")]),
+            (bar, "Layout", [("bar","Show bar"),("swap","Bar at bottom"),("barSize","Height"),
+                             ("shortcut","Quick launch button"),("workspaces","Workspace buttons")]),
+            (bar, "Clock", [("showClock","Show clock"),("clock","Time format"),
+                            ("date","Show date when space permits"),("seconds","Show seconds")]),
+            (widgets, "On the wallpaper", [("clockWidget","Time and date"),("linksWidget","Quick launch"),
+                                            ("sessionWidget","Session status"),("lockWidgets","Lock positions")]),
+            (dock, "Dock", [("dock","Show dock"),("auto","Auto-hide"),("labels","App labels"),
+                            ("scale","Icon size"),("align","Alignment"),("compact","Compact spacing"),
+                            ("zoom","Zoom on hover")]),
+        ]:
+            c = card(container)
             label(c, title, "heading")
             for key, name in fields:
                 field(c, key, name)
-            if title == "Dock":
-                action(c,"Arrange apps and dock position",lambda: owner.launch("drift-dock"))
+        action(dock,"Arrange apps and dock position",lambda: owner.launch("drift-dock"))
+        label(widgets, "Drag a widget by its background. Positions adapt to screen size.", "muted")
+        action(widgets, "Reset positions", self.reset_positions)
+        label(bar, "Status modules   ·   Left to right", "heading")
+        label(bar, "Tray and sound appear when available.", "muted")
+        self.module_box = card(bar)
+        self.rows = {}
+        for key, title in zip(MODULES, ("System tray", "Notifications", "Workspace map", "Sound", "Network", "Power")):
+            line = row(self.module_box)
+            label(line, title, "body", True)
+            left = action(line, "←", lambda k=key: self.move_module(k, -1))
+            right = action(line, "→", lambda k=key: self.move_module(k, 1))
+            left.get_accessible().set_name("Move " + title + " left")
+            right.get_accessible().set_name("Move " + title + " right")
+            self.rows[key] = line, left, right
+            toggle = G.Switch(valign=G.Align.CENTER)
+            toggle.get_accessible().set_name(title)
+            self.widgets[key] = toggle
+            line.pack_end(toggle, False, False, 0)
+            toggle.connect("notify::active", lambda *_, k=key: self.control(k))
         label(simple,"Super + I always opens Settings, even with the bar hidden.","muted")
         top = row(niri)
         label(top, "Window layout", "heading", True)
@@ -191,6 +225,12 @@ class Editor:
         for key, title in (("gaps","Space between windows"),("focusWidth","Focus ring width"),
                            ("windowRadius","Window corners")):
             field(group, key, title)
+        overview = card(niri)
+        label(overview, "Workspace overview", "heading")
+        field(overview, "overviewBlur", "Wallpaper blur")
+        action(overview, "Live previews   ·   Super + Tab", lambda: owner.launch("niri","msg","action","toggle-overview"))
+        action(overview, "Workspace map   ·   Super + Alt + O", lambda: owner.launch(
+            "/opt/drift/qs/bin/quickshell","-p","/opt/drift/shell","ipc","call","drift","board"))
         info = card(niri)
         label(info, "Active Niri configuration", "heading")
         label(info, "Base   /usr/share/myos-drift/base.kdl", "muted").set_selectable(True)
@@ -200,6 +240,21 @@ class Editor:
         action(info, "Edit settings as JSON", self.edit_json)
         owner.connect("delete-event", self.closing)
         self.reload()
+
+    def reset_positions(self):
+        try:
+            write(self.owner.path / "widgets.json", "{}\n")
+            self.owner.status.set_text("Widget positions reset.")
+        except OSError as err:
+            self.owner.status.set_text(str(err))
+
+    def move_module(self, key, step):
+        order = list(self.initial["modules"])
+        i = order.index(key)
+        j = i + step
+        if 0 <= j < len(order):
+            order[i], order[j] = order[j], order[i]
+            self.commit({"modules": order})
 
     def reload(self):
         try:
@@ -220,6 +275,11 @@ class Editor:
                     b.set_value(value)
                 else:
                     b.set_active(value)
+            for i, name in enumerate(self.initial["modules"]):
+                line, left, right = self.rows[name]
+                self.module_box.reorder_child(line, i)
+                left.set_sensitive(i > 0)
+                right.set_sensitive(i < len(MODULES) - 1)
             self.live.set_text(kdl(self.initial))
         finally:
             self.loading = False
@@ -295,7 +355,7 @@ class Editor:
 
     def enter(self, title):
         self.finish()
-        if title == "Niri" and self.editing:
+        if title != "Desktop" and self.editing:
             self.set_mode(False)
         if not self.editing:
             self.reload()

@@ -17,6 +17,15 @@ PanelWindow {
     signal stopRecording()
     required property bool recording
     signal home()
+    signal board()
+    required property var levels
+    readonly property var order:Tint.layout.modules || ["tray","alerts","map","audio","network","power"]
+    readonly property var enabledModules:order.filter(k=>{
+        if (Tint.layout[k]===false) return false
+        if (k==="tray") return SystemTray.items.values.length>0
+        if (k==="audio") return levels.volume>=0
+        return true
+    })
     required property int unread
     required property var model
     required property int active
@@ -125,7 +134,7 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         width: dates.width + 36
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.home() }
-        visible: bar.width >= 700 && x > spaces.x + spaces.width + 8 && x+width+8 < status.x
+        visible: Tint.layout.showClock!==false && bar.width >= 700 && x > spaces.x + spaces.width + 8 && x+width+8 < status.x
         Row {
             id: dates; anchors.centerIn: parent; spacing: 9; height: parent.height
             Label { visible: !bar.narrow && Tint.layout.date!==false; color: Tint.secondary; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
@@ -139,8 +148,25 @@ PanelWindow {
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.settings() }
         Row {
             id: indicators; anchors.centerIn: parent; spacing:Tint.gap; height: parent.height
+            Chip { visible:bar.recording; anchors.verticalCenter:parent.verticalCenter; height:30; icon:"\uf04d"; label:"REC"; tone:Tint.danger; filled:true; Accessible.name:"Stop recording"; onHit:bar.stopRecording() }
+            Repeater {
+                model:bar.enabledModules
+                delegate:Loader {
+                    required property string modelData
+                    anchors.verticalCenter:parent.verticalCenter
+                    sourceComponent:({
+                        tray:trayModule,alerts:alertModule,map:mapModule,
+                        audio:audioModule,network:networkModule,power:powerModule
+                    })[modelData] || null
+                }
+            }
+            Glyph { text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }
+            Label { visible: Tint.layout.showClock!==false && bar.width < 700; text: Qt.formatDateTime(bar.stamp,bar.clockFormat); font.weight: Font.Bold }
+        }
+    }
+    Component { id:trayModule
             Row {
-                id: tray; spacing: 7; height: parent.height; visible: Tint.layout.tray !== false && entries.count > 0
+                id: tray; spacing: 7; height:bar.thickness
                 Repeater {
                     id: entries
                     model: SystemTray.items
@@ -165,27 +191,40 @@ PanelWindow {
                     }
                 }
             }
-            Hairline { visible: tray.visible }
-            Chip { visible:bar.recording; anchors.verticalCenter:parent.verticalCenter; height:30; icon:"\uf04d"; label:"REC"; tone:Tint.danger; filled:true; Accessible.name:"Stop recording"; onHit:bar.stopRecording() }
-            Chip {
-                anchors.verticalCenter: parent.verticalCenter
-                icon: "\uf0f3"
-                label: bar.unread ? String(bar.unread) : ""
-                height:26; filled:false; border.width:0; color:"transparent"; onHit:bar.history()
-            }
-            Row {
-                visible: Tint.layout.network !== false; height: parent.height; spacing:Tint.step
-                Image { source:Tint.light ? "network-day.svg" : "network.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
-                Label { visible:bar.width>=1200; text: bar.network }
-            }
-            Hairline { visible: Tint.layout.network !== false && Tint.layout.power !== false }
-            Row {
-                visible: Tint.layout.power !== false; height: parent.height; spacing: 6
-                Image { source:Tint.light ? "power-day.svg" : "power.svg"; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18 }
-                Label { text: bar.power }
-            }
-            Glyph { text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }
-            Label { visible: bar.width < 700; text: Qt.formatDateTime(bar.stamp,bar.clockFormat); font.weight: Font.Bold }
+    }
+    Component {
+        id:alertModule
+        Chip {
+            icon:"\uf0f3";label:bar.unread ? String(bar.unread) : ""
+            Accessible.name:"Notifications";height:26; border.width:0; color:"transparent"
+            onHit:bar.history()
+        }
+    }
+    Component {
+        id:mapModule
+        Chip { icon:"\uf009"; Accessible.name:"Workspace map";height:26; border.width:0; color:"transparent"; onHit:bar.board() }
+    }
+    Component {
+        id:audioModule
+        Chip {
+            icon:bar.levels.muted?"\uf026":"\uf028"; height:26; border.width:0; color:"transparent"
+            Accessible.name:"Sound"; onHit:bar.settings()
+        }
+    }
+    Component {
+        id:networkModule
+        Row {
+            height:bar.thickness; spacing:Tint.step
+            Image { source:Tint.light ? "network-day.svg" : "network.svg"; anchors.verticalCenter:parent.verticalCenter; width:18; height:18 }
+            Label { visible:bar.width>=1200; text:bar.network }
+        }
+    }
+    Component {
+        id:powerModule
+        Row {
+            height:bar.thickness; spacing:6
+            Image { source:Tint.light ? "power-day.svg" : "power.svg"; anchors.verticalCenter:parent.verticalCenter; width:18; height:18 }
+            Label { text:bar.power }
         }
     }
 }

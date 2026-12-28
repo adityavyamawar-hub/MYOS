@@ -21,6 +21,7 @@ Sheet {
         ["quiet",quiet ? "Turn off quiet mode" : "Turn on quiet mode","Do not disturb","\uf186","silence notifications"],
         ["alerts","Notification history","Review recent alerts","\uf0f3","messages"],
         ["center","Quick settings","Network, audio and power","\uf013","wifi bluetooth volume"],
+        ["board","Workspace map","Choose a workspace or window","\uf009","board overview desktop"],
         ["overview","Window overview","Show all workspaces","\uf108","niri"],
         ["dock","Arrange dock","Pin and reorder apps","\uf00a","favorites"]
     ]
