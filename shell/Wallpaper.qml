@@ -82,11 +82,11 @@ PanelWindow {
                     width:44; height:44; radius:Tint.buttonRadius
                     color:button.containsMouse?Tint.hover:Tint.chip
                     Accessible.name:modelData[0]; Accessible.role:Accessible.Button
-                    Accessible.onPressAction:Quickshell.execDetached([modelData[1]])
+                    Accessible.onPressAction:Quickshell.execDetached(["niri","msg","action","spawn","--",modelData[1]])
                     Image { anchors.centerIn:parent; width:27; height:27; sourceSize:Qt.size(42,42)
                         source:Qt.resolvedUrl("dock-"+parent.modelData[0]+".svg") }
                     MouseArea { id:button; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor
-                        onClicked:Quickshell.execDetached([parent.modelData[1]]) }
+                        onClicked:Quickshell.execDetached(["niri","msg","action","spawn","--",parent.modelData[1]]) }
                 }
             }
         }

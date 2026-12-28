@@ -35,7 +35,8 @@ PanelWindow {
     }
     function launch(index) {
         visible = false
-        Quickshell.execDetached(actions[index][3])
+        // Niri launches apps outside the shell service's control group.
+        Quickshell.execDetached(["niri","msg","action","spawn","--"].concat(actions[index][3]))
     }
     MouseArea {
         anchors.fill: parent

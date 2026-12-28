@@ -84,10 +84,10 @@ PanelWindow {
                     Glyph { anchors.centerIn: parent; font.pixelSize: 16; text: bar.shortcut ? bar.shortcut[1] : "" }
                     Accessible.role: Accessible.Button
                     Accessible.name: Tint.layout.shortcut || ""
-                    Accessible.onPressAction: if (bar.shortcut) Quickshell.execDetached([bar.shortcut[0]])
+                    Accessible.onPressAction: if (bar.shortcut) Quickshell.execDetached(["niri","msg","action","spawn","--",bar.shortcut[0]])
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (bar.shortcut) Quickshell.execDetached([bar.shortcut[0]])
+                        onClicked: if (bar.shortcut) Quickshell.execDetached(["niri","msg","action","spawn","--",bar.shortcut[0]])
                     }
                 }
                 Hairline { visible: Tint.layout.workspaces !== false }
