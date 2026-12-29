@@ -22,6 +22,7 @@ groups={'myos-drift':[],'myos-drift-settings':[],'myos-drift-apps':[]}
 for p in profile.rglob('*'):
     if not (p.is_symlink() or p.is_file()): continue
     rel=str(p.relative_to(profile))
+    if rel.startswith('usr/lib/myos-drift/installer/'): continue
     if rel.startswith('usr/lib/myos-drift/apps/') or p.name.removesuffix('.desktop') in ('drift-notes','drift-tasks','drift-pulse','drift-files','drift-store','drift-terminal') or rel=='usr/bin/drift-settings':
         group='myos-drift-apps'
     elif rel.startswith(('etc/systemd/user/','etc/skel/','etc/xdg/','etc/sddm.conf.d/','usr/share/myos-drift/','usr/lib/firefox/','usr/share/glib-2.0/')):

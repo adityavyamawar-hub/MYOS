@@ -19,10 +19,12 @@ For GPU rendering select **Automatic graphics (GPU first)**, or **Graphical logi
 ## Install in a disposable VM
 
 1. Make a fresh VirtualBox Linux VM with EFI, 2 processors, 3072 MiB RAM, 128 MiB video memory and either VBoxVGA with 3D off or VMSVGA with 3D on. Use one new blank 20 GiB dynamic SATA VDI at port 0. Never attach a physical disk or an existing data disk.
-2. Attach the ISO as a DVD, boot it and select **VirtualBox install (blank) or recover Drift** with the arrow keys before the timeout. The installer is deliberately limited to EFI VirtualBox and a zero-filled 16–32 GiB VBOX HARDDISK at /dev/sda.
-3. Verify the target. Type `INSTALL` only for your new empty virtual disk. Wait through verification and copying. Set a new password for **drift** twice. Typing is hidden.
-4. After automatic power off remove the DVD and start the VM. Sign in as **drift**. This preview has a locked root account. It is for testing, not production administration. If installation stops, photograph the error and power off. Retry with a fresh empty disk.
-5. Select a preset, picture and colors. Use Next to choose panels and pins. Select Apply & close. Reboot and check your layout returns. For default panel positions choose Balanced. Use Super + A for controls, Super + U for accessibility and Super + Space for apps.
+2. Attach the Guided ISO to the virtual optical drive. At the boot menu use the arrow keys to select **Install MyOS (VirtualBox only)**. **Safe start** opens the live desktop instead.
+3. Choose the installed language, time zone and desktop keyboard. Setup, sign-in and lock screens use the US layout. Choose a virtual disk and verify its size and serial. The installer uses the entire blank disk. It does not offer dual boot or disk encryption.
+4. Enter your name, login name, computer name and a new password twice. Choose Back to correct any item. On Review type the exact phrase shown for your selected disk, for example `INSTALL sda`. Choose **Install MyOS**. Leave the VM powered on until completion.
+5. Choose **Shut down** when setup finishes. Remove the ISO from the virtual optical drive and boot the virtual disk. Use your chosen login and password. Root stays locked. The new account has password-protected administrator access.
+
+See [the USB and guided setup guide](INSTALL.md) for verification, recovery and limits.
 
 ## Core preview
 

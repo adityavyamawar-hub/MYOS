@@ -22,11 +22,16 @@ ExecStart=/usr/bin/drift-studio --first
 EOF
 ln -s ../drift-studio.service etc/systemd/user/niri.service.wants/drift-studio.service
 install -Dm755 "$source_dir/drift-snapshot" usr/bin/drift-snapshot
+for f in policy service window;do
+    install -Dm644 "$source_dir/installer/$f.py" "usr/lib/myos-drift/installer/$f.py"
+done
+install -Dm644 "$source_dir/installer/drift-setup.service" etc/systemd/system/drift-setup.service
+ln -s ../drift-setup.service etc/systemd/system/multi-user.target.wants/drift-setup.service
 install -Dm755 "$source_dir/vm-install" usr/lib/myos-drift/vm-install
 sed -i '/^ConditionKernelCommandLine=!myos.login/a ConditionKernelCommandLine=!myos.install=1' etc/systemd/system/getty@tty1.service.d/90-myos-live.conf
 cat >etc/systemd/system/drift-install.service <<'EOF'
 [Unit]
-Description=Install Drift to an empty VirtualBox disk
+Description=Recover a Drift virtual machine
 ConditionKernelCommandLine=myos.install=1
 After=systemd-user-sessions.service
 [Service]

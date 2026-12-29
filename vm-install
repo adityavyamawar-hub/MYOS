@@ -1,55 +1,71 @@
 #!/usr/bin/bash
 # Only run on the dedicated live boot path, never as a desktop action.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Failed at line $LINENO" >&2' ERR
 export PATH=/usr/bin LC_ALL=C
+umask 022
 fail(){ echo "Stopped: $*" >&2; exit 1; }
-grep -qw 'myos.install=1' /proc/cmdline && [[ -d /sys/firmware/efi ]] &&
+[[ $EUID == 0 && -d /sys/firmware/efi ]] &&
   [[ $(cat /sys/class/dmi/id/product_name) == VirtualBox ]] || fail 'Requires VirtualBox with EFI.'
 base=/run/archiso/airootfs
 [[ $(findmnt -n -o FSTYPE -M "$base") == squashfs ]] || fail 'Missing read-only live root.'
-d=/dev/sda
-# A recognized installed disk has only the recovery path. It never reaches sfdisk.
-if [[ -b /dev/sda2 ]]; then
+# The previous boot entry can only recover. Never install by implicit choice.
+if grep -Fqw 'myos.install=1' /proc/cmdline; then
+    [[ -b /dev/sda2 ]] || fail 'Attach an existing Drift VM disk to recover.'
     /usr/bin/drift-snapshot live
     sync
     systemctl poweroff
     exit 0
 fi
+grep -Fqw 'myos.setup=1' /proc/cmdline || fail 'Select guided installation at boot.'
+[[ $# == 9 && $1 == --guided && $2 =~ ^sd[a-z]$ && $3 =~ ^[0-9]+$ ]] || fail 'Missing reviewed target.'
+d=/dev/$2
+sequence=$3
+user=$4 full=$5 host=$6 lang=$7 zone=$8 key=$9
+[[ $user =~ ^[a-z][a-z0-9_-]{0,30}$ && $key =~ ^[0-3]$ && $zone != *..* &&
+   $zone =~ ^[a-zA-Z0-9_+/-]+$ && -f $base/usr/share/zoneinfo/$zone ]] || fail 'Invalid profile.'
+exec 4<&0 </dev/null
 # mkarchiso empties /boot. Require the original signed-package payloads
 # before partitioning. Live recovery above does not need these files.
 test -s "$base/etc/pacman.d/hooks/95-drift-stage-ucode.hook" || fail "Missing installer staging hook."
 for image in amd-ucode.img intel-ucode.img; do
     test -s "$base/usr/lib/myos-drift/install-ucode/$image" || fail "Missing installer payload: $image"
 done
+same_disk(){
+    [[ -b $d && $(lsblk -dnro DISK-SEQ "$d") == "$sequence" &&
+       $(lsblk -dnro RO "$d") == 0 ]] || fail 'The disk changed.'
+}
 guard(){
+    same_disk
     [[ $(lsblk -dn -o MODEL "$d") == "VBOX HARDDISK" && $(lsblk -dn -o TRAN "$d") == sata &&
-        $(lsblk -nr -o NAME "$d") == sda && $(lsblk -dn -o RM "$d") == 0 &&
-        -z $(lsblk -n -o MOUNTPOINTS "$d") && -z $(blkid -p "$d" || true) ]] || fail 'Requires a blank SATA VDI as sda.'
+        $(lsblk -nr -o NAME "$d") == "${d##*/}" && $(lsblk -dn -o RM "$d") == 0 &&
+        -z $(lsblk -n -o MOUNTPOINTS "$d") && -z $(blkid -p "$d" || true) ]] || fail 'Requires a blank SATA VDI.'
     bytes=$(blockdev --getsize64 "$d")
     ((bytes>=17179869184 && bytes<=34359738368)) || fail 'Choose a 16 to 32 GiB virtual disk.'
 }
 guard
-echo 'MyOS Drift   /   VirtualBox installation'
-lsblk -d -o NAME,SIZE,MODEL,SERIAL
-echo 'Only /dev/sda will be partitioned. Do not attach any real disks.'
-read -r -p 'Type INSTALL to continue or press Enter to cancel: ' reply
-[[ $reply == INSTALL ]] || fail 'Cancelled.'
-guard
-echo 'Checking every byte of the virtual drive...'
+echo 'STEP 4 Checking every byte of the selected virtual disk'
 cmp -n "$bytes" "$d" /dev/zero || fail 'The disk is not empty.'
 guard
-printf 'label: gpt\nsize=1GiB,type=U\ntype=L\n' | sfdisk "$d"
+echo 'STEP 14 Creating the EFI partition and Btrfs volumes'
+printf 'label: gpt\nsize=1GiB,type=U\ntype=L\n' | sfdisk --lock=yes "$d"
 udevadm settle
-mkfs.fat -F 32 /dev/sda1
-mkfs.btrfs -L DRIFT_ROOT /dev/sda2
+same_disk
+for part in "${d}1" "${d}2"; do
+    [[ -b $part && $(lsblk -dnro PKNAME "$part") == "${d##*/}" &&
+       -z $(lsblk -nro MOUNTPOINTS "$part") ]] || fail 'Partition mismatch.'
+done
+mkfs.fat -F 32 "${d}1"
+same_disk
+mkfs.btrfs -L DRIFT_ROOT "${d}2"
 t=$(mktemp -d /run/drift-target.XXXXX)
-mount -o subvolid=5,compress=zstd:1 /dev/sda2 "$t"
+mount -o subvolid=5,compress=zstd:1 "${d}2" "$t"
 for name in @ @home @log @pkg @snapshots; do
     btrfs subvolume create "$t/$name"
 done
 chmod 700 "$t/@snapshots"
 umount "$t"
-part(){ mount -o "compress=zstd:1,subvol=$1" /dev/sda2 "$t$2"; }
+part(){ mount -o "compress=zstd:1,subvol=$1" "${d}2" "$t$2"; }
 part @ ""
 trap 'sync; umount -R "$t"' EXIT
 mkdir -p "$t"/{home,var/log,var/cache/pacman/pkg,.snapshots}
@@ -57,11 +73,11 @@ part @home /home
 part @log /var/log
 part @pkg /var/cache/pacman/pkg
 part @snapshots /.snapshots
-echo 'Copying the clean system. This can take a few minutes.'
+echo 'STEP 25 Copying the desktop and system packages'
 cp -a "$base/." "$t/"
-mount -o umask=0077 /dev/sda1 "$t/boot"
-idroot=$(blkid -s UUID -o value /dev/sda2)
-idesp=$(blkid -s UUID -o value /dev/sda1)
+mount -o umask=0077 "${d}1" "$t/boot"
+idroot=$(blkid -s UUID -o value "${d}2")
+idesp=$(blkid -s UUID -o value "${d}1")
 test -n "$idroot" && test -n "$idesp" || fail UUID
 {
     for spec in @:/ @home:/home @log:/var/log @pkg:/var/cache/pacman/pkg @snapshots:/.snapshots; do
@@ -74,9 +90,30 @@ cd "$t"
 rm -f etc/mkinitcpio.conf.d/archiso.conf etc/profile.d/90-myos-live.sh etc/systemd/system/{getty@tty1.service.d/90-myos-live.conf,sddm.service.d/90-live.conf,default.target,drift-password.service,drift-ram-sleep.service,multi-user.target.wants/drift-ram-sleep.service,drift-install.service,multi-user.target.wants/drift-install.service} etc/systemd/sleep.conf.d/90-drift-live.conf etc/systemd/system-generators/systemd-gpt-auto-generator usr/lib/myos-drift/{set-live-password,vm-install,live-login,ram-sleep}
 ln -s /usr/lib/systemd/system/graphical.target etc/systemd/system/default.target
 printf '[Service]\nEnvironment=QT_QUICK_BACKEND=software\n' >etc/systemd/system/sddm.service.d/95-installed.conf
-echo myos >etc/hostname
+echo 'STEP 62 Setting up language, time and sign-in'
+rm -f etc/systemd/system/{drift-setup.service,multi-user.target.wants/drift-setup.service}
+rm -f usr/lib/myos-drift/installer/{policy,service,window}.py
+rmdir usr/lib/myos-drift/installer
+printf '%s\n' "$host" >etc/hostname
+ln -sfn "../usr/share/zoneinfo/$zone" etc/localtime
+printf '%s UTF-8\n' "$lang" >>etc/locale.gen
+printf 'LANG=%s\n' "$lang" >etc/locale.conf
+# Keep the system theme intact. A target-specific copy selects the real account.
+cp -a usr/share/sddm/themes/myos-drift usr/share/sddm/themes/drift-local
+sed -i "s/\\\"Preview\\\" : \\\"drift\\\"/\\\"Preview\\\" : \\\"$user\\\"/" usr/share/sddm/themes/drift-local/Main.qml
+printf '[Theme]\nCurrent=drift-local\n' >etc/sddm.conf.d/99-account.conf
+# The login and lock screens always use the same US layout as setup.
+cat >etc/systemd/user/drift-input.service <<EOF
+[Unit]
+Description=Choose the initial desktop keyboard
+After=niri.service
+PartOf=niri.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/niri msg action switch-layout $key
+EOF
+ln -s ../drift-input.service etc/systemd/user/niri.service.wants/drift-input.service
 : >etc/machine-id
-sed -i 's/:MyOS Live:/:Drift:/' etc/passwd
 cp usr/lib/modules/*/vmlinuz boot/vmlinuz-linux
 for image in amd-ucode.img intel-ucode.img; do
     install -m644 "usr/lib/myos-drift/install-ucode/$image" "boot/$image"
@@ -92,8 +129,19 @@ mount --bind /dev dev
 mount -t proc proc proc
 mount -t sysfs sysfs sys
 mount -t tmpfs tmpfs run
-echo 'Choose a new password for drift. Typing is hidden.'
-chroot "$t" passwd drift
+chroot "$t" locale-gen
+# Keep the live account's processes out of the target usermod process check.
+if [[ $user != drift ]]; then
+    unshare --mount --pid --fork --mount-proc="$t/proc" chroot "$t" \
+        usermod -l "$user" -d "/home/$user" -m drift
+    chroot "$t" groupmod -n "$user" drift
+fi
+unshare --mount --pid --fork --mount-proc="$t/proc" chroot "$t" \
+    usermod -c "$full" -aG wheel "$user"
+chroot "$t" chpasswd <&4
+exec 4<&-
+chroot "$t" id -nG "$user" | grep -qw wheel
+echo 'STEP 71 Verifying administrator access and package signing keys'
 # Configure only the installed system, never the password-free live session.
 chroot "$t" /usr/bin/bash -euo pipefail <<'ADMIN'
 # The initial password is set above, before any user keyring exists.
@@ -104,7 +152,6 @@ if ! grep -Eq '^-?password[[:space:]]+[^#]*pam_gnome_keyring\.so([[:space:]]|$)'
     printf '\n%s\n' 'password optional pam_gnome_keyring.so use_authtok' >> "$pam"
 fi
 
-usermod -aG wheel drift
 install -d -m 0750 /etc/sudoers.d
 printf '%s\n' '%wheel ALL=(ALL:ALL) PASSWD: ALL' |
     install -o root -g root -m 0440 /dev/stdin /etc/sudoers.d/10-wheel
@@ -145,7 +192,7 @@ fi
 gpgconf --homedir /etc/pacman.d/gnupg --kill gpg-agent
 echo 'Installed pacman keyring and mirrors checked.'
 ADMIN
-echo 'Building the boot image...'
+echo 'STEP 82 Building the boot image'
 echo 'MODULES=(virtio_net)' >etc/mkinitcpio.conf.d/89-vm-modules.conf
 echo 'HOOKS=(base systemd autodetect microcode modconf keyboard block filesystems fsck)' >etc/mkinitcpio.conf.d/90-vm.conf
 chroot "$t" mkinitcpio -P
@@ -156,10 +203,10 @@ cp usr/lib/myos-drift/snapshots/*.hook etc/pacman.d/hooks/
 install -Dm644 usr/lib/myos-drift/snapshots/drift-promote.service \
     etc/systemd/system/drift-promote.service
 ln -s ../drift-promote.service etc/systemd/system/multi-user.target.wants/drift-promote.service
+echo 'STEP 94 Preparing the system recovery snapshot'
 chroot "$t" /usr/bin/drift-snapshot init
 cd /
 sync
 umount -R "$t"
 trap - EXIT
-echo 'Installed. Remove the live media after power off. Log in as drift.'
-systemctl poweroff
+echo 'STEP 100 Installation complete'

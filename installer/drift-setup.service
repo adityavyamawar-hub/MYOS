@@ -1,0 +1,14 @@
+[Unit]
+Description=MyOS guided setup on a blank VirtualBox disk
+ConditionKernelCommandLine=myos.setup=1
+ConditionPathExists=/sys/firmware/efi
+After=systemd-udev-trigger.service
+Before=getty@tty1.service
+[Service]
+Type=simple
+RuntimeDirectory=drift-setup
+LimitCORE=0
+UMask=0077
+ExecStart=/usr/bin/python -I -B /usr/lib/myos-drift/installer/service.py
+[Install]
+WantedBy=multi-user.target

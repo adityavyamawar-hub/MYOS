@@ -173,3 +173,9 @@ for f in "$src"/rootfs/usr/lib/myos-drift/snapshots/*; do
 done
 test ! -e "$root/etc/pacman.d/hooks/00-drift-pre.hook"
 echo 'Drift Btrfs tools and installed-only hooks checked.'
+
+for f in policy service window; do
+    cmp "$src/installer/$f.py" "$root/usr/lib/myos-drift/installer/$f.py"
+done
+cmp "$src/installer/drift-setup.service" "$root/etc/systemd/system/drift-setup.service"
+test -L "$root/etc/systemd/system/multi-user.target.wants/drift-setup.service"

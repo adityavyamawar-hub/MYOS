@@ -3,6 +3,21 @@
 set -u
 if grep -Fqw 'myos.login=1' /proc/cmdline; then exit 1; fi
 [[ $(id -un) == drift && $EUID != 0 && $(tty) == /dev/tty1 ]] || exit 1
+# Only expose Setup on its boot entry. Safe start has no installer broker.
+if grep -Fqw 'myos.setup=1' /proc/cmdline; then
+    ulimit -c 0
+    if [[ -d /sys/firmware/efi && $(cat /sys/class/dmi/id/product_name 2>/dev/null) == VirtualBox ]]; then
+        export XDG_SESSION_TYPE=wayland WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1
+        export GDK_BACKEND=wayland XCURSOR_THEME=Adwaita XKB_DEFAULT_LAYOUT=us
+        /usr/bin/cage -s -- /usr/bin/python -I -B /usr/lib/myos-drift/installer/window.py
+        echo 'Setup closed. Restart to use Safe start.'
+    else
+        echo 'Installation is restricted to VirtualBox EFI. Choose Safe start for a live USB.'
+    fi
+    read -r -p 'Press Enter to shut down. ' _
+    systemctl poweroff
+    exit
+fi
 export XDG_SESSION_TYPE=wayland
 mode=software
 for option in $(cat /proc/cmdline); do

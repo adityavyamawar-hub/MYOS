@@ -80,10 +80,10 @@ when the exact boot artifacts are identical. Only the latest pre snapshot
 has a dedicated standby. Older snapshots are available through live media.
 This is manual selection. A hang does not trigger automatic failover.
 
-From the live ISO choose **VirtualBox install (blank) or recover Drift**.
-The test image built from the previous ISO still labels this menu entry
-**Install in VirtualBox (blank disk only)**. A disk with sda2 is sent only
-to recovery. Confirm the displayed disk and UUIDs. If you see a request to
+From the Guided live ISO choose **Recover Drift (VirtualBox only)**.
+Use your existing Drift VM disk as the first virtual SATA drive (sda).
+The separate Install MyOS wizard only accepts blank disks.
+Confirm the displayed disk and UUIDs. If you see a request to
 type INSTALL, cancel. Enter the desired snapshot number (latest first),
 then RECOVER. Selection is checked before writable mounting. After shutdown,
 detach the ISO and boot the disk. A missing, misidentified or unmountable
