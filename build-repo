@@ -47,7 +47,10 @@ for name,files in groups.items():
             t.add(profile/rel,arcname=rel,recursive=False,filter=image_owner)
     deps='myos-drift' if name!='myos-drift' else 'niri sddm python-gobject gtk3 matugen cage foot'
     if name=='myos-drift-apps': deps+=' vte3'
-    (dest/'PKGBUILD').write_text((src/'PKGBUILD.in').read_text().replace('@NAME@',name).replace('@DEPS@',deps).replace('@HASH@',hashlib.sha256((dest/'tree.tar').read_bytes()).hexdigest()))
+    release={'myos-drift':2,'myos-drift-settings':1,'myos-drift-apps':2}[name]
+    recipe=(src/'PKGBUILD.in').read_text()
+    recipe=recipe.replace('@NAME@',name).replace('@DEPS@',deps).replace('@RELEASE@',str(release))
+    (dest/'PKGBUILD').write_text(recipe.replace('@HASH@',hashlib.sha256((dest/'tree.tar').read_bytes()).hexdigest()))
     (dest/'paths').write_text('\n'.join(files)+'\n')
 PY
 for name in myos-drift myos-drift-settings myos-drift-apps;do

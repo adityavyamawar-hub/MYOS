@@ -1,6 +1,6 @@
 pkgname=@NAME@
 pkgver=0.18
-pkgrel=1
+pkgrel=@RELEASE@
 pkgdesc='MyOS Drift desktop components'
 arch=(x86_64)
 url='https://github.com/adityavyamawar-hub/MYOS'
