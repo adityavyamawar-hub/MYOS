@@ -68,7 +68,6 @@ class Files(Glass):
         self.status=label(bar,"","muted",True)
         for title,fn in self.actions:action(bar,title,fn)
         self.keys={"l":self.focus_path,"f":self.search.grab_focus,"h":self.toggle_hidden,"n":self.mkdir}
-        self.entries=[]
         self.visit(start,False)
         self.tree.grab_focus()
     def context(self,view,event):
@@ -139,7 +138,11 @@ class Files(Glass):
             self.history.append(self.folder)
             self.future.clear()
         if dest!=self.folder:self.search.set_text("")
-        self.entries=rows
+        # Build the folder once, away from the visible tree. Search can then
+        # reuse its metadata and icons without keeping a second Python list.
+        self._rows=G.ListStore(str,str,str,str,GObject.TYPE_INT64,float)
+        for _,name,icon,*details in rows:
+            self._rows.append([icon,name,*details])
         self.folder=dest
         self.location.set_text(str(dest))
         self.heading.set_text("Files   /   "+("Home" if dest==Path.home() else dest.name or "/"))
@@ -168,9 +171,19 @@ class Files(Glass):
         return True
     def populate(self):
         term=self.search.get_text().casefold()
-        self.model.clear()
-        for _,name,icon,*details in self.entries:
-            if term in name.casefold():self.model.append([icon,name,*details])
+        sort,order=self.model.get_sort_column_id()
+        if term:
+            # Replace the filter instead of emitting row changes for every
+            # item in a live view. GTK handles header sorting on the result.
+            matches=self._rows.filter_new()
+            matches.set_visible_func(lambda model,it,*_:term in model.get_value(it,1).casefold())
+            self.model=G.TreeModelSort(model=matches)
+        else:
+            self.model=self._rows
+        if sort is not None:
+            self.model.set_sort_column_id(sort,order)
+        self.tree.set_model(self.model)
+        self.tree.set_search_column(1)
         if len(self.model):self.tree.set_cursor(G.TreePath.new_first())
         self.status.set_text(("No matches" if term else "Empty folder") if not len(self.model) else f"{len(self.model)} items"+("  ·  Hidden shown" if self.hidden else ""))
     def selected(self):
