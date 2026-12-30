@@ -27,6 +27,36 @@ class Policy(unittest.TestCase):
                                         temporary_mount=lambda *args: contextlib.nullcontext(self.top)))
         stack.enter_context(patch("os.sync"))
 
+    def test_failed_boot_write_keeps_prior_image_without_temp_file(self):
+        path = self.esp / "initramfs-linux.img"
+        path.write_bytes(b"last good")
+        expected = set(self.esp.iterdir())
+        for operation in ("os.fsync", "os.replace"):
+            with self.subTest(operation=operation):
+                with patch(operation, side_effect=OSError("simulated I/O failure")):
+                    with self.assertRaisesRegex(OSError, "simulated"):
+                        self.impl["atomic"](path, b"incomplete")
+                self.assertEqual(path.read_bytes(), b"last good")
+                self.assertEqual(set(self.esp.iterdir()), expected)
+
+    def test_skip_unrecognized_esp_contents_but_remove_stale_slots(self):
+        keep = self.esp / ("drift-" + "1" * 24)
+        active = self.esp / ("drift-" + "2" * 24)
+        stale = self.esp / ("drift-" + "3" * 24)
+        for slot in (keep, active, stale):
+            slot.mkdir()
+            for file in self.impl["FILES"]:
+                (slot / file).write_bytes(b"image")
+        (keep / "foreign").write_text("unrelated")
+        (self.esp / "loader/entries/myos.conf").write_text(
+            f"linux /{active.name}/vmlinuz-linux\n")
+        self.impl["cleanup"](self.top, "@")
+        self.assertFalse(stale.exists())
+        self.assertEqual((keep / "foreign").read_text(), "unrelated")
+        for slot in (keep, active):
+            for file in self.impl["FILES"]:
+                self.assertEqual((slot / file).read_bytes(), b"image")
+
     def test_default_and_timeout(self):
         for previous in (True, False):
             self.impl["select_default"](self.esp, previous)

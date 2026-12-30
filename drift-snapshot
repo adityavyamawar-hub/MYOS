@@ -40,12 +40,19 @@ def run(*args):
 
 def atomic(path, data):
     # Write on the destination filesystem. FAT and Btrfs do not share a commit.
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
-        tmp = Path(f.name)
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    try:
+        with f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(f.name, path)
+    except BaseException:
+        # A failed write can otherwise strand a whole initramfs on the ESP.
+        # Never unlink the old target or mask the original write error.
+        with contextlib.suppress(OSError):
+            os.unlink(f.name)
+        raise
 
 
 def put(path, text):
@@ -214,8 +221,15 @@ def cleanup(top, active):
     # generation and UUID. Leave any altered (even failed) boot for inspection.
     refs = "\n".join(p.read_text() for p in (ESP / "loader/entries").glob("*.conf"))
     for folder in ESP.glob("drift-*"):
-        if (re.fullmatch(r"drift-[0-9a-f]{24}", folder.name) and folder.is_dir()
+        if (re.fullmatch(r"drift-[0-9a-f]{24}", folder.name) and not folder.is_symlink()
+                and folder.is_dir()
                 and "/" + folder.name + "/" not in refs):
+            # Inspect the whole slot first. Leave unexpected contents intact
+            # instead of deleting its kernel and then failing at rmdir.
+            if any(p.name not in FILES or p.is_symlink() or not p.is_file()
+                   for p in folder.iterdir()):
+                print("Preserving unrecognized boot slot", folder.name, file=sys.stderr)
+                continue
             for file in FILES:
                 (folder / file).unlink(missing_ok=True)
             folder.rmdir()
