@@ -1,0 +1,47 @@
+#!/usr/bin/bash
+# Start a temporary Bash session with the existing MyOS CPU selector.
+# The ISO can be mounted noexec. Invoke this file with bash.
+if [[ ${BASH_SOURCE[0]} != "$0" ]]; then
+    echo 'Run this script with bash instead of sourcing it.' >&2
+    return 2
+fi
+set -euo pipefail
+if [[ ! -x /usr/bin/myos-lz4 || ! -x /usr/bin/lz4 ]]; then
+    echo 'This shell needs the MyOS CPU selector and the stock lz4 command.' >&2
+    exit 1
+fi
+if (( $# > 1 )) || [[ $# == 1 && $1 != --check ]]; then
+    echo 'Usage: bash start [--check]' >&2
+    exit 2
+fi
+work=$(/usr/bin/mktemp -d -- "${XDG_RUNTIME_DIR:-/tmp}/drift-lz4.XXXXXXXX")
+cleanup() {
+    /usr/bin/rm -f -- "$work/lz4" "$work/data" "$work/stock" "$work/selected" "$work/bad"
+    /usr/bin/rmdir -- "$work"
+}
+trap cleanup EXIT
+/usr/bin/ln -s /usr/bin/myos-lz4 "$work/lz4"
+export PATH="$work:${PATH:-/usr/bin}"
+if [[ $(type -P lz4) != "$work/lz4" ]]; then
+    echo 'Could not select MyOS LZ4.' >&2
+    exit 1
+fi
+if [[ ${1-} == --check ]]; then
+    # Cross the 4 MiB block boundary and check both decoder directions.
+    /usr/bin/head -c 4194305 /dev/zero > "$work/data"
+    /usr/bin/lz4 -1 -T2 -c "$work/data" > "$work/stock"
+    "$work/lz4" -1 -T2 -c "$work/data" > "$work/selected"
+    /usr/bin/cmp "$work/stock" "$work/selected"
+    /usr/bin/lz4 -dc "$work/selected" | /usr/bin/cmp - "$work/data"
+    "$work/lz4" -dc "$work/stock" | /usr/bin/cmp - "$work/data"
+    /usr/bin/head -c -1 "$work/selected" > "$work/bad"
+    if "$work/lz4" -dc "$work/bad" >/dev/null 2>&1; then
+        echo 'The truncated frame was accepted.' >&2
+        exit 1
+    fi
+    echo 'Identical frames. Both decoders restored all 4194305 bytes.'
+    echo 'Truncated frame rejected.'
+    exit 0
+fi
+echo 'MyOS LZ4 shell. Type exit to return to the previous shell.'
+PS1='[Drift LZ4] \w \$ ' /usr/bin/bash --noprofile --norc -i

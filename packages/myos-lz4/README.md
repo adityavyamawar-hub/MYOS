@@ -1,5 +1,26 @@
 # Using the faster LZ4 command in MyOS
 
+## LZ4 live tools ISO
+
+Open a terminal in the live desktop. Run the compatibility check, then
+start an isolated Bash shell. Type `exit` when you are done.
+
+```bash
+bash /run/archiso/bootmnt/myos/lz4/start --check
+bash /run/archiso/bootmnt/myos/lz4/start
+```
+
+The shell uses a temporary link to the existing CPU selector. The launcher
+is in [live/start](live/start). For an incremental build from the Efficient
+image, place [live](live/) at `/myos/lz4` on the ISO. The live system,
+installer, package list and normal command defaults are unchanged.
+
+The [worker buffer test](WORKER-TRIAL.md) found no reliable improvement
+over the current helper. Run `python -B tests/lz4_blocks.py` on a disposable
+MyOS guest with the selector installed to check 100 input and mode combinations.
+
+## Efficient ISO
+
 If you have the existing Efficient ISO, you can use its CPU selector in
 an interactive Bash tab without installing anything.
 
