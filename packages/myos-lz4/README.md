@@ -1,5 +1,11 @@
 # Using the faster LZ4 command in MyOS
 
+## Recovery and endurance checks
+
+The [live tools](live/README.txt) support recovery to a new file and a
+24-hour desktop check. See the [comparison](RECOVERY-TESTS.md) for the
+measured guest workloads and limits of the rollback test.
+
 ## LZ4 live tools ISO
 
 Open a terminal in the live desktop. Run the compatibility check, then
