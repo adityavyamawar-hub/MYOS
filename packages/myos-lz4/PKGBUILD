@@ -1,7 +1,7 @@
 # Based on the Arch lz4 packaging recipe by Sébastien Luttringer.
 pkgname=myos-lz4
 pkgver=1.11.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Optional LZ4 CLI for x86-64-v3 with a stock fallback"
 arch=(x86_64)
 url="https://github.com/adityavyamawar-hub/MYOS"
@@ -37,5 +37,8 @@ check() {
 package() {
     install -Dm755 myos-lz4 "$pkgdir/usr/bin/myos-lz4"
     install -Dm755 build/meson/programs/lz4 "$pkgdir/usr/lib/myos-drift/lz4-v3"
+    # Opt-in PATH for ordinary lz4 invocations. Keep the CPU check and fallback.
+    install -d "$pkgdir/usr/lib/myos-drift/lz4-bin"
+    ln -s ../../../bin/myos-lz4 "$pkgdir/usr/lib/myos-drift/lz4-bin/lz4"
     install -Dm644 lz4/LICENSE "$pkgdir/usr/share/licenses/myos-lz4/LICENSE"
 }

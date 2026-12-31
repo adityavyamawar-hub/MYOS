@@ -7,7 +7,7 @@ No background service, mirror or new public signing key is installed.
 | Package | Where it runs | Safe fallback |
 | --- | --- | --- |
 | drift-core | Preferences reads Connections, Appearance and Power on demand | The original drift-control handles all writes, other pages and unsuccessful native queries |
-| myos-lz4 | Run myos-lz4 explicitly for compression or decompression | The entry point checks the CPU before launching the private v3 executable. Other CPUs use the stock lz4 program |
+| myos-lz4 | Use `myos-lz4` directly or [opt in for one shell](myos-lz4/README.md) | The entry point checks the CPU before launching the private v3 executable. Other CPUs use the stock lz4 program |
 
 Settings → Devices → Wi-Fi and Bluetooth opens the Connections panel.
 The Rust executable reads service status in one systemctl call. It cannot
