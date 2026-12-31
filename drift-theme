@@ -14,7 +14,7 @@ conf = Path.home() / ".config"
 folder = conf / "drift"
 folder.mkdir(mode=0o700, parents=True, exist_ok=True)
 state = folder / "style.json"
-wall = Path("/usr/share/myos-drift/north-point.png")
+wall = Path("/usr/share/myos-drift/cove.png")
 interface = Gio.Settings.new("org.gnome.desktop.interface")
 seeds = {"Wallpaper": None, "Tide": "#088574", "Iris": "#7854bd", "Rose": "#b44464"}
 
@@ -80,7 +80,7 @@ def colors():
     global wall
     try:
         choice=Path(json.loads((folder/"layout.json").read_text())["picture"])
-        if choice in (wall,folder/"picture.png",Path("/usr/share/myos-drift/shore.png"),Path("/usr/share/sddm/themes/myos-drift/wall.jpg")) and choice.is_file():
+        if choice in (wall,Path("/usr/share/myos-drift/north-point.png"),folder/"picture.png",Path("/usr/share/myos-drift/shore.png"),Path("/usr/share/sddm/themes/myos-drift/wall.jpg")) and choice.is_file():
             wall=choice
     except (OSError,ValueError,TypeError,KeyError): pass
     cache = folder / "palette.json"

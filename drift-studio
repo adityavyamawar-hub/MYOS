@@ -17,7 +17,8 @@ def read(p):
     return {}
 state=read(layout)
 style=read(home/"style.json")
-default="/usr/share/myos-drift/north-point.png"
+north="/usr/share/myos-drift/north-point.png"
+default="/usr/share/myos-drift/cove.png"
 glacier="/usr/share/sddm/themes/myos-drift/wall.jpg"
 shore="/usr/share/myos-drift/shore.png"
 pending=0
@@ -26,7 +27,7 @@ widgets={}
 pages=[]
 index=0
 chosen=state.get("picture",default)
-if chosen not in [default,glacier,shore,str(home/"picture.png")] or not Path(chosen).is_file(): chosen=default
+if chosen not in [default,north,glacier,shore,str(home/"picture.png")] or not Path(chosen).is_file(): chosen=default
 def row(parent,gap=10):
     b=G.Box(spacing=gap)
     parent.add(b)
@@ -107,7 +108,7 @@ def save():
                 delta[key]=now[key]
         if "swap" in delta:delta.update(side="",auto=False)
         if chosen!=old_picture:
-            if chosen not in (default,glacier,shore,str(home/"picture.png")):
+            if chosen not in (default,north,glacier,shore,str(home/"picture.png")):
                 img=GdkPixbuf.Pixbuf.new_from_file_at_scale(chosen,3840,2160,True)
                 img.savev(str(home/"picture.tmp"),"png",[],[])
                 (home/"picture.tmp").replace(home/"picture.png")
@@ -174,7 +175,8 @@ def activate(app):
     try: choose(chosen)
     except Exception: choose(default)
     r=row(p)
-    button(r,"North Point",lambda:choose(default))
+    button(r,"Cove",lambda:choose(default))
+    button(r,"North Point",lambda:choose(north))
     button(r,"Glacier",lambda:choose(glacier))
     button(r,"Afterglow",lambda:choose(shore))
     button(r,"Your picture…",browse)

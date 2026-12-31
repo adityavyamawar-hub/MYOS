@@ -9,7 +9,7 @@ Singleton {
     property var layout: ({})
     readonly property bool solid: high || layout.glass==="Solid"
     readonly property bool clearGlass: layout.glass==="Clear"
-    readonly property int rounding: layout.curve==="Square"?3:layout.curve==="Soft"?9:16
+    readonly property int rounding: layout.curve==="Square"?3:layout.curve==="Soft"?9:20
     FileView {
         path: Quickshell.env("HOME") + "/.config/drift/layout.json"
         watchChanges:true

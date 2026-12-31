@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import "Finder.js" as Finder
 import Quickshell
 import Quickshell.Wayland
@@ -6,13 +7,13 @@ import Quickshell.Wayland
 Sheet {
     id: overlay
     WlrLayershell.namespace:"myos-drift-launcher"
-    centered:true; boxWidth:796; boxHeight:554
+    centered:true; boxWidth:748; boxHeight:532
     required property var windows
     required property var spaces
     required property bool quiet
     signal perform(string key)
-    readonly property bool searching: search.text.trim().length > 0
-    readonly property int count: searching ? results.count : grid.count
+    readonly property bool searching: !!search && search.text.trim().length > 0
+    readonly property int count: searching ? (results?.count ?? 0) : (grid?.count ?? 0)
     readonly property var actions: [
         ["niri","Niri layout","Window gaps, corners and focus ring","\uf009","config spacing"],
         ["desktop","Customize desktop","Bar, buttons and dock","\uf1de","panel taskbar"],
@@ -118,14 +119,14 @@ Sheet {
     function open(app) { if (app) { visible=false; app.execute() } }
     Rectangle {
         x:16; y:16; height:48; width:parent.width-32; radius:13
-        color:Tint.chip; border.color:search.activeFocus?Tint.accent:Tint.line
+        color:Tint.field; border.color:search.activeFocus?Qt.alpha(Tint.accent,0.65):Tint.line
         Glyph { x:16; anchors.verticalCenter:parent.verticalCenter; text:"\uf002"; color:Tint.secondary }
         TextInput {
             id:search
             Accessible.name:"Search apps, windows and actions"
             Accessible.description:(overlay.searching ? results.currentItem : grid.currentItem)?.modelData.name || "No results"
             x:48; height:parent.height; width:parent.width-128
-            color:Tint.text; font.family:Tint.face; font.pixelSize:18
+            color:Tint.text; font.family:Tint.face; font.pixelSize:16
             clip:true; verticalAlignment:TextInput.AlignVCenter; selectByMouse:true
             Text { visible:!search.text && !search.preeditText; anchors.verticalCenter:parent.verticalCenter; font:search.font; text:"Search apps, windows and actions"; color:Tint.secondary }
             onTextChanged: { if (text.length) overlay.section=0; grid.currentIndex=0; grid.positionViewAtBeginning(); results.currentIndex=0; results.positionViewAtBeginning() }
@@ -146,7 +147,7 @@ Sheet {
     }
     Column {
         id:rail
-        x:14; y:86; spacing:4; width:parent.width<620?48:156
+        x:14; y:86; spacing:4; width:48
         Repeater {
             model:overlay.groups
             delegate: Rectangle {
@@ -159,7 +160,9 @@ Sheet {
                 Accessible.name:modelData[0]
                 Accessible.onPressAction:overlay.pick(index)
                 Glyph { x:15; anchors.verticalCenter:parent.verticalCenter; text:parent.modelData[1]; color:parent.chosen?Tint.accent:Tint.secondary; font.pixelSize:16 }
-                Text { visible:rail.width>50; x:45; anchors.verticalCenter:parent.verticalCenter; text:parent.modelData[0]; color:parent.chosen?Tint.accent:Tint.text; font.family:Tint.face; font.pixelSize:Tint.large?16:14; font.weight:Font.Medium }
+                Controls.ToolTip.visible:hit.containsMouse
+                Controls.ToolTip.delay:350
+                Controls.ToolTip.text:modelData[0]
                 MouseArea { id:hit; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:overlay.pick(parent.index) }
             }
         }
@@ -181,8 +184,8 @@ Sheet {
         id:grid
         visible:!overlay.searching
         x:rail.width+40; y:82; width:parent.width-x-15; height:parent.height-y-55; clip:true
-        cellWidth:width/Math.max(1,Math.floor(width/(Tint.large?138:116)))
-        cellHeight:Math.max(Tint.large?116:100,Math.floor(height/4))
+        cellWidth:width/Math.max(1,Math.floor(width/(Tint.large?132:102)))
+        cellHeight:Math.max(Tint.large?116:96,Math.floor(height/4))
         model:{
             const category=new RegExp(overlay.groups[overlay.section][2],"i")
             return overlay.visible && !overlay.searching ? overlay.apps.filter(a=>
@@ -201,7 +204,7 @@ Sheet {
             Image {
                 id:artwork; anchors.horizontalCenter:parent.horizontalCenter; y:9
                 source:overlay.sourceFor(app.modelData); sourceSize:Qt.size(64,64)
-                width:46; height:46; fillMode:Image.PreserveAspectFit
+                width:42; height:42; fillMode:Image.PreserveAspectFit
             }
             Glyph { anchors.centerIn:artwork; visible:artwork.status!==Image.Ready; font.pixelSize:32; text:overlay.artOf(app.modelData)[1]; color:overlay.artOf(app.modelData)[2] }
             Text { font.family:Tint.face; x:3; y:60; width:parent.width-6; horizontalAlignment:Text.AlignHCenter; font.pixelSize:Tint.large?16:13; font.weight:Font.Medium; wrapMode:Text.Wrap; maximumLineCount:2; elide:Text.ElideRight; textFormat:Text.PlainText; text:overlay.artOf(app.modelData)[0]; color:Tint.text }

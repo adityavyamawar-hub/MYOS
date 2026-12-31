@@ -52,12 +52,12 @@ class Settings(Glass):
         preview=row(look)
         sample=G.Image()
         try:
-            sample.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale("/usr/share/myos-drift/north-point.png",114,64,True))
+            sample.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale("/usr/share/myos-drift/cove.png",114,64,True))
         except GLib.Error:pass
         preview.add(sample)
         info=G.Box(orientation=1,spacing=4,valign=G.Align.CENTER)
         preview.pack_start(info,True,True,0)
-        label(info,"North Point","heading")
+        label(info,"Cove","heading")
         self.sample=label(info,"","accent")
         action(preview,"Wallpaper",lambda:self.launch("drift-studio"))
         label(look,"Color scheme","heading")

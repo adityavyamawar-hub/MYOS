@@ -1,5 +1,6 @@
 chmod 755 usr/lib/myos-drift/{request-logout,session}
 install -Dm755 "$source_dir/drift-studio" usr/bin/drift-studio
+rsvg-convert "$source_dir/cove.svg" -o usr/share/myos-drift/cove.png
 rsvg-convert "$source_dir/shore.svg" -o usr/share/myos-drift/shore.png
 python "$source_dir/north-point.py" | rsvg-convert -o usr/share/myos-drift/north-point.png
 cat >usr/share/applications/drift-studio.desktop <<'EOF'

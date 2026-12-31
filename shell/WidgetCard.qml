@@ -12,9 +12,9 @@ Glass {
     property real offsetY:0
     readonly property var pos:surface.positions[keyName]
     readonly property int insetX:Tint.layout.side==="Left"?88:20
-    readonly property int insetY:Tint.layout.swap?90:64
+    readonly property int insetY:Tint.layout.swap ? (Tint.layout.labels?120:90) : 54
     readonly property real spanX:Math.max(0,parent.width-width-insetX-(Tint.layout.side==="Right"?88:20))
-    readonly property real spanY:Math.max(0,parent.height-height-insetY-(Tint.layout.swap?64:90))
+    readonly property real spanY:Math.max(0,parent.height-height-insetY-(Tint.layout.swap?64:Tint.layout.labels?120:90))
     readonly property real u:pos && Number.isFinite(pos.x) ? pos.x : preferredX
     readonly property real v:pos && Number.isFinite(pos.y) ? pos.y : preferredY
     x:Math.round(insetX+Math.min(spanX,Math.max(0,u*spanX+offsetX)))
@@ -25,7 +25,7 @@ Glass {
     MouseArea {
         id:handle
         anchors.fill:parent
-        enabled:!card.locked
+        enabled:!card.locked; hoverEnabled:true
         acceptedButtons:Qt.LeftButton
         cursorShape:pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property point start
@@ -54,7 +54,7 @@ Glass {
     }
     Grid {
         x:parent.width-26; y:13; columns:2; spacing:2
-        visible:!card.locked
+        visible:!card.locked && handle.containsMouse && keyName!=="clock"
         Repeater {
             model:6
             Rectangle { width:3; height:3; radius:1.5; color:card.moving?Tint.accent:Tint.secondary }

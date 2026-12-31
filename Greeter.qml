@@ -32,7 +32,7 @@ Rectangle {
     }
     Image {
         anchors.fill: parent
-        source:"file:///usr/share/myos-drift/north-point.png"
+        source:"file:///usr/share/myos-drift/cove.png"
         fillMode: Image.PreserveAspectCrop
     }
     Rectangle { anchors.fill:parent; color:"#2210252e" }

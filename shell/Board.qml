@@ -53,7 +53,7 @@ Sheet {
             border.width:index===board.selected?2:1
             Item {
                 x:12; y:12; width:parent.width-24; height:102; clip:true
-                Image { anchors.fill:parent; source:Tint.layout.uri || "file:///usr/share/myos-drift/north-point.png"; sourceSize.width:480; fillMode:Image.PreserveAspectCrop }
+                Image { anchors.fill:parent; source:Tint.layout.uri || "file:///usr/share/myos-drift/cove.png"; sourceSize.width:480; fillMode:Image.PreserveAspectCrop }
                 Rectangle { anchors.fill:parent; color:cover.containsMouse?"#40051524":"#79051524" }
                 Heading { x:14; y:13; width:parent.width-25; color:"white"; font.pixelSize:19; font.weight:Font.Bold; text:Finder.workspaceName(tile.modelData) }
                 Heading { x:14; y:65; color:"white"; text:(tile.modelData.id===board.current?"Here    ·    ":"")+tile.apps.length+(tile.apps.length===1?" window":" windows") }

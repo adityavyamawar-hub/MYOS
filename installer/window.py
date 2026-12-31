@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from policy import account, LANGUAGES, KEYS, ZONES, SOCKET
 
 CSS = b"""
-window {background: #10202a url("file:///usr/share/myos-drift/north-point.png") center / cover;}
+window {background: #10202a url("file:///usr/share/myos-drift/cove.png") center / cover;}
 #card {background: rgba(13,33,43,.97); border: 1px solid rgba(255,255,255,.21);
        border-radius: 18px; padding: 26px;}
 label {color: #f3f5ec; font: 15px "Adwaita Sans";}

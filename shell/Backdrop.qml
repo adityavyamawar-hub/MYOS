@@ -14,7 +14,7 @@ PanelWindow {
     color:Tint.sea
     Image {
         anchors.fill:parent
-        source: Tint.layout.uri || "file:///usr/share/myos-drift/north-point.png"
+        source: Tint.layout.uri || "file:///usr/share/myos-drift/cove.png"
         readonly property int samples: Tint.layout.overviewBlur==="Soft" ? 64 : Tint.layout.overviewBlur==="Strong" ? 16 : 32
         sourceSize:Qt.size(samples,Math.max(8,Math.round(samples*height/Math.max(1,width))))
         fillMode: Image.PreserveAspectCrop

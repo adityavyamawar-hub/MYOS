@@ -187,7 +187,7 @@ class Editor:
                              ("shortcut","Quick launch button"),("workspaces","Workspace buttons")]),
             (bar, "Clock", [("showClock","Show clock"),("clock","Time format"),
                             ("date","Show date when space permits"),("seconds","Show seconds")]),
-            (widgets, "On the wallpaper", [("clockWidget","Time and date"),("linksWidget","Quick launch"),
+            (widgets, "On the wallpaper", [("clockWidget","Analog clock"),("linksWidget","Date and quick launch"),
                                             ("sessionWidget","Session status"),("lockWidgets","Lock positions")]),
             (dock, "Dock", [("dock","Show dock"),("auto","Auto-hide"),("labels","App labels"),
                             ("scale","Icon size"),("align","Alignment"),("compact","Compact spacing"),

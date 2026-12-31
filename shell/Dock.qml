@@ -11,7 +11,7 @@ PanelWindow {
     readonly property bool vertical: cfg.side==="Left" || cfg.side==="Right"
     readonly property bool startEdge: vertical ? cfg.side==="Left" : !!cfg.swap
     readonly property bool labels: cfg.labels===true
-    readonly property int iconSize: cfg.scale==="Large"?46:cfg.scale==="Small"?30:38
+    readonly property int iconSize: cfg.scale==="Large"?46:cfg.scale==="Small"?30:34
     readonly property int stride: iconSize+(labels?(cfg.compact?22:38):(cfg.compact?10:17))
     readonly property int breadth: Math.max(vertical && labels?82:0,iconSize+(labels?44:23))
     readonly property int room: vertical?(screen?.height||768)-148:(screen?.width||1024)-26
@@ -89,7 +89,7 @@ PanelWindow {
     }
     Glass {
         visible:!dock.folded
-        radius:Math.min(Tint.panelRadius,16)
+        radius:Math.min(26,Tint.rounding*1.5)
         x:dock.vertical && dock.startEdge?10:0
         y:!dock.vertical && dock.startEdge?10:0
         width:dock.vertical?dock.breadth:dock.span
@@ -155,7 +155,7 @@ PanelWindow {
                     anchors.centerIn:parent
                     anchors.verticalCenterOffset:dock.labels?-8:0
                     width:dock.iconSize; height:width
-                    scale:hot.containsMouse && dock.cfg.zoom!==false?1.11:1
+                    scale:hot.containsMouse && dock.cfg.zoom!==false?1.12:1
                     Behavior on scale { NumberAnimation {duration:Tint.motion} }
                     Image {
                         id:art

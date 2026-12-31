@@ -41,7 +41,7 @@ PanelWindow {
     color: "transparent"
     Rectangle {
         anchors.fill: parent
-        color: Tint.fog
+        color: Tint.solid ? Tint.raised : Qt.alpha(Tint.base,Tint.clearGlass?0.62:0.76)
         Rectangle { width: parent.width; height: 1; y: Tint.layout.swap ? 0 : bar.thickness-1; color: Tint.line }
     }
     // Behind the tray so its own right-click menus retain priority.
@@ -98,13 +98,13 @@ PanelWindow {
                         id: tab
                         required property var modelData
                         readonly property bool selected: modelData.id === bar.active
-                        width: title.width + (bar.narrow ? 16 : 19); height: bar.thickness-2; radius: Tint.buttonRadius
+                        width: title.width + (bar.narrow ? 16 : 19); height: bar.thickness-8; radius: Math.min(height/2,Tint.rounding)
                         anchors.verticalCenter: parent.verticalCenter
                         Rectangle {
                             width: title.width; height: 2; radius: 1
                             anchors.horizontalCenter: parent.horizontalCenter
                             y: Tint.layout.swap ? 0 : tab.height-2
-                            visible: tab.selected; color: bar.accent
+                            visible: tab.selected && Tint.high; color: bar.accent
                         }
                         Rectangle {
                             anchors.horizontalCenter:parent.horizontalCenter
@@ -112,7 +112,7 @@ PanelWindow {
                             y:Tint.layout.swap ? 0 : tab.height-4
                             width:4; height:4; radius:2; color:Tint.secondary
                         }
-                        color: hit.containsMouse ? Tint.hover : "transparent"
+                        color: hit.containsMouse ? Tint.hover : selected ? Tint.wash : "transparent"
                         Behavior on color { ColorAnimation { duration:Tint.motion } }
                         Label {
                             id: title; anchors.horizontalCenter: parent.horizontalCenter
@@ -147,7 +147,7 @@ PanelWindow {
         width: indicators.width + 32
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.settings() }
         Row {
-            id: indicators; anchors.centerIn: parent; spacing:Tint.gap; height: parent.height
+            id: indicators; anchors.centerIn: parent; spacing:6; height: parent.height
             Chip { visible:bar.recording; anchors.verticalCenter:parent.verticalCenter; height:30; icon:"\uf04d"; label:"REC"; tone:Tint.danger; filled:true; Accessible.name:"Stop recording"; onHit:bar.stopRecording() }
             Repeater {
                 model:bar.enabledModules

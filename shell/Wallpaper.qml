@@ -18,7 +18,7 @@ PanelWindow {
     }
     Image {
         anchors.fill: parent
-        source: Tint.layout.uri || "file:///usr/share/myos-drift/north-point.png"
+        source: Tint.layout.uri || "file:///usr/share/myos-drift/cove.png"
         // Decode at output scale instead of keeping a full 4K image on a small display.
         sourceSize: Qt.size(Math.ceil(sky.width * Screen.devicePixelRatio),
                             Math.ceil(sky.height * Screen.devicePixelRatio))
@@ -58,32 +58,72 @@ PanelWindow {
         textFormat:Text.PlainText; elide:Text.ElideRight
     }
     WidgetCard {
-        surface:sky; keyName:"clock"; preferredX:0.018; preferredY:0.035
+        id: dial
+        surface:sky; keyName:"clock"
+        width:142; height:142
+        readonly property bool beside:spanX>=244 && Tint.layout.linksWidget!==false
+        preferredX:beside ? 244/spanX : 0
+        preferredY:beside || Tint.layout.linksWidget===false ? 0 : 156/Math.max(1,spanY)
         visible:Tint.layout.clockWidget!==false
-        width:224; height:126
-        Note { x:18; y:15; text:Qt.formatDateTime(sky.stamp,"dddd"); font.weight:Font.DemiBold; color:Tint.accent }
-        Note {
-            x:16; y:32; font.pixelSize:Tint.layout.clock==="12 hour"?35:42; font.weight:Font.Medium
-            text:Qt.formatDateTime(sky.stamp,Tint.layout.clock==="12 hour"?"h:mm AP":"hh:mm"); color:Tint.text
+        gradient:null; color:"transparent"; border.width:0
+        Accessible.role:Accessible.StaticText
+        Accessible.name:Qt.formatDateTime(sky.stamp,Tint.layout.clock==="12 hour"?"h:mm AP":"hh:mm")
+        Canvas {
+            anchors.fill:parent
+            property color paintColor: dial.moving && !Tint.high ? Tint.text : Tint.accent
+            onPaintColorChanged:requestPaint()
+            onPaint:{
+                const ctx=getContext("2d")
+                ctx.clearRect(0,0,width,height)
+                ctx.beginPath()
+                for(let i=0;i<=240;i++){
+                    const a=i*Math.PI/120
+                    const r=68+2.6*Math.cos(12*a)
+                    ctx.lineTo(71+r*Math.cos(a),71+r*Math.sin(a))
+                }
+                ctx.closePath()
+                ctx.fillStyle=paintColor
+                ctx.fill()
+            }
         }
-        Note { x:18; y:90; width:192; text:Qt.formatDateTime(sky.stamp,"d MMMM yyyy") }
+        Rectangle {
+            x:66; y:37; width:10; height:39; radius:5
+            color:Tint.contrast
+            transform:Rotation {origin.x:5; origin.y:34; angle:30*sky.stamp.getHours()+sky.stamp.getMinutes()/2}
+        }
+        Rectangle {
+            x:68; y:21; width:6; height:54; radius:3
+            color:Tint.high ? Tint.contrast : Qt.alpha(Tint.contrast,0.78)
+            transform:Rotation {origin.x:3; origin.y:50; angle:6*sky.stamp.getMinutes()}
+        }
+        Rectangle { anchors.centerIn:parent; width:7; height:7; radius:4; color:Tint.contrast }
     }
     WidgetCard {
-        surface:sky; keyName:"links"; preferredX:0.018; preferredY:0.035+140/Math.max(1,spanY)
+        surface:sky; keyName:"links"; preferredX:0; preferredY:0
         visible:Tint.layout.linksWidget!==false
-        width:224; height:98
-        Note { x:16; y:13; text:"Quick launch"; font.weight:Font.DemiBold }
+        width:228; height:142
+        radius:Math.min(24,Tint.rounding*1.5)
+        Rectangle {
+            x:14; y:14; width:48; height:48; radius:24; color:Tint.accent
+            Note { anchors.centerIn:parent; text:Qt.formatDateTime(sky.stamp,"d")
+                font.pixelSize:22; font.weight:Font.Bold; color:Tint.contrast }
+        }
+        Note { x:74; y:16; width:132; text:Qt.formatDateTime(sky.stamp,"dddd")
+            font.weight:Font.DemiBold; font.pixelSize:17; color:Tint.text }
+        Note { x:74; y:39; width:138; text:Qt.formatDateTime(sky.stamp,"MMMM yyyy"); font.pixelSize:13 }
+        Note { x:17; y:68; width:196; font.pixelSize:13
+            text:sky.workspace+"   ·   "+sky.windowCount+(sky.windowCount===1?" window":" windows") }
         Row {
-            x:14; y:39; spacing:6
+            x:12; y:92; spacing:4
             Repeater {
                 model:[["Files","drift-files"],["Terminal","drift-terminal"],["Notes","drift-notes"],["Settings","drift-settings"]]
                 delegate:Rectangle {
                     required property var modelData
-                    width:44; height:44; radius:Tint.buttonRadius
+                    width:48; height:38; radius:Math.min(19,Tint.rounding)
                     color:button.containsMouse?Tint.hover:Tint.chip
                     Accessible.name:modelData[0]; Accessible.role:Accessible.Button
                     Accessible.onPressAction:Quickshell.execDetached(["niri","msg","action","spawn","--",modelData[1]])
-                    Image { anchors.centerIn:parent; width:27; height:27; sourceSize:Qt.size(42,42)
+                    Image { anchors.centerIn:parent; width:23; height:23; sourceSize:Qt.size(42,42)
                         source:Qt.resolvedUrl("dock-"+parent.modelData[0]+".svg") }
                     MouseArea { id:button; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor
                         onClicked:Quickshell.execDetached(["niri","msg","action","spawn","--",parent.modelData[1]]) }
