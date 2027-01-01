@@ -5,6 +5,9 @@
 <title>Desktop layout · MyOS Drift</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#101e27;color:#f1f4ef;font:16px/1.55 system-ui;max-width:1140px;padding:32px 5% 70px}a{color:#95e1d4}header{display:flex;justify-content:space-between;color:#b4c7cc}h1{font:500 clamp(36px,6vw,68px)/1.1 system-ui;letter-spacing:-.05em;margin:42px 0 14px}h2{font-size:20px;margin:0 0 12px}p{max-width:68ch;color:#c5d7da}main{display:grid;grid-template-columns:minmax(265px,1fr) 1.55fr;gap:24px;margin-top:32px}form,article{background:#1b303b;border:1px solid #adc4c825;padding:22px;border-radius:19px}label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid #adc4c825}input,select,button{accent-color:#f5aa8e;font:inherit}select,button{border:1px solid #adc4c840;border-radius:10px;padding:7px 10px;background:#102631;color:inherit}button{cursor:pointer;margin-top:14px}button:hover{background:#385160}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#a1e7d7;font:14px/1.65 monospace}#demo{background:linear-gradient(152deg,#96cbd2,#f7d7ac 50%,#55868a 51%,#184b60);min-height:255px;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}#bar{display:flex;align-items:center;gap:14px;font-size:13px;padding:8px 14px;background:#0e2530da}#time{margin-left:auto}#windows{display:flex;flex:1;gap:12px;padding:18px}#windows div{padding:12px;background:#172e39ed;border-radius:11px;font-size:13px;flex:1}#windows div:first-child{outline:1px solid #ffb099;flex:1.5}#demo b{color:#ffc19e}#bottom,#seconds{width:20px;height:20px}#message{display:block;padding-top:8px}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffc19e}@media(max-width:760px){main{grid-template-columns:1fr}article{padding:14px}}
+#windows.floating{position:relative;display:block}
+#windows.floating>div{position:absolute;width:60%;height:62%;top:8%;left:8%}
+#windows.floating>div+div{top:30%;left:32%}
 </style>
 <header><a href="index.html">← MyOS Drift</a><span>Niri 26.04</span></header>
 <h1>Shape your desktop</h1>
@@ -12,6 +15,7 @@
 <main>
 <form id="options">
 <h2>Bar and windows</h2>
+<label>New windows<select id="windowMode"><option>Tiling</option><option>Floating</option></select></label>
 <label>Quick button<select id="shortcut"><option>None</option><option>Files</option><option>Terminal</option><option>Settings</option><option>Pulse</option></select></label>
 <label>Bar height<select id="barSize"><option>Standard</option><option>Compact</option><option>Roomy</option></select></label>
 <label>Bar at bottom<input type="checkbox" id="bottom"></label>

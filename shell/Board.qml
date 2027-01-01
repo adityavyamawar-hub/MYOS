@@ -78,9 +78,16 @@ Sheet {
                     Accessible.onPressAction:focusApp()
                     Keys.onReturnPressed:focusApp()
                     Glyph { x:10; y:14; text:line.modelData.is_focused?"\uf192":"\uf2d0"; font.pixelSize:16 }
-                    Heading { id:caption; x:38;y:6;width:parent.width-48;text:line.modelData.title || "Untitled" }
-                    Heading { x:38;y:27;width:parent.width-48;text:line.modelData.app_id || "Window";color:Tint.secondary;font.pixelSize:12 }
+                    Heading { id:caption; x:38;y:6;width:parent.width-112;text:line.modelData.title || "Untitled" }
+                    Heading { x:38;y:27;width:parent.width-112;text:line.modelData.app_id || "Window";color:Tint.secondary;font.pixelSize:12 }
                     MouseArea { id:hot; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:line.focusApp() }
+                    Chip {
+                        anchors.right:parent.right; anchors.rightMargin:7; anchors.verticalCenter:parent.verticalCenter
+                        width:62; height:32; size:13
+                        label:line.modelData.is_floating ? "Tile" : "Float"
+                        Accessible.name:label+" "+caption.text
+                        onHit:Quickshell.execDetached(["niri","msg","action","toggle-window-floating","--id",String(line.modelData.id)])
+                    }
                 }
                 Chip { visible:!items.count; anchors.centerIn:parent; label:"Go here"; onHit:board.enter(tile.modelData) }
             }

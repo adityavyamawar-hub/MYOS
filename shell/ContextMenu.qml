@@ -17,6 +17,7 @@ PanelWindow {
     property int selected: 0
     readonly property var actions: [
         ["\uf1de", fromBar ? "Customize bar" : "Personalize desktop", "Super I", ["drift-settings", fromBar ? "--bar" : "--desktop"]],
+        ["\uf2d0", "Window layout", "Super Shift I", ["drift-settings","--niri"]],
         ["\uf00a", "Desktop widgets", "", ["drift-settings","--widgets"]],
         ["\uf009", "Workspace map", "Super Alt O", ["/opt/drift/qs/bin/quickshell","-p","/opt/drift/shell","ipc","call","drift","board"]],
         ["\uf03e", "Wallpaper and style", "Super P", ["drift-studio"]],

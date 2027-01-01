@@ -11,15 +11,21 @@ fields.windows.firstElementChild = fields.windows.children[0];
 global.document = {getElementById: id => fields[id]};
 Object.assign(fields.seconds,{checked:true});
 fields.bottom.checked = true;
-for (const [id,value] of Object.entries({shortcut:"Files",barSize:"Roomy",gaps:"20",focusWidth:"3",windowRadius:"18"}))
+for (const [id,value] of Object.entries({windowMode:"Tiling",shortcut:"Files",barSize:"Roomy",gaps:"20",focusWidth:"3",windowRadius:"18"}))
   fields[id].value = value;
 require("../docs/customize.js");
 assert.deepEqual(JSON.parse(fields.json.textContent), {
-  shortcut:"Files",barSize:"Roomy",swap:true,seconds:true,gaps:20,focusWidth:3,windowRadius:18
+  windowMode:"Tiling",shortcut:"Files",barSize:"Roomy",swap:true,seconds:true,gaps:20,focusWidth:3,windowRadius:18
 });
 assert.equal(fields.demo.style.flexDirection,"column-reverse");
 assert.equal(fields.bar.style.height,"44px");
 assert.match(fields.kdl.textContent,/geometry-corner-radius 18/);
+assert.doesNotMatch(fields.kdl.textContent,/open-floating/);
+fields.windowMode.value="Floating";
+fields.options.input();
+assert.match(fields.kdl.textContent,/open-floating true/);
+assert.equal(fields.windows.className,"floating");
+assert.equal(JSON.parse(fields.json.textContent).windowMode,"Floating");
 fields.gaps.value = "0";
 fields.options.input();
 assert.equal(fields.windows.style.gap,"0px");

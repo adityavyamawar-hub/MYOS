@@ -182,6 +182,7 @@ ShellRoot {
         onPerform:key=>root.dispatch(key)
     }
     Bar {
+        focusedWindow:root.windows.find(w=>w.is_focused) || null
         levels:levels
         onBoard:root.openPanel(boardPanel)
         onContext: (px, py) => { root.openPanel(null); contextMenu.showAt(px, py, true) }

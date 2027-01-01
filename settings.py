@@ -35,7 +35,7 @@ class Settings(Glass):
         bar=page("Bar","preferences-desktop-display","tray modules clock time taskbar shortcuts indicators")
         widgets=page("Widgets","view-grid","cards move position lock time session quick launch")
         dock=page("Dock","view-list-icons","icons pins compact alignment zoom labels")
-        niri=page("Niri","preferences-system-windows","windows gaps focus ring corners radius kdl config compositor overview blur workspace")
+        niri=page("Niri","preferences-system-windows","windows floating tiling layout gaps focus ring corners radius kdl config compositor overview blur workspace")
         from desktop import Editor
         self.desktop=Editor(self,desktop,niri,bar,widgets,dock)
         tools=page("Apps","view-app-grid","store software default applications files hidden terminal font size accessibility language")

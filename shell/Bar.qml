@@ -18,6 +18,7 @@ PanelWindow {
     required property bool recording
     signal home()
     signal board()
+    property var focusedWindow: null
     required property var levels
     readonly property var order:Tint.layout.modules || ["tray","alerts","map","audio","network","power"]
     readonly property var enabledModules:order.filter(k=>{
@@ -148,6 +149,14 @@ PanelWindow {
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.settings() }
         Row {
             id: indicators; anchors.centerIn: parent; spacing:6; height: parent.height
+            Chip {
+                visible: !!bar.focusedWindow && bar.width >= 760 && Tint.layout.map!==false
+                height:26; size:13
+                label:bar.focusedWindow?.is_floating ? "Tile" : "Float"
+                Accessible.name:label+" focused window"
+                onHit:if (bar.focusedWindow)
+                    Quickshell.execDetached(["niri","msg","action","toggle-window-floating","--id",String(bar.focusedWindow.id)])
+            }
             Chip { visible:bar.recording; anchors.verticalCenter:parent.verticalCenter; height:30; icon:"\uf04d"; label:"REC"; tone:Tint.danger; filled:true; Accessible.name:"Stop recording"; onHit:bar.stopRecording() }
             Repeater {
                 model:bar.enabledModules

@@ -13,7 +13,7 @@ workspace "Focus"
 hotkey-overlay {
     skip-at-startup
 }
-prefer-no-csd
+// Let apps provide draggable title bars and window buttons.
 window-rule {
     match app-id="^myos-drift-welcome$"
     open-floating true
@@ -41,6 +41,10 @@ binds {
     Mod+U { spawn "drift-access"; }
     Mod+Alt+S { spawn "drift-access" "reader"; }
     Mod+Shift+D { spawn "drift-theme" "mode" "toggle"; }
+    Mod+G { toggle-window-floating; }
+    Mod+Shift+G { switch-focus-between-floating-and-tiling; }
+    Mod+M { maximize-window-to-edges; }
+    Mod+C { center-window; }
     Mod+Q { close-window; }
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }

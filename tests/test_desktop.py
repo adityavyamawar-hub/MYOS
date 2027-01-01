@@ -16,6 +16,17 @@ class Preferences(unittest.TestCase):
         self.layout.write_text('{"order":["files"],"picture":"local","side":"Left"}')
     def save(self, **changes):
         return desktop.apply(self.dir,changes,ROOT/'base.kdl')
+    def test_floating_mode(self):
+        self.save(windowMode="Floating")
+        self.assertIn("open-floating true",self.kdl.read_text())
+        self.save(gaps=8)
+        self.assertIn("open-floating true",self.kdl.read_text())
+        with self.assertRaises(ValueError):
+            self.save(windowMode="unknown")
+        self.assertEqual(desktop.preferences(self.dir)["windowMode"],"Floating")
+        self.save(windowMode="Tiling")
+        self.assertNotIn("open-floating",self.kdl.read_text())
+
     def test_module_order(self):
         order = list(reversed(desktop.MODULES))
         self.save(modules=order, lockWidgets=True, overviewBlur="Soft", audio=False)
@@ -99,6 +110,6 @@ class LiveEditor(unittest.TestCase):
     def test_reset_scoped(self):
         self.editor.editing=False
         self.editor.reset(True)
-        self.editor.commit.assert_called_once_with({"gaps":12,"focusWidth":1,"windowRadius":11})
+        self.editor.commit.assert_called_once_with({"gaps":12,"focusWidth":1,"windowRadius":11,"windowMode":"Tiling"})
 
 if __name__=='__main__':unittest.main(verbosity=2)
