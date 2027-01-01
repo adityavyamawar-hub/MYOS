@@ -33,7 +33,8 @@ PanelWindow {
     required property date stamp
     required property string network
     required property string power
-    readonly property color accent: Tint.accent
+    readonly property color ink: Tint.transparentBar ? "#ffffff" : Tint.text
+    readonly property color accent: Tint.transparentBar && Tint.light ? "#a6fff0" : Tint.accent
     readonly property bool narrow: width < 1020
     WlrLayershell.namespace: "myos-drift-bar"
     anchors { left: true; top: !Tint.layout.swap; bottom: !!Tint.layout.swap; right: true }
@@ -42,6 +43,7 @@ PanelWindow {
     color: "transparent"
     Rectangle {
         anchors.fill: parent
+        visible: !Tint.transparentBar
         color: Tint.solid ? Tint.raised : Qt.alpha(Tint.base,Tint.clearGlass?0.62:0.76)
         Rectangle { width: parent.width; height: 1; y: Tint.layout.swap ? 0 : bar.thickness-1; color: Tint.line }
     }
@@ -53,10 +55,10 @@ PanelWindow {
     component Glass: Item { height: bar.thickness }
     component Label: Text { font.family:Tint.face;
         font.pixelSize: 14; font.weight: Font.Medium
-        color: Tint.text; anchors.verticalCenter: parent.verticalCenter
+        color: bar.ink; anchors.verticalCenter: parent.verticalCenter
     }
     component Hairline: Rectangle {
-        width: 1; height: 17; color: Tint.line; anchors.verticalCenter: parent.verticalCenter
+        width: 1; height: 17; color: Tint.transparentBar ? "#55ffffff" : Tint.line; anchors.verticalCenter: parent.verticalCenter
     }
     Glass {
         id: spaces
@@ -76,13 +78,13 @@ PanelWindow {
                         onClicked: bar.openLauncher()
                     }
                     width: bar.narrow ? 36 : 76; height: parent.height
-                    Image { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 21; height: 21; source:Tint.light ? "drift-day.svg" : "drift.svg" }
+                    Image { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 21; height: 21; source:!Tint.transparentBar && Tint.light ? "drift-day.svg" : "drift.svg" }
                     Label { visible: !bar.narrow; x: 32; text: "Drift"; font.weight: Font.Bold; font.pixelSize: 14 }
                 }
                 Item {
                     visible: bar.shortcut !== null
                     width: 32; height: parent.height
-                    Glyph { anchors.centerIn: parent; font.pixelSize: 16; text: bar.shortcut ? bar.shortcut[1] : "" }
+                    Glyph { color:bar.ink; anchors.centerIn: parent; font.pixelSize: 16; text: bar.shortcut ? bar.shortcut[1] : "" }
                     Accessible.role: Accessible.Button
                     Accessible.name: Tint.layout.shortcut || ""
                     Accessible.onPressAction: if (bar.shortcut) Quickshell.execDetached(["niri","msg","action","spawn","--",bar.shortcut[0]])
@@ -111,14 +113,14 @@ PanelWindow {
                             anchors.horizontalCenter:parent.horizontalCenter
                             visible:!tab.selected && tab.modelData.active_window_id != null
                             y:Tint.layout.swap ? 0 : tab.height-4
-                            width:4; height:4; radius:2; color:Tint.secondary
+                            width:4; height:4; radius:2; color:Tint.transparentBar ? bar.ink : Tint.secondary
                         }
-                        color: hit.containsMouse ? Tint.hover : selected ? Tint.wash : "transparent"
+                        color: hit.containsMouse ? Tint.hover : selected ? (Tint.transparentBar ? "#32ffffff" : Tint.wash) : "transparent"
                         Behavior on color { ColorAnimation { duration:Tint.motion } }
                         Label {
                             id: title; anchors.horizontalCenter: parent.horizontalCenter
                             text: bar.narrow ? tab.modelData.idx : tab.modelData.name || tab.modelData.idx
-                            color: tab.selected ? Tint.accent : Tint.text
+                            color: tab.selected ? bar.accent : bar.ink
                             font.weight: tab.selected ? Font.Bold : Font.Medium
                         }
                         MouseArea {
@@ -138,7 +140,7 @@ PanelWindow {
         visible: Tint.layout.showClock!==false && bar.width >= 700 && x > spaces.x + spaces.width + 8 && x+width+8 < status.x
         Row {
             id: dates; anchors.centerIn: parent; spacing: 9; height: parent.height
-            Label { visible: !bar.narrow && Tint.layout.date!==false; color: Tint.secondary; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
+            Label { visible: !bar.narrow && Tint.layout.date!==false; color: Tint.transparentBar ? bar.ink : Tint.secondary; text: Qt.formatDateTime(bar.stamp,"ddd, d MMM") }
             Hairline { visible: !bar.narrow && Tint.layout.date !== false }
             Label { text: Qt.formatDateTime(bar.stamp,bar.clockFormat); font.pixelSize: 14; font.weight: Font.Bold }
         }
@@ -149,7 +151,7 @@ PanelWindow {
         MouseArea { anchors.fill:parent; cursorShape:Qt.PointingHandCursor; onClicked:bar.settings() }
         Row {
             id: indicators; anchors.centerIn: parent; spacing:6; height: parent.height
-            Chip {
+            Chip { ink:bar.ink;
                 visible: !!bar.focusedWindow && bar.width >= 760 && Tint.layout.map!==false
                 height:26; size:13
                 label:bar.focusedWindow?.is_floating ? "Tile" : "Float"
@@ -169,7 +171,7 @@ PanelWindow {
                     })[modelData] || null
                 }
             }
-            Glyph { text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }
+            Glyph { color:bar.ink; text:"\uf1de"; anchors.verticalCenter:parent.verticalCenter; font.pixelSize:16 }
             Label { visible: Tint.layout.showClock!==false && bar.width < 700; text: Qt.formatDateTime(bar.stamp,bar.clockFormat); font.weight: Font.Bold }
         }
     }
@@ -203,7 +205,7 @@ PanelWindow {
     }
     Component {
         id:alertModule
-        Chip {
+        Chip { ink:bar.ink;
             icon:"\uf0f3";label:bar.unread ? String(bar.unread) : ""
             Accessible.name:"Notifications";height:26; border.width:0; color:"transparent"
             onHit:bar.history()
@@ -211,11 +213,11 @@ PanelWindow {
     }
     Component {
         id:mapModule
-        Chip { icon:"\uf009"; Accessible.name:"Workspace map";height:26; border.width:0; color:"transparent"; onHit:bar.board() }
+        Chip { ink:bar.ink; icon:"\uf009"; Accessible.name:"Workspace map";height:26; border.width:0; color:"transparent"; onHit:bar.board() }
     }
     Component {
         id:audioModule
-        Chip {
+        Chip { ink:bar.ink;
             icon:bar.levels.muted?"\uf026":"\uf028"; height:26; border.width:0; color:"transparent"
             Accessible.name:"Sound"; onHit:bar.settings()
         }
@@ -224,7 +226,7 @@ PanelWindow {
         id:networkModule
         Row {
             height:bar.thickness; spacing:Tint.step
-            Image { source:Tint.light ? "network-day.svg" : "network.svg"; anchors.verticalCenter:parent.verticalCenter; width:18; height:18 }
+            Image { source:!Tint.transparentBar && Tint.light ? "network-day.svg" : "network.svg"; anchors.verticalCenter:parent.verticalCenter; width:18; height:18 }
             Label { visible:bar.width>=1200; text:bar.network }
         }
     }
@@ -232,7 +234,7 @@ PanelWindow {
         id:powerModule
         Row {
             height:bar.thickness; spacing:6
-            Image { source:Tint.light ? "power-day.svg" : "power.svg"; anchors.verticalCenter:parent.verticalCenter; width:18; height:18 }
+            Image { source:!Tint.transparentBar && Tint.light ? "power-day.svg" : "power.svg"; anchors.verticalCenter:parent.verticalCenter; width:18; height:18 }
             Label { text:bar.power }
         }
     }

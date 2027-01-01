@@ -8,6 +8,7 @@ Singleton {
     // One session palette for every Drift surface.
     property var layout: ({})
     readonly property bool solid: high || layout.glass==="Solid"
+    readonly property bool transparentBar: !solid && layout.transparentBar!==false
     readonly property bool clearGlass: layout.glass==="Clear"
     readonly property int rounding: layout.curve==="Square"?3:layout.curve==="Soft"?9:20
     FileView {

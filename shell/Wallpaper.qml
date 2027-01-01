@@ -28,6 +28,18 @@ PanelWindow {
         onStatusChanged: if (status === Image.Error) console.warn("Drift wallpaper unavailable")
     }
     Rectangle { anchors.fill:parent; color:Tint.shade }
+    // Feather the wallpaper edge for white status icons without drawing a bar.
+    Rectangle {
+        visible: Tint.transparentBar && Tint.layout.bar!==false
+        width: parent.width; height: 110
+        y: Tint.layout.swap ? parent.height-height : 0
+        rotation: Tint.layout.swap ? 180 : 0
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#85031824" }
+            GradientStop { position: 0.32; color: "#69031824" }
+            GradientStop { position: 1; color: "#00031824" }
+        }
+    }
     required property date stamp
     required property string network
     required property string power

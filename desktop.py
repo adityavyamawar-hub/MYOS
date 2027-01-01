@@ -24,7 +24,7 @@ WINDOW_KEYS = set(RANGES) | {"windowMode"}
 DEFAULTS = {k: v[0] for k, v in CHOICES.items()}
 DEFAULTS.update(modules=list(MODULES), alerts=True, map=True, audio=True, showClock=True,
                 clockWidget=True, linksWidget=True, sessionWidget=False, lockWidgets=False,
-                compact=False, zoom=True, bar=True, swap=False, workspaces=True, date=True, seconds=False,
+                compact=False, zoom=True, transparentBar=True, bar=True, swap=False, workspaces=True, date=True, seconds=False,
                 dock=True, auto=False, labels=False, tray=True, network=True,
                 power=True, welcome=True, media=True, gaps=12, focusWidth=1, windowRadius=11)
 
@@ -186,7 +186,7 @@ class Editor:
         for container, title, fields in [
             (simple, "Glass and buttons", [("glass","Transparency"),("curve","Corner shape")]),
             (simple, "Dashboard", [("welcome","Open dashboard from clock"),("media","Show media controls")]),
-            (bar, "Layout", [("bar","Show bar"),("swap","Bar at bottom"),("barSize","Height"),
+            (bar, "Layout", [("bar","Show bar"),("transparentBar","Transparent bar"),("swap","Bar at bottom"),("barSize","Height"),
                              ("shortcut","Quick launch button"),("workspaces","Workspace buttons")]),
             (bar, "Clock", [("showClock","Show clock"),("clock","Time format"),
                             ("date","Show date when space permits"),("seconds","Show seconds")]),
