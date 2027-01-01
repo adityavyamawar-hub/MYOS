@@ -23,18 +23,18 @@ class Graphics(unittest.TestCase):
         self.assertEqual(mode([], "auto"), "auto")
 
     def test_adapter(self):
-        check = module["vbox_without_renderer"]
+        check = module["virtual_display_without_renderer"]
         with tempfile.TemporaryDirectory() as folder:
             drm = Path(folder)
             self.assertFalse(check(drm))
             driver = drm / "card0/device/driver"
             driver.parent.mkdir(parents=True)
             self.assertFalse(check(drm))
-            for name in ("vmwgfx", "i915", "amdgpu", "vboxvideo"):
+            for name in ("vmwgfx", "i915", "amdgpu", "vboxvideo", "bochs", "bochs-drm"):
                 (drm / name).mkdir()
                 driver.unlink(missing_ok=True)
                 driver.symlink_to(drm / name)
-                self.assertEqual(check(drm), name == "vboxvideo")
+                self.assertEqual(check(drm), name in {"vboxvideo", "bochs", "bochs-drm"})
             (drm / "renderD128").mkdir()
             self.assertFalse(check(drm))
             (drm / "renderD128").rmdir()
@@ -42,7 +42,7 @@ class Graphics(unittest.TestCase):
             self.assertFalse(check(drm))
 
     def test_vmsvga(self):
-        check = module["vbox_without_renderer"]
+        check = module["virtual_display_without_renderer"]
         with tempfile.TemporaryDirectory() as folder:
             drm = Path(folder)
             model = drm / "product_name"
@@ -78,7 +78,7 @@ class Graphics(unittest.TestCase):
             child = Mock()
             child.wait.return_value = 0
             with patch.dict(main.__globals__, start=launch, session=child, log=Mock(),
-                            vbox_without_renderer=lambda: vbox), \
+                            virtual_display_without_renderer=lambda: vbox), \
                     patch("os.geteuid", return_value=1000), \
                     patch("subprocess.run", return_value=Mock(returncode=0)), \
                     patch.object(Path, "read_text", return_value="myos.login=1 myos.graphics="+path):

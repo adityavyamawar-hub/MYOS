@@ -88,3 +88,12 @@ about framebuffer-only output and lost modesetting, so it was not retained.
 The [kernel check](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/drm_plane.c#L1607-L1612)
 is inside DRM. Keep the warning visible when testing kernel updates.
 The separate live Safe start still uses the firmware framebuffer.
+
+### Cove on QEMU
+
+Use Automatic graphics with virtio-vga-gl and a supported host render node
+for native Niri. Check the mapped output and the GL renderer together.
+Standard VGA (bochs-drm) supplies scanout but no render node. With a single
+such device and no render node, Automatic starts software directly. Unknown
+or multiple adapters retain native-first probing and the timeout fallback.
+Safe start stays software even on an accelerated VM.

@@ -93,7 +93,7 @@ def vmw_3d(node):
     return None
 
 
-def vbox_without_renderer(drm=Path("/sys/class/drm"),
+def virtual_display_without_renderer(drm=Path("/sys/class/drm"),
                           product=Path("/sys/class/dmi/id/product_name")):
     # Keep GPU-first if detection is inconclusive or there is another card.
     try:
@@ -104,7 +104,8 @@ def vbox_without_renderer(drm=Path("/sys/class/drm"),
             return False
         device = cards[0] / "device"
         driver = (device / "driver").resolve(strict=True).name
-        if driver == "vboxvideo":
+        # QEMU standard VGA has a scanout device but no GPU render node.
+        if driver in ("vboxvideo", "bochs-drm", "bochs"):
             return not nodes
         if (driver == "vmwgfx" and len(nodes) == 1
                 and product.read_text().strip() == "VirtualBox"
@@ -205,8 +206,8 @@ def main():
         log("Theme startup timed out, using built-in colors")
     mode = requested_mode(Path("/proc/cmdline").read_text().split(),
                           os.environ.get("MYOS_LIVE_MODE"))
-    if mode == "auto" and vbox_without_renderer():
-        log("VirtualBox display has no 3D support, using software directly")
+    if mode == "auto" and virtual_display_without_renderer():
+        log("Virtual display has no 3D support, using software directly")
         mode = "software"
     if (mode == "auto" and start(False)) or start(True):
         code = session.wait()
