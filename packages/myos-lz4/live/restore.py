@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 
-def restore(source, destination):
+def restore(source, destination, *, sparse=False):
     if not source.is_file():
         raise ValueError("Select an existing .lz4 file")
     if os.path.lexists(destination):
@@ -14,8 +14,11 @@ def restore(source, destination):
     # Stage beside the destination. Only publish after a successful decode
     # and data sync. Linking is atomic and cannot replace an existing name.
     with tempfile.NamedTemporaryFile(dir=destination.parent, prefix=".drift-") as output:
+        command = ["/usr/bin/myos-lz4", "-d", "-c"]
+        if sparse:
+            command.append("--sparse")
         subprocess.run(
-            ["/usr/bin/myos-lz4", "-d", "-c", str(source.absolute())],
+            [*command, str(source.absolute())],
             stdout=output, check=True,
         )
         output.flush()
@@ -50,6 +53,8 @@ def main():
     parser = argparse.ArgumentParser(
         description="Restore SOURCE DESTINATION or --into DIR FILE.lz4 ...",
     )
+    parser.add_argument("--sparse", action="store_true",
+                        help="leave holes for zero ranges in disk images")
     parser.add_argument("--into", type=Path, metavar="DIR",
                         help="restore files into an existing folder, dropping .lz4")
     parser.add_argument("paths", type=Path, nargs="+", metavar="PATH")
@@ -60,7 +65,7 @@ def main():
         jobs = (plan_batch(args.paths, args.into) if args.into is not None
                 else [args.paths])
         for source, destination in jobs:
-            restore(source, destination)
+            restore(source, destination, sparse=args.sparse)
             print(f"Restored {destination}", flush=True)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Restore error: {error}\n")

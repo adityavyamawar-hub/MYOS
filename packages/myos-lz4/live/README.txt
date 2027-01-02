@@ -57,3 +57,16 @@ output names and existing paths before starting. A decoder or disk error
 stops the batch. Previously completed files remain. Check free space and
 verify trusted digests before using the results. Never run a restore
 from an untrusted source with administrator privileges.
+
+Optional sparse files
+---------------------
+On a filesystem supporting holes, use --sparse to avoid allocating
+space for long runs of zeros. This can help with virtual disk backups.
+
+    python -B restore.py --sparse disk.img.lz4 new.img
+    python -B restore.py --sparse --into /path/to/new-folder -- *.img.lz4
+
+The restored file keeps its logical size. Use du to see allocated space.
+Future writes into holes may require more free space. Keep the ordinary
+mode where you require upfront allocation. This restores regular files
+only. Never use device paths or live VM disks as destinations.

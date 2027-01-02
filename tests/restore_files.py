@@ -47,6 +47,16 @@ def check(script, folder):
     assert (out / "a file").read_bytes() == payload
     print("PASS spaces, leading dash and existing batch destination")
 
+    for n, data in enumerate((b"", bytes(4194305), b"a" + bytes(1048577) + b"b")):
+        archive = folder / f"image{n}.lz4"
+        archive.write_bytes(subprocess.check_output(
+            ["/usr/bin/myos-lz4", "-1", "-c"], input=data))
+        cli("--sparse", "--into", "dest", archive.name)
+        assert (out / f"image{n}").read_bytes() == data
+    cli("--sparse", "broken.lz4", "invalid", ok=False)
+    assert not (folder / "invalid").exists()
+    print("PASS sparse empty, trailing zeros, embedded zeros and corrupt archive")
+
 
 if __name__ == "__main__":
     default = Path(__file__).resolve().parents[1] / "packages/myos-lz4/live/restore.py"
