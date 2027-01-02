@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# No install needed. Invoke with the path to the drift-make file.
+set -euo pipefail
+tool=${1:-/usr/bin/drift-make}
+probe() {
+    printf 'all:\n\t@echo FLAGS $(MAKEFLAGS)\n' | bash "$tool" -f - "$@"
+}
+[[ $(probe -j1) == *-j1* ]]
+[[ $(probe --jobs=1) == *-j1* ]]
+[[ $(MAKEFLAGS=-j1 probe) == *-j1* ]]
+[[ $(MAKELEVEL=1 probe) != *-j2* ]]
+[[ $(GNUMAKEFLAGS=-j1 probe) == *-j1* ]]
+if printf 'all:\n\t@exit 9\n' | bash "$tool" -f - 2>/dev/null; then
+    echo 'Failed recipe was ignored' >&2
+    exit 1
+fi
+echo PASS explicit jobs, inherited flags, nested make and error propagation

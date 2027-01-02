@@ -1,0 +1,16 @@
+pkgname=drift-build-tools
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Opt-in GNU Make job selection for small MyOS build guests'
+arch=(any)
+depends=(bash coreutils make)
+source=(drift-make check)
+sha256sums=('44346e26bdce638fb6bab69792cb510649c70344a6db23837921676d12f3398e'
+            '545911d7c76409c3b924b799c3e6d9219f24e804a674b34a13bcf0f30a13d07b')
+
+check() {
+    bash check "$srcdir/drift-make"
+}
+package() {
+    install -Dm755 drift-make "$pkgdir/usr/bin/drift-make"
+}

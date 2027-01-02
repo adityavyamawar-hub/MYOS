@@ -1,0 +1,39 @@
+#!/usr/bin/bash
+# Opt-in GNU Make launcher for parallel-safe projects on small build VMs.
+set -eu
+# Preserve explicit job limits, the parent jobserver and inherited options.
+if [[ -n ${MAKEFLAGS:-}${GNUMAKEFLAGS:-}${MFLAGS:-} || ${MAKELEVEL:-0} != 0 ]]; then
+    exec make "$@"
+fi
+for arg in "$@"; do
+    case "$arg" in
+        --jobs*|--jobserver*|-j*|-[^-]*j*|MAKEFLAGS=*|GNUMAKEFLAGS=*) exec make "$@" ;;
+    esac
+done
+cpus=$(nproc) || exec make "$@"
+available=0
+while read -r key value unit; do
+    if [[ $key == MemAvailable: ]]; then available=$value; break; fi
+done < /proc/meminfo
+# Leave small guests serial. Allow at most two independent recipes.
+if (( cpus < 2 || available < 2097152 )); then exec make "$@"; fi
+# Respect finite cgroup v2 limits, including ancestor slices.
+if [[ -d /sys/fs/cgroup && -r /proc/self/cgroup ]]; then
+    read -r group < /proc/self/cgroup || exec make "$@"
+    [[ $group == 0::/* && $group != *..* ]] || exec make "$@"
+    base=/sys/fs/cgroup
+    dir=$base${group#0::}
+    dir=${dir%/}
+    while [[ $dir != "$base" ]]; do
+        [[ -r $dir/memory.max && -r $dir/cpu.max ]] || exec make "$@"
+        read -r limit < "$dir/memory.max"
+        if [[ $limit != max ]]; then
+            read -r used < "$dir/memory.current"
+            if (( limit - used < 2147483648 )); then exec make "$@"; fi
+        fi
+        read -r quota period < "$dir/cpu.max"
+        if [[ $quota != max ]] && (( quota < 2 * period )); then exec make "$@"; fi
+        dir=${dir%/*}
+    done
+fi
+exec make -j2 "$@"

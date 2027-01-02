@@ -91,3 +91,10 @@ MyOS query improvement cleared twice the larger sample standard deviation
 in the before/after tests on MyOS. Neither LZ4 change qualifies, so both
 system defaults stay unchanged. No cross-system lead cleared that margin
 when both ran the new code.
+
+## Optional development tool
+
+[Drift Make](drift-build-tools/README.md) is a standalone, opt-in GNU
+Make launcher for parallel-safe builds. It is separate from the runtime
+package set. See the [matched VM results](drift-build-tools/RESULTS.md)
+for timings and limits.
