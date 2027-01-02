@@ -44,3 +44,16 @@ Run as your desktop user. Keep the live USB attached, stay signed in and
 keep the machine awake. Logs live under XDG_RUNTIME_DIR for this session.
 Copy the printed log to a persistent location before ending the live session.
 This check changes the command search path for its own processes only.
+
+Batch restore
+-------------
+With the updated restore.py, choose an existing output directory on
+a Linux volume that supports hard links. Run as your normal user.
+
+    python -B restore.py --into /path/to/new-folder -- /path/to/backups/*.lz4
+
+Each input loses its last .lz4 suffix. The command rejects duplicate
+output names and existing paths before starting. A decoder or disk error
+stops the batch. Previously completed files remain. Check free space and
+verify trusted digests before using the results. Never run a restore
+from an untrusted source with administrator privileges.

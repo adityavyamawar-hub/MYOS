@@ -30,16 +30,40 @@ def restore(source, destination):
         os.close(directory)
 
 
+def plan_batch(sources, folder):
+    """Check the entire list before publishing the first output."""
+    if not folder.is_dir():
+        raise NotADirectoryError(f"Choose an existing directory: {folder}")
+    jobs = {}
+    for source in sources:
+        name = source.name.removesuffix(".lz4")
+        if name == source.name or name in ("", ".", "..") or not source.is_file():
+            raise ValueError(f"Expected an existing NAME.lz4 file: {source}")
+        destination = folder / name
+        if destination in jobs or os.path.lexists(destination):
+            raise FileExistsError(f"Destination already in use: {destination}")
+        jobs[destination] = source
+    return [(source, dest) for dest, source in jobs.items()]
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path)
-    parser.add_argument("destination", type=Path)
+    parser = argparse.ArgumentParser(
+        description="Restore SOURCE DESTINATION or --into DIR FILE.lz4 ...",
+    )
+    parser.add_argument("--into", type=Path, metavar="DIR",
+                        help="restore files into an existing folder, dropping .lz4")
+    parser.add_argument("paths", type=Path, nargs="+", metavar="PATH")
     args = parser.parse_args()
+    if args.into is None and len(args.paths) != 2:
+        parser.error("provide SOURCE DESTINATION or --into DIR FILE.lz4 ...")
     try:
-        restore(args.source, args.destination)
+        jobs = (plan_batch(args.paths, args.into) if args.into is not None
+                else [args.paths])
+        for source, destination in jobs:
+            restore(source, destination)
+            print(f"Restored {destination}", flush=True)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Restore error: {error}\n")
-    print(f"Restored {args.destination}")
 
 
 if __name__ == "__main__":
