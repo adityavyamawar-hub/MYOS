@@ -34,3 +34,37 @@ and propagation of failed recipes. For an optional Arch package, use
 `makepkg` as a regular user in a clean Arch build guest with base-devel.
 Review the recipe and package before installation. The standalone script
 does not need a package build.
+
+## Optional compiler cache
+
+Use the included drift-cc with ccache installed in a development VM.
+For a project that normally uses GCC and honors CC and CXX, add the
+directory of these scripts to PATH in your current terminal. From this
+directory, run the first line, then change into your project.
+
+```sh
+export PATH="$PWD:$PATH"
+# In a trusted project directory with a parallel-safe Makefile
+drift-make CC="drift-cc gcc" CXX="drift-cc g++"
+```
+
+Keep the compiler your project already uses. Build normally to skip
+these helpers. Set DRIFT_CACHE=0 to bypass caching in a script. The
+wrapper also bypasses caching for explicit profile, coverage and response
+file options, or when ccache is unavailable. Keep multi-stage profile
+builds outside the wrapper. This does not accelerate a build where Make
+already knows every output is current.
+
+The default cache is private to your user under
+`$XDG_CACHE_HOME/myos-ccache` or `$HOME/.cache/myos-ccache`. ccache
+uses a 128 MB cleanup target. This is not a hard disk quota. Existing
+CCACHE_DIR and CCACHE_MAXSIZE settings take precedence. The wrapper uses
+the compiler's contents for its compiler check. Use a separate trusted cache
+per toolchain and reset it when changing assemblers or external compiler
+components. Keep ccache's normal correctness checks enabled. Never share
+a writable cache between unrelated users or untrusted builds.
+
+For this release the change is an opt-in development tool. No aliases,
+shell startup edits, system library replacements or global flags are needed.
+
+See the [cache and zlib measurements](CACHE-TRIAL.md) for trial results and limitations.

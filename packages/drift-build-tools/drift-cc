@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# Optional ccache front end. Preserve compiler choice and arguments.
+set -eu
+if (( $# == 0 )); then
+    echo "Usage: drift-cc compiler [arguments...]" >&2
+    exit 2
+fi
+if [[ ${DRIFT_CACHE:-1} == 0 || -z ${HOME:-} ]] || ! command -v ccache >/dev/null; then
+    exec "$@"
+fi
+for option in "$@"; do
+    case $option in
+        -fprofile*|-fauto-profile*|--coverage|-ftest-coverage|-fbranch-probabilities|@*) exec "$@" ;;
+    esac
+done
+export CCACHE_DIR=${CCACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/myos-ccache}
+export CCACHE_MAXSIZE=${CCACHE_MAXSIZE:-128M}
+export CCACHE_COMPILERCHECK=content
+exec ccache "$@"
